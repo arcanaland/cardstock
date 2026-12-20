@@ -9,3 +9,7 @@ __pycache__/
 .ruff_cache/
 .venv/
 _site/
+
+# A fetched export and the unzipped packages it holds
+inputs/
+.cache/

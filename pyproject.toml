@@ -3,10 +3,14 @@ name = "cardstock"
 version = "0"
 description = "Static site generator for major.cards and minor.cards"
 requires-python = ">=3.13"
-dependencies = []
+dependencies = [
+    "arcana-tarot==0.5.2",
+    "jinja2~=3.1",
+]
 
 [dependency-groups]
 dev = [
+    "import-linter~=2.18",
     "pytest>=8",
     "ruff>=0.14",
     "ty~=1.3.0",
@@ -31,3 +35,19 @@ extend-select = ["E", "I", "UP", "B", "C4", "SIM", "ANN"]
 
 [tool.ty.rules]
 all = "error"
+
+[tool.importlinter]
+root_packages = ["cardstock"]
+include_external_packages = true
+
+[[tool.importlinter.contracts]]
+name = "Each part imports only the parts below it"
+type = "layers"
+containers = ["cardstock"]
+layers = ["art | inputs | strings", "arcana | colour"]
+
+[[tool.importlinter.contracts]]
+name = "Only one module imports libarcana"
+type = "protected"
+protected_modules = ["arcana_tarot"]
+allowed_importers = ["cardstock.arcana"]
