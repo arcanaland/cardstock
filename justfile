@@ -25,3 +25,11 @@ fetch-tuckbox repo="../tuckbox":
     cp {{repo}}/build/*.tarotdeck inputs/tuckbox/
     test ! -f {{repo}}/build/names.json || cp {{repo}}/build/names.json inputs/tuckbox/
     git -C {{repo}} describe --always --dirty > inputs/tuckbox/SOURCE
+
+# Render inputs/tuckbox/ into _site/
+build art="../reference-decks" copy="../tuckbox/WIP/workbench/copy" look="../web/look":
+    uv run --frozen cardstock build --input inputs/tuckbox --art {{art}} --copy {{copy}} --look {{look}} --out _site
+
+# Build and serve on 127.0.0.1, rebuilding when the copy changes
+serve port="8000" art="../reference-decks" copy="../tuckbox/WIP/workbench/copy" look="../web/look":
+    uv run --frozen cardstock serve --input inputs/tuckbox --art {{art}} --copy {{copy}} --look {{look}} --port {{port}}
