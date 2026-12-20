@@ -1,0 +1,330 @@
+"""Render an export into a static site: the index, one page per deck, About and Submit.
+
+Every page is written as HTML here. The browser's JavaScript only adds behaviour: the card
+lightbox, the index's sort, the permalink copy button and the theme toggle.
+"""
+
+import re
+import shutil
+from dataclasses import dataclass
+from importlib.resources import files
+from pathlib import Path
+from urllib.parse import urlsplit
+
+from jinja2 import Environment, PackageLoader, StrictUndefined, select_autoescape
+from markupsafe import Markup
+
+from cardstock.arcana import Card, Deck, Rights
+from cardstock.art import IMAGE_SUFFIXES, Art, Join
+from cardstock.colour import Band, compress, deck_hue, gradient, pooled
+from cardstock.inputs import Export
+from cardstock.strings import Copy
+
+SITE = "https://decks.arcana.land"
+# The shared look's stylesheets, in order: self-hosted fonts, type roles and colours, footer
+LOOK_CSS = ("fonts.css", "tokens.css", "footer.css")
+DEFAULT_ASPECT = 0.58
+
+# Labels Adam decided while reviewing the deck page workbench (nav, search, the sidebar's
+# sections and rows, the index table), ported verbatim. The network footer is the shared look's
+# footer.html. Labels the workbench made up are not here: they come from strings.md, or render
+# as TODO(adam).
+NAV = (("index", "/", "Decks"), ("submit", "/submit/", "Submit"), ("about", "/about/", "About"))
+SEARCH_PLACEHOLDER = "Search decks…"
+TRADITIONS = {
+    "rider-waite-smith": "Waite-Smith",
+    "thoth": "Thoth",
+    "tarot-de-marseille": "Marseille",
+}
+NO_TRADITION = "Not recorded"
+# fmt: off
+ROMAN = ("0", "I", "II", "III", "IV", "V", "VI", "VII", "VIII", "IX", "X",
+         "XI", "XII", "XIII", "XIV", "XV", "XVI", "XVII", "XVIII", "XIX", "XX", "XXI")
+# fmt: on
+# The index's fanned cards: the Fool left, the World right, the Magician in front (last, on top)
+FAN = (("l", "major_arcana.00"), ("r", "major_arcana.21"), ("m", "major_arcana.01"))
+SORTS = ("colour", "title", "oldest", "newest")
+
+
+class Look:
+    """The look every Arcana Land site shares (web's look/): fonts, colour tokens and the
+    network footer. Read in place and copied into the site's /look/, never kept here."""
+
+    def __init__(self, directory: Path | None) -> None:
+        self.directory = directory
+        footer = directory / "footer.html" if directory is not None else None
+        self.footer = (
+            Markup(footer.read_text()) if footer is not None and footer.is_file() else ""
+        )
+        self.css = tuple(
+            name for name in LOOK_CSS if directory is not None and (directory / name).is_file()
+        )
+
+    def copy_into(self, out: Path) -> None:
+        """The stylesheets this site links and the fonts they load; nothing else of the look."""
+        if self.directory is None:
+            return
+        (out / "look").mkdir(parents=True)
+        for name in self.css:
+            shutil.copy2(self.directory / name, out / "look" / name)
+        if (self.directory / "fonts").is_dir():
+            shutil.copytree(self.directory / "fonts", out / "look" / "fonts")
+
+
+@dataclass(frozen=True)
+class Tile:
+    key: str
+    name: str
+    numeral: str
+    extra: bool
+    bands: tuple[Band, ...]
+    small: str | None
+    large: str | None
+
+
+@dataclass(frozen=True)
+class Row:
+    label: str
+    value: str | Markup
+
+
+@dataclass(frozen=True)
+class Item:
+    """One deck on the index."""
+
+    deck: Deck
+    url: str
+    year: str | None
+    tradition: str
+    gradient: str
+    hue: float
+    art: Art | None
+    fan: tuple[tuple[str, Tile], ...]
+
+
+def numeral(number: str) -> str:
+    if number.isdigit() and int(number) < len(ROMAN):
+        return ROMAN[int(number)]
+    return number
+
+
+def deck_url(deck: Deck) -> str:
+    # Until tuckbox's names.json exists, a deck has only its permanent path
+    return f"/id/{deck.uuid}/"
+
+
+def bands(cards: tuple[Card, ...] | list[Card]) -> list[Band]:
+    return pooled(Band(s.hex, s.weight) for c in cards for s in c.swatches)
+
+
+def tile(card: Card, art: Art | None) -> Tile:
+    return Tile(
+        key=card.key,
+        name=card.name,
+        numeral=numeral(card.number),
+        extra=card.extra,
+        bands=tuple(Band(s.hex, s.weight) for s in card.swatches),
+        small=art.small.get(card.key) if art else None,
+        large=art.large.get(card.key) if art else None,
+    )
+
+
+def year(date: str | None) -> str | None:
+    m = re.match(r"\d{4}", date or "")
+    return m.group(0) if m else None
+
+
+def tradition(pattern: str | None) -> str:
+    key = (pattern or "").rsplit("/", 1)[-1]
+    return TRADITIONS.get(key, key) if key else NO_TRADITION
+
+
+def oars_label(key: str) -> str:
+    return key.replace("_", " ").capitalize()
+
+
+def _link(url: str | None, text: str) -> Markup:
+    if url is not None and re.match(r"https?:", url):
+        return Markup('<a href="{}" rel="noopener">{}</a>').format(url, text)
+    return Markup("{}").format(text)
+
+
+def details(deck: Deck) -> list[Row]:
+    count = str(len(deck.cards))
+    if deck.backs:
+        count += f" + {len(deck.backs)} back{'s' if len(deck.backs) > 1 else ''}"
+    size, aspect, pattern = deck.card_size_mm, deck.aspect_ratio, deck.pattern
+    rows: list[tuple[str, str | None]] = [
+        ("Title", deck.name),
+        ("Artist", deck.artist),
+        ("Creator", deck.creator),
+        ("Publisher", deck.publisher),
+        ("Published", deck.published_date),
+        ("Card size", None if size is None else f"{size[0]:g} × {size[1]:g} mm"),
+        ("Aspect ratio", None if aspect is None else f"{aspect:g}"),
+        ("Cards", count),
+        ("Pattern", None if pattern is None else pattern.rsplit("/", 1)[-1]),
+        ("Language", ", ".join(deck.artwork_language)),
+    ]
+    return [Row(k, v) for k, v in rows if v is not None and v != ""]
+
+
+def attribution(rights: Rights, with_art: bool) -> list[Row]:
+    """The package's own rights where its art is shown, otherwise the record's, with the
+    artwork's rights and the palettes' licence kept apart."""
+    rows = []
+    if rights.attribution is not None:
+        rows.append(Row("Artwork", rights.attribution))
+    if rights.copyright is not None:
+        rows.append(Row("Copyright", rights.copyright))
+    if with_art:
+        if rights.license is not None:
+            rows.append(Row("Licence", _link(rights.rights_status, rights.license)))
+    else:
+        if rights.rights_status is not None:
+            short = re.sub(r"/$", "", re.sub(r"^https?://", "", rights.rights_status))
+            rows.append(Row("Rights", _link(rights.rights_status, short)))
+        if rights.license is not None:
+            rows.append(Row("Palettes", rights.license))
+    return rows
+
+
+def host(url: str) -> str:
+    return re.sub(r"^www\.", "", urlsplit(url).hostname or url)
+
+
+class Site:
+    def __init__(self, export: Export, joined: Join, copy: Copy, look: Look) -> None:
+        self.export = export
+        self.joined = joined
+        self.copy = copy
+        self.look = look
+        self.env = Environment(
+            loader=PackageLoader("cardstock"),
+            autoescape=select_autoescape(),
+            undefined=StrictUndefined,
+            trim_blocks=True,
+            lstrip_blocks=True,
+        )
+        self.common: dict[str, object] = {
+            "nav": NAV,
+            "footer": look.footer,
+            "look_css": look.css,
+            "search_placeholder": SEARCH_PLACEHOLDER,
+            "copy": copy,
+        }
+
+    def write(self, out: Path) -> list[Path]:
+        if out.exists():
+            shutil.rmtree(out)
+        out.mkdir(parents=True)
+        pages = [self._page(out, "index.html", "index.html", **self.index())]
+        for deck in self.export.decks:
+            pages.append(
+                self._page(out, f"{deck_url(deck)}index.html", "deck.html", **self.deck(deck))
+            )
+        for name in ("about", "submit"):
+            prose = self.copy.page(name)
+            label = next(label for key, _, label in NAV if key == name)
+            pages.append(
+                self._page(
+                    out,
+                    f"{name}/index.html",
+                    "prose.html",
+                    current=name,
+                    title=prose.title or label,
+                    html=prose.html,
+                )
+            )
+        shutil.copytree(Path(str(files("cardstock") / "static")), out / "static")
+        self.look.copy_into(out)
+        for art in self.joined.art.values():
+            for root in art.roots:
+                shutil.copytree(
+                    root,
+                    out / "art" / art.slug / root.name,
+                    ignore=lambda d, names: [
+                        n
+                        for n in names
+                        if not (Path(d, n).is_dir() or Path(n).suffix.lower() in IMAGE_SUFFIXES)
+                    ],
+                    dirs_exist_ok=True,
+                )
+        return pages
+
+    def _page(self, out: Path, path: str, template: str, **context: object) -> Path:
+        target = out / path.lstrip("/")
+        target.parent.mkdir(parents=True, exist_ok=True)
+        target.write_text(self.env.get_template(template).render(**self.common, **context))
+        return target
+
+    def item(self, deck: Deck) -> Item:
+        art = self.joined.art.get(deck.uuid)
+        row = compress(bands(deck.cards))
+        by_key = {c.key: c for c in deck.cards}
+        fan = tuple((cls, tile(by_key[k], art)) for cls, k in FAN if k in by_key)
+        return Item(
+            deck,
+            deck_url(deck),
+            year(deck.published_date),
+            tradition(deck.pattern),
+            gradient(row),
+            deck_hue(row),
+            art,
+            fan,
+        )
+
+    def index(self) -> dict[str, object]:
+        items = [self.item(d) for d in self.export.decks]
+        # Open: a released package to download and art the gate lets through
+        gallery = [it for it in items if it.art is not None and it.art.download is not None]
+        rest = sorted((it for it in items if it not in gallery), key=lambda it: it.hue)
+        everything = [
+            Band(s.hex, s.weight)
+            for d in self.export.decks
+            for c in d.cards
+            for s in c.swatches
+        ]
+        return {
+            "current": "index",
+            "title": None,
+            "gallery": gallery,
+            "rest": rest,
+            "sorts": SORTS,
+            "top": gradient(compress(pooled(everything), 600)),
+        }
+
+    def deck(self, deck: Deck) -> dict[str, object]:
+        art = self.joined.art.get(deck.uuid)
+        sections = [
+            (s.key, s.title, gradient(bands(s.cards)), [tile(c, art) for c in s.cards])
+            for s in deck.sections
+        ]
+        backs = [tile(c, art) for c in deck.backs]
+        rated = [c for c in deck.cards if c.rating]
+        rights = art.rights if art else deck.rights
+        permalink = f"{SITE}/id/{deck.uuid}"
+        return {
+            "current": "index",
+            "title": deck.name,
+            "deck": deck,
+            "aspect": deck.aspect_ratio or DEFAULT_ASPECT,
+            "row": gradient(bands(deck.cards)),
+            "sections": sections,
+            "backs": backs,
+            "art": art,
+            "download": art.download if art else None,
+            "buy_host": None if deck.buy is None else host(deck.buy),
+            "details": details(deck),
+            "rating": [Row(oars_label(k), v) for k, v in deck.rating],
+            "rated": [
+                (c, ", ".join(f"{oars_label(k).lower()} {v}" for k, v in c.rating))
+                for c in rated
+            ],
+            "attribution": attribution(rights, art is not None),
+            "permalink": permalink,
+            "permalink_path": f"/id/{deck.uuid}/",
+            "permalink_short": f"/id/{deck.uuid[:8]}…",
+            "product_ids": [Row(k.upper(), v) for k, v in deck.product_ids],
+            "lightbox_meta": art.rights.attribution if art else None,
+        }
