@@ -1,14 +1,3 @@
-"""Adam's copy: the prose pages and the short strings, read from a copy directory.
-
-about.md and submit.md are prose pages (a frontmatter `title:` overrides the heading).
-strings.md holds short strings under fixed `## key` headings. Nothing here writes words: a
-missing file or key renders a visible TODO(adam) marker instead.
-
-The Markdown is the workbench's small subset, ported: ## and ### headings, paragraphs, - and 1.
-lists, > quotes, `code`, **strong**, *em* / _em_, [links](url). An HTML comment starting
-"copy:" renders as a grey placeholder; any other comment is dropped.
-"""
-
 import re
 from dataclasses import dataclass
 from pathlib import Path
@@ -24,7 +13,7 @@ def placeholder(text: str) -> Markup:
 
 
 def todo(key: str) -> Markup:
-    return placeholder(f"TODO(adam): {key}")
+    return placeholder(f"TODO(human): {key}")
 
 
 def _emph(t: str) -> str:
@@ -33,8 +22,6 @@ def _emph(t: str) -> str:
 
 
 class _Stash:
-    """Holds finished HTML out of the way while the emphasis rules run over the rest."""
-
     def __init__(self) -> None:
         self.parts: list[str] = []
 
@@ -56,6 +43,7 @@ class _Stash:
 
 def inline(src: str) -> Markup:
     out = []
+
     for i, part in enumerate(_COMMENT.split(src)):
         if i % 2:
             m = re.fullmatch(r"<!--\s*(copy:[\s\S]*?)\s*-->", part)
@@ -65,6 +53,7 @@ def inline(src: str) -> Markup:
         t = re.sub(r"`([^`]+)`", stash.code, str(escape(part)))
         t = re.sub(r"\[([^\]]+)\]\(([^)\s]+)\)", stash.link, t)
         out.append(stash.restore(_emph(t)))
+
     return Markup("".join(out))
 
 
@@ -73,11 +62,13 @@ def _list(block: str, marker: str, tag: str) -> str | None:
     if not re.match(marker, lines[0]):
         return None
     items: list[str] = []
+
     for line in lines:
         if re.match(marker, line):
             items.append(re.sub(marker, "", line, count=1))
         else:
             items[-1] += " " + line.strip()
+
     return f"<{tag}>" + "".join(f"<li>{inline(x)}</li>" for x in items) + f"</{tag}>"
 
 
@@ -122,7 +113,7 @@ def markdown(src: str) -> Prose:
 
 
 class Copy:
-    """A copy directory. Every lookup that misses renders a TODO(adam) marker."""
+    """A copy directory for human-written prose."""
 
     def __init__(self, directory: Path | None) -> None:
         self.directory = directory
@@ -148,7 +139,7 @@ class Copy:
         """A short string as plain text, for an attribute (aria-label, title, placeholder)."""
         if key in self._strings:
             return self._strings[key].striptags()
-        return f"TODO(adam): {key}"
+        return f"TODO(human): {key}"
 
     def page(self, name: str) -> Prose:
         text = self._read(f"{name}.md")

@@ -30,10 +30,10 @@ def test_strings_blank_present_and_missing(tmp_path: Path) -> None:
     assert c.string("blank") == ""
     assert c.string("here") == "Hello <em>you</em>"
     assert c.label("here") == "Hello you"
-    assert "TODO(adam): gone" in c.string("gone")
-    assert c.label("gone") == "TODO(adam): gone"
+    assert "TODO(human): gone" in c.string("gone")
+    assert c.label("gone") == "TODO(human): gone"
 
 
 def test_a_missing_page_is_a_todo(tmp_path: Path) -> None:
-    assert "TODO(adam): write about.md" in Copy(tmp_path).page("about").html
-    assert "TODO(adam)" in Copy(None).page("submit").html
+    assert "TODO(human): write about.md" in Copy(tmp_path).page("about").html
+    assert "TODO(human)" in Copy(None).page("submit").html

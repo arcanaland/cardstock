@@ -1,13 +1,4 @@
-"""The only module that imports libarcana.
-
-Everything the site shows about a deck comes through here: card names, numbers, palettes and
-rights.
-The rest of cardstock sees plain dataclasses and never a libarcana object.
-
-libarcana 0.5.2 opens a deck directory only, not a `.tarotdeck` container, so containers are
-unzipped into a cache keyed by their hash. That stopgap lives here alone, so it goes in one
-place when libarcana can open containers itself.
-"""
+"""Wrappers around libarcana."""
 
 import hashlib
 import shutil
@@ -19,12 +10,12 @@ import arcana_tarot as arcana
 
 
 class PackageError(Exception):
-    """A package that can't be read. The build stops on it."""
+    """A package that can't be read."""
 
 
 @dataclass(frozen=True)
 class Swatch:
-    """One palette entry: its colour and its share of the card (the weights sum to 1)."""
+    """One palette entry."""
 
     hex: str
     weight: float
@@ -32,7 +23,7 @@ class Swatch:
 
 @dataclass(frozen=True)
 class Card:
-    key: str  # canonical id, e.g. "major_arcana.00" or "card_backs.default"
+    key: str  # canonical id
     name: str
     number: str  # what's printed as the numeral, "" when there's none
     swatches: tuple[Swatch, ...]
@@ -43,7 +34,7 @@ class Card:
 @dataclass(frozen=True)
 class Section:
     key: str  # "major_arcana" or a suit key
-    title: str | None  # None for the majors: the template supplies the heading
+    title: str | None
     cards: tuple[Card, ...]
 
 
@@ -83,7 +74,7 @@ class Deck:
 
 @dataclass(frozen=True)
 class Artwork:
-    """A package with art, as far as the art join needs it."""
+    """A package with art."""
 
     path: Path
     identifier: str
@@ -96,8 +87,10 @@ def _unzip(container: Path, cache: Path) -> Path:
     target = cache / digest
     if target.is_dir():
         return target
+
     staging = cache / f".{digest}.tmp"
     shutil.rmtree(staging, ignore_errors=True)
+
     try:
         with zipfile.ZipFile(container) as z:
             for info in z.infolist():
@@ -110,6 +103,7 @@ def _unzip(container: Path, cache: Path) -> Path:
     except zipfile.BadZipFile as e:
         shutil.rmtree(staging, ignore_errors=True)
         raise PackageError(f"{container}: not a zip container ({e})") from e
+
     staging.rename(target)
     return target
 
@@ -118,6 +112,7 @@ def _rating(ratings: arcana.content_ratings) -> tuple[tuple[str, str], ...]:
     oars = ratings.oars
     if oars is None:
         return ()
+
     return tuple(
         (str(attr.name), str(level.name)) for attr, level in oars.items() if level is not None
     )
@@ -126,19 +121,24 @@ def _rating(ratings: arcana.content_ratings) -> tuple[tuple[str, str], ...]:
 def _swatches(surrogate: arcana.surrogate_file | None) -> tuple[Swatch, ...]:
     if surrogate is None:
         return ()
+
     palette = [str(c.hex) for c in surrogate.palette]
     weights = [float(w) for w in surrogate.palette_weights or []] or [1.0] * len(palette)
     total = sum(weights) or 1.0
+
     return tuple(Swatch(h, w / total) for h, w in zip(palette, weights, strict=False))
 
 
 def _number(card: arcana.card, major: bool) -> str:
     if card.declared.unnumbered:
         return ""
+
     if card.number is not None:
         return str(card.number)
+
     if major and card.position is not None:
         return str(card.position)
+
     return ""
 
 
@@ -177,6 +177,7 @@ def load_package(container: Path, cache: Path) -> Deck:
     sections += [
         Section(s.key, s.name, tuple(minors[s.key])) for s in deck.suits if s.key in minors
     ]
+
     backs = tuple(
         Card(
             key=f"card_backs.{b.id}",
@@ -214,9 +215,10 @@ def load_package(container: Path, cache: Path) -> Deck:
 
 
 def read_artwork(package: Path) -> Artwork | None:
-    """A deck directory with art (a reference-decks package), or None if it won't load."""
+    """A deck directory with art (e.g., a reference-decks package)."""
     try:
         m = arcana.load_deck(package).metadata
     except arcana.deck_error:
         return None
+
     return Artwork(package, m.identifier, m.redistribution.name, _rights(m))

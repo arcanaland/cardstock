@@ -1,6 +1,6 @@
 import pytest
 
-from cardstock.colour import Band, compress, deck_hue, gradient, hue_key, oklch, pooled
+from cardstock.color import Band, compress, deck_hue, gradient, hue_key, oklch, pooled
 
 
 def test_oklch_of_white_and_black() -> None:
@@ -15,7 +15,7 @@ def test_oklch_hue_of_red() -> None:
     assert red.h == pytest.approx(29.2, abs=0.1)
 
 
-def test_greys_sort_after_colours_light_to_dark() -> None:
+def test_greys_sort_after_colors_light_to_dark() -> None:
     order = pooled([Band("#000000", 1), Band("#ff0000", 1), Band("#ffffff", 1)])
     assert [b.hex for b in order] == ["#ff0000", "#ffffff", "#000000"]
     assert hue_key(oklch("#808080")) > 1000
