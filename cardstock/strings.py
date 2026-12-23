@@ -1,4 +1,5 @@
 """Human-written prose"""
+
 STRINGS = {
     # The deck page
     "card-back-heading": "Card Back",

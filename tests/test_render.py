@@ -1,16 +1,16 @@
 from pathlib import Path
 
 from cardstock.art import join
+from cardstock.content import Content
 from cardstock.inputs import read_export
 from cardstock.render import Look, Site, numeral
-from cardstock.strings import Copy
 from tests.conftest import UUID, make_artwork
 
 
 def build(export: Path, tmp_path: Path, art: Path | None, look: Path | None = None) -> Path:
     e = read_export(export, tmp_path / "cache")
     out = tmp_path / "site"
-    Site(e, join(list(e.decks), art), Copy(None), Look(look)).write(out)
+    Site(e, join(list(e.decks), art), Content(None, {}), Look(look)).write(out)
     return out
 
 
@@ -48,8 +48,8 @@ def test_deck_page_without_art_has_palettes_only(export: Path, tmp_path: Path) -
 
 def test_missing_copy_renders_todo_markers(export: Path, tmp_path: Path) -> None:
     out = build(export, tmp_path, None)
-    assert "TODO(adam)" in (out / "about" / "index.html").read_text()
-    assert "TODO(adam): buy-button" in (out / "id" / UUID / "index.html").read_text()
+    assert "TODO(human)" in (out / "about" / "index.html").read_text()
+    assert "TODO(human): buy-button" in (out / "id" / UUID / "index.html").read_text()
 
 
 def test_the_shared_look_is_linked_and_copied(export: Path, tmp_path: Path, look: Path) -> None:

@@ -16,9 +16,9 @@ from markupsafe import Markup
 
 from cardstock.arcana import Card, Deck, Rights
 from cardstock.art import IMAGE_SUFFIXES, Art, Join
-from cardstock.colour import Band, compress, deck_hue, gradient, pooled
+from cardstock.color import Band, compress, deck_hue, gradient, pooled
+from cardstock.content import Content
 from cardstock.inputs import Export
-from cardstock.strings import Copy
 
 SITE = "https://decks.arcana.land"
 # The shared look's stylesheets, in order: self-hosted fonts, type roles and colours, footer
@@ -27,8 +27,8 @@ DEFAULT_ASPECT = 0.58
 
 # Labels Adam decided while reviewing the deck page workbench (nav, search, the sidebar's
 # sections and rows, the index table), ported verbatim. The network footer is the shared look's
-# footer.html. Labels the workbench made up are not here: they come from strings.md, or render
-# as TODO(adam).
+# footer.html. Labels the workbench made up are not here: they come from strings.py, or render
+# as TODO(human).
 NAV = (("index", "/", "Decks"), ("submit", "/submit/", "Submit"), ("about", "/about/", "About"))
 SEARCH_PLACEHOLDER = "Search decks…"
 TRADITIONS = {
@@ -194,7 +194,7 @@ def host(url: str) -> str:
 
 
 class Site:
-    def __init__(self, export: Export, joined: Join, copy: Copy, look: Look) -> None:
+    def __init__(self, export: Export, joined: Join, copy: Content, look: Look) -> None:
         self.export = export
         self.joined = joined
         self.copy = copy

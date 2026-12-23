@@ -14,15 +14,15 @@ from cyclopts import App, Parameter
 
 from cardstock.arcana import PackageError
 from cardstock.art import join
+from cardstock.content import CONTENT, Content
 from cardstock.inputs import read_export
 from cardstock.render import Look, Site
-from cardstock.strings import Copy
 
 app = App(help="Render a deck export into a static site.")
 
 Input = Annotated[Path, Parameter(help="Export directory: *.tarotdeck and a SOURCE file")]
 Art = Annotated[Path | None, Parameter(help="A reference-decks checkout, for artwork")]
-CopyDir = Annotated[Path | None, Parameter(help="Directory of about.md, submit.md, strings.md")]
+CopyDir = Annotated[Path, Parameter(help="Directory of about.md and submit.md")]
 LookDir = Annotated[
     Path | None, Parameter(help="The shared look (web's look/): fonts, colours, the footer")
 ]
@@ -30,14 +30,14 @@ Cache = Annotated[Path, Parameter(help="Where unzipped packages are kept")]
 
 
 def _build(
-    input: Path, art: Path | None, copy: Path | None, look: Path | None, out: Path, cache: Path
+    input: Path, art: Path | None, copy: Path, look: Path | None, out: Path, cache: Path
 ) -> int:
     if art is not None and not art.is_dir():
         print(f"error: --art {art}: not a directory", file=sys.stderr)
         return 1
-    if copy is not None and not copy.is_dir():
+    if not copy.is_dir():
         print(
-            f"warning: --copy {copy}: not a directory, so every string is a TODO",
+            f"warning: --copy {copy}: not a directory, so its pages are TODOs",
             file=sys.stderr,
         )
     if look is not None and not (look / "tokens.css").is_file():
@@ -51,7 +51,7 @@ def _build(
         print(f"error: {e}", file=sys.stderr)
         return 1
     joined = join(list(export.decks), art)
-    pages = Site(export, joined, Copy(copy), Look(look)).write(out)
+    pages = Site(export, joined, Content(copy), Look(look)).write(out)
     names = {d.uuid: d.name for d in export.decks}
     for uuid, a in joined.art.items():
         print(f"art: {names[uuid]} <- {a.package} ({len(a.small)} images)")
@@ -66,7 +66,7 @@ def build(
     *,
     input: Input = Path("inputs/tuckbox"),
     art: Art = None,
-    copy: CopyDir = None,
+    copy: CopyDir = CONTENT,
     look: LookDir = None,
     out: Path = Path("_site"),
     cache: Cache = Path(".cache/packages"),
@@ -75,8 +75,8 @@ def build(
     return _build(input, art, copy, look, out, cache)
 
 
-def _stamp(directory: Path | None) -> tuple[tuple[str, float], ...]:
-    if directory is None or not directory.is_dir():
+def _stamp(directory: Path) -> tuple[tuple[str, float], ...]:
+    if not directory.is_dir():
         return ()
     return tuple(sorted((p.name, p.stat().st_mtime) for p in directory.glob("*.md")))
 
@@ -86,7 +86,7 @@ def serve(
     *,
     input: Input = Path("inputs/tuckbox"),
     art: Art = None,
-    copy: CopyDir = None,
+    copy: CopyDir = CONTENT,
     look: LookDir = None,
     port: int = 8000,
     cache: Cache = Path(".cache/packages"),
