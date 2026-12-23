@@ -37,12 +37,18 @@ TRADITIONS = {
     "tarot-de-marseille": "Marseille",
 }
 NO_TRADITION = "Not recorded"
-# fmt: off
-ROMAN = ("0", "I", "II", "III", "IV", "V", "VI", "VII", "VIII", "IX", "X",
-         "XI", "XII", "XIII", "XIV", "XV", "XVI", "XVII", "XVIII", "XIX", "XX", "XXI")
-# fmt: on
+ROMAN_TENS = ("", "X", "XX", "XXX", "XL", "L", "LX", "LXX", "LXXX", "XC")
+ROMAN_ONES = ("", "I", "II", "III", "IV", "V", "VI", "VII", "VIII", "IX")
+# A deck with more extra cards than this gets a count of them, not their names
+MAX_EXTRA_NAMES = 5
 # The index's fanned cards: the Fool left, the World right, the Magician in front (last, on top)
 FAN = (("l", "major_arcana.00"), ("r", "major_arcana.21"), ("m", "major_arcana.01"))
+# The decks at the top of the index, in order. Every other deck is in the table below them.
+FEATURED = (
+    "8c5dff9f-aa7b-4e6f-9eb8-0d59abce32e9",  # Rider-Waite-Smith Tarot
+    "2025e2c1-7b25-4d39-875f-de592825eb47",  # CBD Tarot de Marseille
+    "a66a83f2-cf27-4308-ba57-8c13890e4885",  # Aquatic Tarot
+)
 SORTS = ("colour", "title", "oldest", "newest")
 
 
@@ -76,7 +82,6 @@ class Tile:
     key: str
     name: str
     numeral: str
-    extra: bool
     bands: tuple[Band, ...]
     small: str | None
     large: str | None
@@ -103,9 +108,10 @@ class Item:
 
 
 def numeral(number: str) -> str:
-    if number.isdigit() and int(number) < len(ROMAN):
-        return ROMAN[int(number)]
-    return number
+    if not re.fullmatch(r"[0-9]{1,2}", number):
+        return number
+    tens, ones = divmod(int(number), 10)
+    return ROMAN_TENS[tens] + ROMAN_ONES[ones] or "0"
 
 
 def deck_url(deck: Deck) -> str:
@@ -122,7 +128,6 @@ def tile(card: Card, art: Art | None) -> Tile:
         key=card.key,
         name=card.name,
         numeral=numeral(card.number),
-        extra=card.extra,
         bands=tuple(Band(s.hex, s.weight) for s in card.swatches),
         small=art.small.get(card.key) if art else None,
         large=art.large.get(card.key) if art else None,
@@ -150,11 +155,14 @@ def _link(url: str | None, text: str) -> Markup:
 
 
 def details(deck: Deck) -> list[Row]:
-    count = str(len(deck.cards))
-    if deck.backs:
-        count += f" + {len(deck.backs)} back{'s' if len(deck.backs) > 1 else ''}"
+    extras = [c for c in deck.cards if c.extra]
+    link = Markup('<a href="#{}">{}</a>')
+    if len(extras) > MAX_EXTRA_NAMES:
+        extra_links = link.format(extras[0].key, len(extras))
+    else:
+        extra_links = Markup(", ").join(link.format(c.key, c.name or c.number) for c in extras)
     size, aspect, pattern = deck.card_size_mm, deck.aspect_ratio, deck.pattern
-    rows: list[tuple[str, str | None]] = [
+    rows: list[tuple[str, str | Markup | None]] = [
         ("Title", deck.name),
         ("Artist", deck.artist),
         ("Creator", deck.creator),
@@ -162,7 +170,8 @@ def details(deck: Deck) -> list[Row]:
         ("Published", deck.published_date),
         ("Card size", None if size is None else f"{size[0]:g} × {size[1]:g} mm"),
         ("Aspect ratio", None if aspect is None else f"{aspect:g}"),
-        ("Cards", count),
+        ("Cards", str(len(deck.cards))),
+        ("Extra cards" if len(extras) > 1 else "Extra card", extra_links),
         ("Pattern", None if pattern is None else pattern.rsplit("/", 1)[-1]),
         ("Language", ", ".join(deck.artwork_language)),
     ]
@@ -276,9 +285,11 @@ class Site:
 
     def index(self) -> dict[str, object]:
         items = [self.item(d) for d in self.export.decks]
-        # Open: a released package to download and art the gate lets through
-        gallery = [it for it in items if it.art is not None and it.art.download is not None]
-        rest = sorted((it for it in items if it not in gallery), key=lambda it: it.hue)
+        by_uuid = {it.deck.uuid: it for it in items}
+        gallery = [by_uuid[uuid] for uuid in FEATURED if uuid in by_uuid]
+        rest = sorted(
+            (it for it in items if it.deck.uuid not in FEATURED), key=lambda it: it.hue
+        )
         everything = [
             Band(s.hex, s.weight)
             for d in self.export.decks

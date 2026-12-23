@@ -74,7 +74,6 @@ button.field:focus-visible{outline:2px solid var(--fg);outline-offset:3px}
 figure.card figcaption{font:14px/1.25 var(--caption-font);margin-top:7px;text-align:center}
 .num{display:block;font:600 10.5px var(--ui-font);letter-spacing:.08em;color:var(--muted)}
 .num.above{text-align:center;margin-bottom:5px}
-.extra{font:600 9.5px var(--ui-font);letter-spacing:.08em;text-transform:uppercase;color:var(--fg)}
 .side{font-size:13.5px;padding-top:8px}
 .side h2{font:600 13.5px var(--ui-font);color:var(--fg);margin:22px 0 8px;padding-bottom:5px;border-bottom:1px solid var(--rule)}
 .side h2:first-child{margin-top:0}
@@ -118,7 +117,7 @@ dl.f dt{color:var(--muted)}dl.f dd{margin:0;min-width:0}
 .ixhead h2 .n{font:400 14px var(--ui-font);color:var(--muted);margin-left:10px;font-variant-numeric:tabular-nums}
 .ixsort{margin-left:auto;display:flex;align-items:center;gap:7px;color:var(--muted);font-size:13.5px}
 .ixsort select{font:13.5px var(--ui-font);color:var(--fg);background:var(--bg);border:1px solid var(--rule);border-radius:6px;padding:3px 6px}
-/* decks with art: a gallery of fanned cards, the Fool in front */
+/* the featured decks: a gallery of fanned cards, the Fool in front */
 .gallery{list-style:none;margin:0;padding:0;display:grid;grid-template-columns:repeat(auto-fill,minmax(280px,1fr));gap:36px 28px}
 .gallery li{display:flex;flex-direction:column;align-items:center;text-align:center}
 .fan{position:relative;display:block;width:100%;height:250px;margin-bottom:14px}

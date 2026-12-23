@@ -9,6 +9,14 @@ from cardstock.arcana import Artwork, Deck, Rights, read_artwork
 
 IMAGE_SUFFIXES = {".png", ".jpg", ".jpeg", ".webp", ".avif"}
 _ROOT = re.compile(r"h[1-9][0-9]*")
+# Temporary, for testing: reference-decks keeps this deck out of index.json, so its release is
+# named here. An index.json entry wins over it.
+_UNINDEXED = {
+    "land.arcana/deck/rider-waite-smith": (
+        "https://github.com/arcanaland/reference-decks/releases/download/"
+        "rider-waite-smith/v2.2/rider-waite-smith-2.2.tarotdeck"
+    ),
+}
 
 
 @dataclass(frozen=True)
@@ -71,7 +79,7 @@ def join(decks: list[Deck], reference: Path | None) -> Join:
     if reference is None:
         return result
 
-    available, releases = packages(reference), _releases(reference)
+    available, releases = packages(reference), _UNINDEXED | _releases(reference)
 
     for deck in decks:
         target = deck.surrogate_for

@@ -10,10 +10,9 @@
 {%- endmacro %}
 
 {% macro card(t, above=false) -%}
-{%- set label %}{{ t.numeral }}{% if t.extra %} <span class="extra">{{ copy.string('extra-card') }}</span>{% endif %}{% endset -%}
 <figure class="card" id="{{ t.key }}">
-{%- if above %}<span class="num above">{{ label if label|trim else '\u00a0' }}</span>{{ field(t) }}<figcaption>{{ t.name }}</figcaption>
-{%- else %}{{ field(t) }}<figcaption><span class="num">{{ label }}</span>{{ t.name }}</figcaption>{% endif -%}
+{%- if above %}<span class="num above">{{ t.numeral or '\u00a0' }}</span>{{ field(t) }}<figcaption>{{ t.name }}</figcaption>
+{%- else %}{{ field(t) }}<figcaption><span class="num">{{ t.numeral }}</span>{{ t.name }}</figcaption>{% endif -%}
 </figure>
 {%- endmacro %}
 

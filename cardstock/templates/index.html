@@ -14,8 +14,10 @@
           {%- for cls, t in it.fan %}<span class="fc {{ cls }}">{{ m.field(t, tag="span") }}</span>{% endfor -%}
         </a>
         <a class="t" href="{{ it.url }}">{{ it.deck.name }}</a>
-        <span class="m">{{ [it.deck.artist, it.year]|select|join(" · ") }}</span>
+        <span class="m">{% if it.deck.artist and it.year %}{{ it.deck.artist }} ({{ it.year }}){% else %}{{ it.deck.artist or it.year or "" }}{% endif %}</span>
+        {% if it.art and it.art.download %}
         <a class="get small" href="{{ it.art.download }}" download>{{ m.download_icon }}<span>{{ copy.string("download-button") }}</span></a>
+        {% endif %}
       </li>
     {% endfor %}
     </ul>

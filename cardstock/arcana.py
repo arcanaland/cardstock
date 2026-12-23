@@ -8,6 +8,8 @@ from pathlib import Path
 
 import arcana_tarot as arcana
 
+CANONICAL_MAJORS = frozenset(f"{n:02}" for n in range(22))
+
 
 class PackageError(Exception):
     """A package that can't be read."""
@@ -165,7 +167,7 @@ def load_package(container: Path, cache: Path) -> Deck:
             name=c.display_name,
             number=_number(c, major),
             swatches=_swatches(c.surrogate()),
-            extra=major and c.id.is_custom(),
+            extra=major and key.split(".")[1] not in CANONICAL_MAJORS,
             rating=_rating(c.declared.content_rating),
         )
         if major:
