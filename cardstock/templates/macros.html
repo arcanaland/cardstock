@@ -1,0 +1,24 @@
+{% macro field(t, tag="div", cls="field") -%}
+{%- set art = t.small is not none -%}
+{%- if art and tag == "div" %}{% set tag = "button" %}{% endif -%}
+<{{ tag }} class="{{ cls }}{% if not t.bands %} empty{% endif %}"
+  {%- if tag == "button" %} type="button" data-card="{{ t.key }}" data-small="{{ t.small }}" data-large="{{ t.large or t.small }}" data-name="{{ t.name }}" data-num="{{ t.numeral }}" aria-label="{{ copy.label('lightbox-open') }}: {{ t.name or t.numeral }}"{% endif %}>
+  {%- for b in t.bands %}<i style="background:{{ b.hex }};flex:{{ '%.4f' % b.weight }} 1 0"{% if not art %} title="{{ b.hex }}"{% endif %}></i>{% endfor -%}
+  {%- if not t.bands %}{{ t.name }}{% endif -%}
+  {%- if art %}<img src="{{ t.small }}" alt="" loading="lazy" decoding="async" onload="this.classList.add('in')">{% endif -%}
+</{{ tag }}>
+{%- endmacro %}
+
+{% macro card(t, above=false) -%}
+<figure class="card" id="{{ t.key }}">
+{%- if above %}<span class="num above">{{ t.numeral or '\u00a0' }}</span>{{ field(t) }}<figcaption>{{ t.name }}</figcaption>
+{%- else %}{{ field(t) }}<figcaption><span class="num">{{ t.numeral }}</span>{{ t.name }}</figcaption>{% endif -%}
+</figure>
+{%- endmacro %}
+
+{% macro dl(rows) -%}
+<dl class="f">{% for r in rows %}<dt>{{ r.label }}</dt><dd>{{ r.value }}</dd>{% endfor %}</dl>
+{%- endmacro %}
+
+{% set download_icon %}<svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M12 4v11m-5-5 5 5 5-5M5 20h14"/></svg>{% endset %}
+{% set external_icon %}<svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M8 16 16 8M9 8h7v7"/></svg>{% endset %}

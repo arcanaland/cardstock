@@ -1,0 +1,50 @@
+{% extends "base.html" %}
+{% import "macros.html" as m with context %}
+{% block head %}<script src="/static/index.js" defer></script>{% endblock %}
+{% block body %}
+<div class="pool bleed" style="background:{{ top }}"></div>
+<main class="wrap ix">
+  <h1 class="sr">Decks</h1>
+  {% if gallery %}
+  <section class="ixsec ixopen" aria-label="{{ copy.label('index-gallery-label') }}">
+    <ul class="gallery">
+    {% for it in gallery %}
+      <li class="ixi">
+        <a class="fan" href="{{ it.url }}" style="--ar:{{ it.deck.aspect_ratio or 0.58 }};view-transition-name:cover-{{ it.deck.uuid }}" aria-hidden="true" tabindex="-1">
+          {%- for cls, t in it.fan %}<span class="fc {{ cls }}">{{ m.field(t, tag="span") }}</span>{% endfor -%}
+        </a>
+        <a class="t" href="{{ it.url }}">{{ it.deck.name }}</a>
+        <span class="m">{% if it.deck.artist and it.year %}{{ it.deck.artist }} ({{ it.year }}){% else %}{{ it.deck.artist or it.year or "" }}{% endif %}</span>
+        {% if it.art and it.art.download %}
+        <a class="get small" href="{{ it.art.download }}" download>{{ m.download_icon }}<span>{{ copy.string("download-button") }}</span></a>
+        {% endif %}
+      </li>
+    {% endfor %}
+    </ul>
+  </section>
+  {% endif %}
+  {% if rest %}
+  <section class="ixsec ixrest">
+    <div class="ixhead"><h2>{{ copy.string("index-rest-heading") }}<span class="n">{{ rest|length }}</span></h2>
+      <label class="ixsort">{{ copy.string("index-sort") }} <select data-ixsort>
+        {%- for s in sorts %}<option value="{{ s }}">{{ copy.label("index-sort-" ~ s) }}</option>{% endfor -%}
+      </select></label>
+    </div>
+    <table class="ixtable"><thead><tr>
+      <th class="c-cov"><span class="sr">{{ copy.string("index-colours-column") }}</span></th><th>Title</th><th class="c-art">Artist</th>
+      <th class="c-pub">Publisher</th><th class="c-yr">Year</th><th class="c-tr">Tradition</th><th class="c-n">Cards</th></tr></thead>
+      <tbody class="ixbox">
+      {% for it in rest %}
+        <tr class="ixi" data-colour="{{ '%.4f' % it.hue }}" data-title="{{ it.deck.name }}" data-year="{{ it.year or '' }}">
+          <td class="c-cov"><span class="cov" style="background:{{ it.gradient }};view-transition-name:cover-{{ it.deck.uuid }}"></span></td>
+          <td class="c-t"><a class="t" href="{{ it.url }}">{{ it.deck.name }}</a><span class="sub">{{ it.deck.artist or "" }}</span></td>
+          <td class="c-art">{{ it.deck.artist or "" }}</td><td class="c-pub">{{ it.deck.publisher or "" }}</td>
+          <td class="c-yr">{{ it.year or "" }}</td><td class="c-tr">{{ it.tradition }}</td><td class="c-n">{{ it.deck.cards|length }}</td>
+        </tr>
+      {% endfor %}
+      </tbody>
+    </table>
+  </section>
+  {% endif %}
+</main>
+{% endblock %}

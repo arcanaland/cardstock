@@ -1,0 +1,67 @@
+{% extends "base.html" %}
+{% import "macros.html" as m with context %}
+{% block head %}<script src="/static/lightbox.js" defer></script>{% endblock %}
+{% block body %}
+<div class="pool bleed" style="background:{{ row }};view-transition-name:cover-{{ deck.uuid }}"></div>
+<div class="wrap hero"><h1>{{ deck.name }}</h1></div>
+<main class="wrap" style="--ar:{{ aspect }}">
+  <div class="body">
+    <div class="cards">
+    {% for key, title, strip, tiles in sections %}
+      <section class="suit"><div class="shead"><h2>{{ title if title else "Major Arcana" }}</h2></div>
+        <div class="pool" style="background:{{ strip }}"></div>
+        <div class="grid">{% for t in tiles %}{{ m.card(t, above=(key == "major_arcana")) }}{% endfor %}</div>
+      </section>
+    {% endfor %}
+    {% if backs %}
+      <section class="suit"><div class="shead"><h2>{{ copy.string("card-back-heading") }}</h2></div>
+        <div class="grid">{% for t in backs %}{{ m.card(t) }}{% endfor %}</div>
+      </section>
+    {% endif %}
+    </div>
+    <aside class="side">
+      <h2 class="sr">{{ copy.string("get-heading") }}</h2>
+      {% macro download_button(primary) %}<a class="get{% if primary %} primary{% endif %}" href="{{ download }}" download>{{ m.download_icon }}<span>{{ copy.string("download-button") }}</span></a><p class="getmeta">{{ copy.string("download-note") }}</p>{% endmacro %}
+      {% macro buy_button(primary) %}<a class="get{% if primary %} primary{% endif %}" href="{{ deck.buy }}" rel="noopener"><span>{{ copy.string("buy-button") }}</span>{{ m.external_icon }}</a><p class="getmeta">{{ buy_host }}</p>{% endmacro %}
+      {% if download %}
+        {{ download_button(true) }}
+        {% if deck.buy %}{{ buy_button(false) }}{% endif %}
+      {% else %}
+        {% if deck.buy %}{{ buy_button(true) }}{% endif %}
+        <a class="get{% if not deck.buy %} primary{% endif %}" aria-disabled="true">{{ m.download_icon }}<span>{{ copy.string("download-colors-button") }}</span></a><p class="getmeta">{{ copy.string("download-note") }}</p>
+      {% endif %}
+      {% if not deck.buy %}<p class="getmeta">{{ copy.string("no-buy-link") }}</p>{% endif %}
+
+      <h2>Deck details</h2>
+      {{ m.dl(details) }}
+
+      {% if rating or rated %}
+      <h2>Content rating<span class="count">OARS 1.1</span></h2>
+      {% if rating %}{{ m.dl(rating) }}{% else %}<p class="exc">{{ copy.string("no-deck-rating") }}</p>{% endif %}
+      {% if rated %}<ul class="exc">{% for c, what in rated %}<li><a href="#{{ c.key }}">{{ c.name }}</a>: {{ what }}</li>{% endfor %}</ul>{% endif %}
+      {% endif %}
+
+      {% if attribution %}
+      <h2>Attribution</h2>
+      {{ m.dl(attribution) }}
+      {% endif %}
+
+      <h2>Identifiers</h2>
+      <dl class="f">
+        <dt>Permalink</dt>
+        <dd><span class="perma"><a href="{{ permalink_path }}" title="{{ permalink }}"><code>{{ permalink_short }}</code></a><button class="copy" type="button" data-copy="{{ permalink }}" aria-label="{{ copy.label('copy-permalink') }}" title="{{ copy.label('copy-permalink') }}"><svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect x="9" y="9" width="11" height="11" rx="2"/><path d="M5 15V5a2 2 0 0 1 2-2h10"/></svg></button></span></dd>
+        {% for r in product_ids %}<dt>{{ r.label }}</dt><dd><code>{{ r.value }}</code></dd>{% endfor %}
+      </dl>
+    </aside>
+  </div>
+</main>
+{% if art %}
+<dialog id="lb" class="lb" closedby="any" aria-labelledby="lb-title" style="--ar:{{ aspect }}">
+  <button class="lbx" type="button" data-lb="close" aria-label="{{ copy.label('lightbox-close') }}" autofocus><svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true"><path d="M6 6l12 12M18 6 6 18"/></svg></button>
+  <button class="lbnav prev" type="button" data-lb="prev" aria-label="{{ copy.label('lightbox-prev') }}"><svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true"><path d="m15 5-7 7 7 7"/></svg></button>
+  <figure><div class="field" id="lb-field"></div>
+    <figcaption><span class="num" id="lb-num"></span><h1 id="lb-title"></h1><p class="lbmeta" id="lb-meta">{{ lightbox_meta or "" }}</p></figcaption></figure>
+  <button class="lbnav next" type="button" data-lb="next" aria-label="{{ copy.label('lightbox-next') }}"><svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true"><path d="m9 5 7 7-7 7"/></svg></button>
+</dialog>
+{% endif %}
+{% endblock %}

@@ -1,0 +1,132 @@
+import zipfile
+from pathlib import Path
+
+import pytest
+
+from cardstock.art import join
+from cardstock.content import Content
+from cardstock.inputs import read_export
+from cardstock.render import FEATURED, Look, Site, numeral
+from tests.conftest import MANIFEST, SURROGATE, UUID, make_artwork, make_package
+
+
+def build(export: Path, tmp_path: Path, art: Path | None, look: Path | None = None) -> Path:
+    e = read_export(export, tmp_path / "cache")
+    out = tmp_path / "site"
+    Site(e, join(list(e.decks), art), Content(None, {}), Look(look)).write(out)
+    return out
+
+
+def test_pages_and_paths(export: Path, tmp_path: Path) -> None:
+    out = build(export, tmp_path, None)
+    for page in (
+        "index.html",
+        f"id/{UUID}/index.html",
+        "about/index.html",
+        "submit/index.html",
+    ):
+        assert (out / page).is_file(), page
+    for asset in ("site.css", "site.js", "index.js", "lightbox.js"):
+        assert (out / "static" / asset).is_file(), asset
+
+
+def test_index_features_the_chosen_decks_in_order(export: Path, tmp_path: Path) -> None:
+    for uuid in FEATURED:
+        make_package(export / f"{uuid}.tarotdeck", MANIFEST.replace(UUID, uuid))
+    html = (build(export, tmp_path, None) / "index.html").read_text()
+    gallery, table = html.split('<table class="ixtable">')
+    links = [gallery.index(f'<a class="t" href="/id/{uuid}/">') for uuid in FEATURED]
+    assert links == sorted(links)
+    assert UUID not in gallery
+    assert UUID in table
+    assert not any(uuid in table for uuid in FEATURED)
+    assert "download" not in gallery  # featured without a released package: no button
+
+
+def test_deck_page_with_art_has_images_and_a_lightbox(export: Path, tmp_path: Path) -> None:
+    out = build(export, tmp_path, make_artwork(tmp_path / "ref"))
+    html = (out / "id" / UUID / "index.html").read_text()
+    assert '<dialog id="lb"' in html
+    assert 'data-large="/art/open/h900/major_arcana/00.jpg"' in html
+    assert (out / "art/open/h100/major_arcana/00.jpg").is_file()
+    assert (out / "art/open/h900/major_arcana/00.jpg").is_file()
+    assert "By A. Artist" in html  # the package's attribution, not the record's
+
+
+def test_deck_page_without_art_has_palettes_only(export: Path, tmp_path: Path) -> None:
+    out = build(export, tmp_path, None)
+    html = (out / "id" / UUID / "index.html").read_text()
+    assert "<dialog" not in html
+    assert "<img" not in html
+    assert "background:#f8e450" in html
+    assert not (out / "art").exists()
+
+
+def test_an_extra_card_has_its_own_row(export: Path, tmp_path: Path) -> None:
+    page = Path("id", UUID, "index.html")
+    assert "Extra card" not in (build(export, tmp_path, None) / page).read_text()
+    manifest = MANIFEST + '[cards."major_arcana.hurt_heal"]\nname = "Hurt Heal"\nnumber = "∞"\n'
+    package = make_package(export / f"{UUID}.tarotdeck", manifest)
+    with zipfile.ZipFile(package, "a") as z:
+        z.writestr("surrogate/major_arcana/hurt_heal.toml", SURROGATE)
+    html = (build(export, tmp_path, None) / page).read_text()
+    assert '<dt>Extra card</dt><dd><a href="#major_arcana.hurt_heal">Hurt Heal</a></dd>' in html
+    assert '<span class="num above">∞</span>' in html
+
+
+@pytest.mark.parametrize(
+    ("count", "row"),
+    [
+        (1, '<dt>Extra card</dt><dd><a href="#major_arcana.22">Extra 22</a></dd>'),
+        (5, '<a href="#major_arcana.26">Extra 26</a></dd>'),
+        (6, '<dt>Extra cards</dt><dd><a href="#major_arcana.22">6</a></dd>'),
+    ],
+)
+def test_numbered_extras_are_named_up_to_a_limit(
+    export: Path, tmp_path: Path, count: int, row: str
+) -> None:
+    numbers = range(22, 22 + count)
+    entries = "".join(f'[cards."major_arcana.{n}"]\nname = "Extra {n}"\n' for n in numbers)
+    package = make_package(export / f"{UUID}.tarotdeck", MANIFEST + entries)
+    with zipfile.ZipFile(package, "a") as z:
+        for n in numbers:
+            z.writestr(f"surrogate/major_arcana/{n}.toml", SURROGATE)
+    html = (build(export, tmp_path, None) / "id" / UUID / "index.html").read_text()
+    assert row in html
+    assert '<span class="num above">XXII</span>' in html
+
+
+def test_missing_copy_renders_todo_markers(export: Path, tmp_path: Path) -> None:
+    out = build(export, tmp_path, None)
+    assert "TODO(human)" in (out / "about" / "index.html").read_text()
+    assert "TODO(human): buy-button" in (out / "id" / UUID / "index.html").read_text()
+
+
+def test_the_shared_look_is_linked_and_copied(export: Path, tmp_path: Path, look: Path) -> None:
+    out = build(export, tmp_path, None, look)
+    html = (out / "index.html").read_text()
+    links = [line for line in html.splitlines() if 'href="/look/' in line]
+    assert [line.split('"')[3] for line in links] == [
+        "/look/fonts.css",
+        "/look/tokens.css",
+        "/look/footer.css",
+    ]
+    assert '<footer class="net">shared footer</footer>' in html
+    assert "fonts.googleapis.com" not in html
+    assert (out / "look/fonts/forum/forum.woff2").is_file()
+    assert not (out / "look/zensical.css").exists()
+    assert not (out / "look/swirl.js").exists()
+
+
+def test_numerals() -> None:
+    assert [numeral(n) for n in ("0", "9", "21", "24", "40", "99", "100", "∞", "")] == [
+        "0",
+        "IX",
+        "XXI",
+        "XXIV",
+        "XL",
+        "XCIX",
+        "100",
+        "∞",
+        "",
+    ]
