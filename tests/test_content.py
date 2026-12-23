@@ -1,6 +1,7 @@
 from pathlib import Path
 
-from cardstock.strings import Copy, inline, markdown
+from cardstock.content import CONTENT, Content, inline, markdown
+from cardstock.strings import STRINGS
 
 
 def test_markdown_subset() -> None:
@@ -25,8 +26,7 @@ def test_copy_comments_are_placeholders_and_others_vanish() -> None:
 
 
 def test_strings_blank_present_and_missing(tmp_path: Path) -> None:
-    (tmp_path / "strings.md").write_text("## blank\n\n## here\n\nHello *you*\n")
-    c = Copy(tmp_path)
+    c = Content(tmp_path, {"blank": "", "here": "Hello *you*"})
     assert c.string("blank") == ""
     assert c.string("here") == "Hello <em>you</em>"
     assert c.label("here") == "Hello you"
@@ -35,5 +35,17 @@ def test_strings_blank_present_and_missing(tmp_path: Path) -> None:
 
 
 def test_a_missing_page_is_a_todo(tmp_path: Path) -> None:
-    assert "TODO(human): write about.md" in Copy(tmp_path).page("about").html
-    assert "TODO(human)" in Copy(None).page("submit").html
+    assert "TODO(human): write about.md" in Content(tmp_path).page("about").html
+    assert "TODO(human)" in Content(None).page("submit").html
+
+
+def test_the_committed_content_is_what_renders() -> None:
+    assert CONTENT.is_dir()
+    for name in ("about", "submit"):
+        assert "TODO(human)" not in Content().page(name).html
+
+
+def test_every_string_renders() -> None:
+    c = Content()
+    for key in STRINGS:
+        assert "TODO(human)" not in c.string(key)
