@@ -35,6 +35,12 @@ def test_pages_and_paths(export: Path, tmp_path: Path) -> None:
         assert (out / "static" / asset).is_file(), asset
 
 
+def test_the_header_links_about_before_submit(export: Path, tmp_path: Path) -> None:
+    html = (build(export, tmp_path, None) / "index.html").read_text()
+    nav = html.split('<nav class="nav">')[1].split("</nav>")[0]
+    assert nav.index("/about/") < nav.index("/submit/")
+
+
 def test_index_features_the_chosen_decks_in_order(export: Path, tmp_path: Path) -> None:
     for uuid in FEATURED:
         make_record(export, uuid)
@@ -72,7 +78,9 @@ def test_deck_page_with_art_has_images_and_a_lightbox(export: Path, tmp_path: Pa
     html = (out / "id" / UUID / "index.html").read_text()
     assert '<dialog id="lb"' in html
     assert 'data-large="/art/open/h900/major_arcana/00.jpg"' in html
-    assert (out / "art/open/h100/major_arcana/00.jpg").is_file()
+    assert 'src="/art/open/thumbnails/major_arcana/00.webp"' in html
+    assert (out / "art/open/thumbnails/major_arcana/00.webp").is_file()
+    assert not (out / "art/open/h100").exists()
     assert (out / "art/open/h900/major_arcana/00.jpg").is_file()
     assert "By A. Artist" in html  # the package's attribution, not the record's
 

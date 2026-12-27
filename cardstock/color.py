@@ -83,13 +83,12 @@ def compress(bands: list[Band], n: int = 160) -> list[Band]:
 
 
 def gradient(bands: list[Band], direction: str = "90deg") -> str:
-    """A CSS linear-gradient with one hard-edged stop pair per band."""
+    """A CSS linear-gradient of hard-edged bands."""
     total = sum(b.weight for b in bands) or 1.0
     at, stops = 0.0, []
 
     for b in bands:
-        start = at
         at += b.weight / total * 100
-        stops.append(f"{b.hex} {start:.2f}% {at:.2f}%")
+        stops.append(f"{b.hex} 0 {round(at, 2):g}%")
 
     return f"linear-gradient({direction},{','.join(stops)})"

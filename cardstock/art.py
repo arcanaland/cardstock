@@ -5,6 +5,7 @@ import re
 from dataclasses import dataclass, field
 from pathlib import Path
 
+from cardstock import thumbnails
 from cardstock.arcana import Artwork, Deck, Rights, read_artwork
 
 IMAGE_SUFFIXES = {".png", ".jpg", ".jpeg", ".webp", ".avif"}
@@ -23,9 +24,10 @@ _UNINDEXED = {
 class Art:
     package: str  # the package's identifier
     slug: str  # its directory name
-    small: dict[str, str]  # card key -> URL, from the smallest h<N>/ root (the grid)
-    large: dict[str, str]  # card key -> URL, from the largest (the lightbox)
-    roots: tuple[Path, ...]  # the image roots to copy into the site
+    small: dict[str, str]  # card key -> thumbnail URL (the grid and the index)
+    large: dict[str, str]  # card key -> URL, from the largest h<N>/ root (the lightbox)
+    thumbnails: dict[str, Path]  # thumbnail URL -> the image to make it from
+    root: Path  # the largest root, copied into the site
     rights: Rights
     download: str | None  # a released package's URL
 
@@ -41,15 +43,23 @@ def _image_roots(package: Path) -> list[Path]:
     return sorted(roots, key=lambda p: int(p.name[1:]))
 
 
-def _images(slug: str, package: Path, root: Path) -> dict[str, str]:
-    out = {}
+def _images(root: Path) -> dict[str, Path]:
+    """card key -> its image"""
+    return {
+        ".".join(p.relative_to(root).with_suffix("").parts): p
+        for p in sorted(root.rglob("*"))
+        if p.is_file() and p.suffix.lower() in IMAGE_SUFFIXES
+    }
 
-    for p in sorted(root.rglob("*")):
-        if p.is_file() and p.suffix.lower() in IMAGE_SUFFIXES:
-            key = ".".join(p.relative_to(root).with_suffix("").parts)
-            out[key] = f"/art/{slug}/{p.relative_to(package).as_posix()}"
 
-    return out
+def _thumbnail_root(roots: list[Path]) -> Path:
+    """The smallest root that needn't be scaled up, or the largest there is."""
+    return next((r for r in roots if int(r.name[1:]) >= thumbnails.HEIGHT), roots[-1])
+
+
+def _thumbnail_url(slug: str, image: Path, root: Path) -> str:
+    path = image.relative_to(root).with_suffix(thumbnails.SUFFIX)
+    return f"/art/{slug}/thumbnails/{path.as_posix()}"
 
 
 def _releases(reference: Path) -> dict[str, str]:
@@ -102,14 +112,21 @@ def join(decks: list[Deck], reference: Path | None) -> Join:
             result.refused[deck.uuid] = f"{target}: no image root"
             continue
 
-        slug = pkg.path.name
+        slug, largest = pkg.path.name, roots[-1]
+        source = _thumbnail_root(roots)
+        sources = _images(source)
+        small = {key: _thumbnail_url(slug, p, source) for key, p in sources.items()}
 
         result.art[deck.uuid] = Art(
             package=target,
             slug=slug,
-            small=_images(slug, pkg.path, roots[0]),
-            large=_images(slug, pkg.path, roots[-1]),
-            roots=tuple(dict.fromkeys([roots[0], roots[-1]])),
+            small=small,
+            large={
+                key: f"/art/{slug}/{p.relative_to(pkg.path).as_posix()}"
+                for key, p in _images(largest).items()
+            },
+            thumbnails={small[key]: p for key, p in sources.items()},
+            root=largest,
             rights=pkg.rights,
             download=releases.get(target),
         )
