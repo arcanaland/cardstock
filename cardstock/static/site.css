@@ -184,6 +184,7 @@ dialog.lb :focus-visible{outline:2px solid var(--fg);outline-offset:2px}
   #lb-field{height:min(calc(100dvh - 190px),calc((100vw - 56px) / var(--ar)))}
   dialog.lb figcaption{padding:0 52px}
 }
+.lb-moving .pool.bleed{view-transition-name:none!important}  /* over the inline name; see lightbox.js */
 ::view-transition-group(lb-card){animation-duration:.32s;animation-timing-function:cubic-bezier(.2,.7,.2,1)}
 ::view-transition-old(lb-card),::view-transition-new(lb-card){height:100%;object-fit:cover}
 @media (prefers-reduced-motion:reduce){::view-transition-group(*),::view-transition-old(*),::view-transition-new(*){animation:none!important}}

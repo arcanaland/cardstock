@@ -27,13 +27,25 @@ function fill() {
   return Promise.race([img.decode().catch(() => {}), new Promise(r => setTimeout(r, 150))]);
 }
 
+// The strip under the header has a view-transition-name, for moving between pages. Left on here,
+// it would be painted above the backdrop until the animation ends, so site.css drops it while
+// the root has this class.
+let moving = null;
+function transition(update) {
+  const root = document.documentElement;
+  root.classList.add("lb-moving");
+  const t = moving = document.startViewTransition(update);
+  t.finished.finally(() => { if (moving === t) root.classList.remove("lb-moving"); });
+  return t;
+}
+
 function open(key) {
   const keys = tiles().map(t => t.dataset.card);
   LB = { keys, i: Math.max(0, keys.indexOf(key)) };
   const from = tileField(key);
   if (!document.startViewTransition || reduceMotion() || !from) { fill().then(() => dlg.showModal()); return; }
   from.style.viewTransitionName = "lb-card";
-  document.startViewTransition(async () => {
+  transition(async () => {
     from.style.viewTransitionName = "";
     await fill();
     dlg.showModal();
@@ -52,7 +64,7 @@ function close() {
   const to = tileField(LB.keys[LB.i]);
   to?.scrollIntoView({ block: "nearest", behavior: "instant" });
   if (!document.startViewTransition || reduceMotion() || !to) { dlg.close(); return; }
-  const t = document.startViewTransition(() => { dlg.close(); to.style.viewTransitionName = "lb-card"; });
+  const t = transition(() => { dlg.close(); to.style.viewTransitionName = "lb-card"; });
   t.finished.finally(() => { to.style.viewTransitionName = ""; });
 }
 
