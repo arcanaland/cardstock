@@ -27,7 +27,7 @@ STRINGS = {
     "index-group-palette": "Colors Only",
     "index-colours-column": "Colors of the art",
     "index-sort": "Sort By",
-    "index-sort-colour": "Color",
+    "index-sort-tradition": "Tradition",
     "index-sort-title": "Title",
     "index-sort-oldest": "Year (oldest first)",
     "index-sort-newest": "Year (newest first)",

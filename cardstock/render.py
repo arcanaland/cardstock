@@ -16,7 +16,7 @@ from markupsafe import Markup
 
 from cardstock.arcana import Card, Deck, Rights
 from cardstock.art import IMAGE_SUFFIXES, Art, Join
-from cardstock.color import Band, compress, deck_hue, gradient, pooled
+from cardstock.color import Band, compress, gradient, pooled
 from cardstock.content import Content
 from cardstock.inputs import Export
 
@@ -50,7 +50,7 @@ FEATURED = (
     "2025e2c1-7b25-4d39-875f-de592825eb47",  # CBD Tarot de Marseille
     "a66a83f2-cf27-4308-ba57-8c13890e4885",  # Aquatic Tarot
 )
-SORTS = ("colour", "title", "oldest", "newest")
+SORTS = ("tradition", "title", "oldest", "newest")
 
 
 def icon(name: str, size: int) -> Markup:
@@ -111,7 +111,6 @@ class Item:
     year: str | None
     tradition: str
     gradient: str
-    hue: float
     art: Art | None
     fan: tuple[tuple[str, Tile], ...]
 
@@ -166,11 +165,12 @@ def _link(url: str | None, text: str) -> Markup:
 def details(deck: Deck) -> list[Row]:
     extras = [c for c in deck.cards if c.extra]
     link = Markup('<a href="#{}">{}</a>')
+    code = Markup("<code>{}</code>")
     if len(extras) > MAX_EXTRA_NAMES:
         extra_links = link.format(extras[0].key, len(extras))
     else:
         extra_links = Markup(", ").join(link.format(c.key, c.name or c.number) for c in extras)
-    size, aspect, pattern = deck.card_size_mm, deck.aspect_ratio, deck.pattern
+    size, aspect = deck.card_size_mm, deck.aspect_ratio
     rows: list[tuple[str, str | Markup | None]] = [
         ("Title", deck.name),
         ("Artist", deck.artist),
@@ -181,8 +181,8 @@ def details(deck: Deck) -> list[Row]:
         ("Aspect ratio", None if aspect is None else f"{aspect:g}"),
         ("Cards", str(len(deck.cards))),
         ("Extra cards" if len(extras) > 1 else "Extra card", extra_links),
-        ("Pattern", None if pattern is None else pattern.rsplit("/", 1)[-1]),
-        ("Language", ", ".join(deck.artwork_language)),
+        ("Tradition", None if deck.pattern is None else tradition(deck.pattern)),
+        ("Language", Markup(", ").join(code.format(tag) for tag in deck.artwork_language)),
     ]
     return [Row(k, v) for k, v in rows if v is not None and v != ""]
 
@@ -288,7 +288,6 @@ class Site:
             year(deck.published_date),
             tradition(deck.pattern),
             gradient(row),
-            deck_hue(row),
             art,
             fan,
         )
@@ -298,7 +297,12 @@ class Site:
         by_uuid = {it.deck.uuid: it for it in items}
         gallery = [by_uuid[uuid] for uuid in FEATURED if uuid in by_uuid]
         rest = sorted(
-            (it for it in items if it.deck.uuid not in FEATURED), key=lambda it: it.hue
+            (it for it in items if it.deck.uuid not in FEATURED),
+            key=lambda it: (
+                it.tradition == NO_TRADITION,
+                it.tradition.casefold(),
+                it.deck.name.casefold(),
+            ),
         )
         groups = (
             (None, [it for it in rest if it.art]),

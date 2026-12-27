@@ -5,7 +5,9 @@ const byYear = dir => (a, b) => {
   return (!ya) - (!yb) || dir * ((+ya || 0) - (+yb || 0)) || a.dataset.title.localeCompare(b.dataset.title);
 };
 const CMP = {
-  colour: (a, b) => a.dataset.colour - b.dataset.colour,
+  // decks with no recorded tradition last
+  tradition: (a, b) => (!a.dataset.tradition) - (!b.dataset.tradition) ||
+    a.dataset.tradition.localeCompare(b.dataset.tradition) || a.dataset.title.localeCompare(b.dataset.title),
   title: (a, b) => a.dataset.title.localeCompare(b.dataset.title),
   oldest: byYear(1), newest: byYear(-1),
 };

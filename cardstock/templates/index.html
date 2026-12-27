@@ -37,7 +37,7 @@
       <tbody class="ixbox">
         {% if key %}<tr class="ixgroup"><th colspan="6" scope="rowgroup">{{ copy.string(key) }}<span class="n">{{ group|length }}</span></th></tr>{% endif %}
       {% for it in group %}
-        <tr class="ixi" data-colour="{{ '%.4f' % it.hue }}" data-title="{{ it.deck.name }}" data-year="{{ it.year or '' }}">
+        <tr class="ixi" data-tradition="{{ it.tradition if it.deck.pattern else '' }}" data-title="{{ it.deck.name }}" data-year="{{ it.year or '' }}">
           <td class="c-cov"><span class="cov" style="background:{{ it.gradient }};view-transition-name:cover-{{ it.deck.uuid }}"></span></td>
           <td class="c-t"><a class="t" href="{{ it.url }}">{{ it.deck.name }}</a><span class="sub">{{ it.deck.artist or "" }}</span></td>
           <td class="c-art">{{ it.deck.artist or "" }}</td>

@@ -156,3 +156,21 @@ def test_icons_are_inlined_and_their_licence_published(export: Path, tmp_path: P
     for name in ("search", "sun", "moon", "menu"):
         assert f'class="lucide lucide-{name}"' in html, name
     assert (out / "static" / "icons" / "lucide" / "LICENSE").is_file()
+
+
+def test_the_table_is_sorted_by_tradition_then_title(export: Path, tmp_path: Path) -> None:
+    pattern = '    { rel = "pattern", target = "land.arcana/pattern/rider-waite-smith" },\n'
+    assert pattern in MANIFEST
+    thoth = "11111111-1111-4111-8111-111111111111"
+    unknown = "22222222-2222-4222-8222-222222222222"
+    for uuid, line in ((thoth, pattern.replace("rider-waite-smith", "thoth")), (unknown, "")):
+        manifest = MANIFEST.replace(UUID, uuid).replace(pattern, line)
+        make_package(export / f"{uuid}.tarotdeck", manifest)
+    out = build(export, tmp_path, None)
+    html = (out / "index.html").read_text()
+    places = [html.index(f"/id/{uuid}/") for uuid in (thoth, UUID, unknown)]
+    assert places == sorted(places)
+    assert '<option value="tradition">Tradition</option>' in html
+    deck = (out / "id" / UUID / "index.html").read_text()
+    assert "<dt>Tradition</dt><dd>Waite-Smith</dd>" in deck
+    assert "<dt>Pattern</dt>" not in deck
