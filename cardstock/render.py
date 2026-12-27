@@ -17,6 +17,7 @@ from cardstock.content import Content
 from cardstock.inputs import Export
 
 SITE = "https://decks.arcana.land"
+RELEASES = "https://github.com/arcanaland/tuckbox/releases/download"
 
 # The shared look
 LOOK_CSS = ("fonts.css", "tokens.css", "footer.css")
@@ -208,6 +209,11 @@ def attribution(rights: Rights, with_art: bool) -> list[Row]:
     return rows
 
 
+def release_url(tag: str) -> str:
+    """The whole database, as released."""
+    return f"{RELEASES}/{tag}/tuckbox-{tag}.tar.gz"
+
+
 def host(url: str) -> str:
     return re.sub(r"^www\.", "", urlsplit(url).hostname or url)
 
@@ -245,8 +251,10 @@ class Site:
                 self._page(out, f"{deck_url(deck)}index.html", "deck.html", **self.deck(deck))
             )
 
+        slots = {"database-download": self.database_download()}
+
         for name in ("about", "submit"):
-            prose = self.copy.page(name)
+            prose = self.copy.page(name, slots)
             label = next(label for key, _, label in NAV if key == name)
             pages.append(
                 self._page(
@@ -282,6 +290,20 @@ class Site:
         target.parent.mkdir(parents=True, exist_ok=True)
         target.write_text(self.env.get_template(template).render(**self.common, **context))
         return target
+
+    def database_download(self) -> Markup:
+        """A button for the release this site is built from; nothing for any other build."""
+        release = self.export.release
+        if release is None:
+            return Markup("")
+        template = self.env.get_template("database-download.html")
+        return Markup(
+            template.render(
+                **self.common,
+                release_url=release_url(release),
+                size=self.export.archive_bytes,
+            )
+        )
 
     def item(self, deck: Deck) -> Item:
         art = self.joined.art.get(deck.uuid)

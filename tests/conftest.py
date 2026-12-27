@@ -1,4 +1,3 @@
-import zipfile
 from pathlib import Path
 
 import pytest
@@ -36,12 +35,13 @@ palette_weights = [0.5, 0.3, 0.2]
 """
 
 
-def make_package(path: Path, manifest: str = MANIFEST) -> Path:
-    with zipfile.ZipFile(path, "w") as z:
-        z.writestr("mimetype", "application/vnd.arcana-land.tarotdeck+zip")
-        z.writestr("deck.toml", manifest)
-        z.writestr("surrogate/major_arcana/00.toml", SURROGATE)
-    return path
+def make_record(export: Path, uuid: str = UUID, manifest: str | None = None) -> Path:
+    """A deck folder where tuckbox's build puts it."""
+    record = export / "records" / uuid[:2] / uuid
+    (record / "surrogate" / "major_arcana").mkdir(parents=True, exist_ok=True)
+    (record / "deck.toml").write_text(manifest or MANIFEST.replace(UUID, uuid))
+    (record / "surrogate" / "major_arcana" / "00.toml").write_text(SURROGATE)
+    return record
 
 
 def make_artwork(root: Path, redistribution: str | None = "full", images: bool = True) -> Path:
@@ -77,6 +77,6 @@ def look(tmp_path: Path) -> Path:
 def export(tmp_path: Path) -> Path:
     d = tmp_path / "export"
     d.mkdir()
-    make_package(d / f"{UUID}.tarotdeck")
+    make_record(d)
     (d / "SOURCE").write_text("abc1234\n")
     return d

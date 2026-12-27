@@ -2,14 +2,14 @@ from pathlib import Path
 
 import pytest
 
-from cardstock.arcana import Deck, load_package
+from cardstock.arcana import Deck, load_record
 from cardstock.art import join
 from tests.conftest import UUID, make_artwork
 
 
 @pytest.fixture
-def decks(export: Path, tmp_path: Path) -> list[Deck]:
-    return [load_package(export / f"{UUID}.tarotdeck", tmp_path / "cache")]
+def decks(export: Path) -> list[Deck]:
+    return [load_record(export / "records" / UUID[:2] / UUID)]
 
 
 def test_full_redistribution_shows_art(decks: list[Deck], tmp_path: Path) -> None:

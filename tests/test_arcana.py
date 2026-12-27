@@ -2,13 +2,13 @@ from pathlib import Path
 
 import pytest
 
-from cardstock.arcana import PackageError, load_package, read_artwork
+from cardstock.arcana import PackageError, load_record, read_artwork
 from cardstock.inputs import read_export
-from tests.conftest import MANIFEST, OPEN, UUID, make_package
+from tests.conftest import MANIFEST, OPEN, UUID, make_record
 
 
-def test_load_package_reads_names_palettes_and_rights(export: Path, tmp_path: Path) -> None:
-    deck = load_package(export / f"{UUID}.tarotdeck", tmp_path / "cache")
+def test_load_record_reads_names_palettes_and_rights(export: Path) -> None:
+    deck = load_record(export / "records" / UUID[:2] / UUID)
     assert deck.uuid == UUID
     assert deck.name == "Test Deck"
     assert deck.surrogate_for == OPEN
@@ -32,39 +32,37 @@ def test_load_package_reads_names_palettes_and_rights(export: Path, tmp_path: Pa
     assert len(deck.cards) == 78
 
 
-def test_unzip_is_cached_by_content(export: Path, tmp_path: Path) -> None:
-    cache = tmp_path / "cache"
-    load_package(export / f"{UUID}.tarotdeck", cache)
-    load_package(export / f"{UUID}.tarotdeck", cache)
-    assert len(list(cache.iterdir())) == 1
+def test_a_broken_record_stops_the_build_naming_the_folder(export: Path) -> None:
+    broken = "11111111-1111-4111-8111-111111111111"
+    make_record(export, broken, "not toml")
+    with pytest.raises(PackageError, match=broken):
+        read_export(export)
 
 
-def test_a_corrupt_package_stops_the_build_naming_the_file(tmp_path: Path) -> None:
-    bad = tmp_path / "bad.tarotdeck"
-    bad.write_bytes(b"not a zip")
-    with pytest.raises(PackageError, match="bad.tarotdeck"):
-        load_package(bad, tmp_path / "cache")
+def test_two_records_with_one_identifier_are_refused(export: Path) -> None:
+    make_record(export, "11111111-1111-4111-8111-111111111111", MANIFEST)
+    with pytest.raises(PackageError, match="same identifier"):
+        read_export(export)
 
 
-def test_read_export_reads_source(export: Path, tmp_path: Path) -> None:
-    e = read_export(export, tmp_path / "cache")
+def test_read_export_reads_source(export: Path) -> None:
+    e = read_export(export)
     assert e.source == "abc1234"
     assert [d.uuid for d in e.decks] == [UUID]
 
 
 def test_an_empty_export_is_an_error(tmp_path: Path) -> None:
-    with pytest.raises(PackageError, match="no .tarotdeck"):
-        read_export(tmp_path, tmp_path / "cache")
+    with pytest.raises(PackageError, match="no deck folders"):
+        read_export(tmp_path)
 
 
 def test_a_deck_without_an_identifier_is_refused(tmp_path: Path) -> None:
     line = f'identifier = "land.arcana.decks/deck/{UUID}"\n'
     assert line in MANIFEST
-    package = make_package(tmp_path / "anonymous.tarotdeck", MANIFEST.replace(line, ""))
-    with pytest.raises(PackageError, match="anonymous.tarotdeck"):
-        load_package(package, tmp_path / "cache")
-    (tmp_path / "deck.toml").write_text(MANIFEST.replace(line, ""))
-    assert read_artwork(tmp_path) is None
+    record = make_record(tmp_path, manifest=MANIFEST.replace(line, ""))
+    with pytest.raises(PackageError, match=UUID):
+        load_record(record)
+    assert read_artwork(record) is None
 
 
 def test_a_french_template_does_not_take_english_ranks(tmp_path: Path) -> None:
@@ -83,7 +81,7 @@ king = { name = "Roy" }
         'version = "1"\n',
         'version = "1"\nmetadata_language = "en"\nartwork_language = ["fr-1694acad"]\n',
     )
-    package = make_package(tmp_path / "marseille.tarotdeck", manifest + french)
-    names = {c.key: c.name for c in load_package(package, tmp_path / "cache").cards}
+    record = make_record(tmp_path, manifest=manifest + french)
+    names = {c.key: c.name for c in load_record(record).cards}
     assert names["minor_arcana.wands.two"] == "Two of Wands"
     assert names["minor_arcana.wands.king"] == "Roy de Baton"

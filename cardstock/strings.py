@@ -21,6 +21,7 @@ STRINGS = {
     "lightbox-close": "Close card",
     "lightbox-prev": "Previous card",
     "lightbox-next": "Next card",
+    "database-download": "Download",
     # The index
     "index-gallery-label": "Featured Decks",
     "index-rest-heading": "Database",

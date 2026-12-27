@@ -18,18 +18,17 @@ from cardstock.render import Look, Site
 
 app = App(help="Render a deck export into a static site.")
 
-Input = Annotated[Path, Parameter(help="Export directory: *.tarotdeck and a SOURCE file")]
+Input = Annotated[
+    Path, Parameter(help="Export directory: tuckbox's records/ and a SOURCE file")
+]
 Art = Annotated[Path | None, Parameter(help="A reference-decks checkout, for artwork")]
 CopyDir = Annotated[Path, Parameter(help="Directory of about.md and submit.md")]
 LookDir = Annotated[
     Path | None, Parameter(help="The shared look (web's look/): fonts, colours, the footer")
 ]
-Cache = Annotated[Path, Parameter(help="Where unzipped packages are kept")]
 
 
-def _build(
-    input: Path, art: Path | None, copy: Path, look: Path | None, out: Path, cache: Path
-) -> int:
+def _build(input: Path, art: Path | None, copy: Path, look: Path | None, out: Path) -> int:
     if art is not None and not art.is_dir():
         print(f"error: --art {art}: not a directory", file=sys.stderr)
         return 1
@@ -47,7 +46,7 @@ def _build(
     if look is None:
         print("warning: no --look, so no fonts, colours or footer", file=sys.stderr)
     try:
-        export = read_export(input, cache)
+        export = read_export(input)
     except PackageError as e:
         print(f"error: {e}", file=sys.stderr)
         return 1
@@ -74,10 +73,9 @@ def build(
     copy: CopyDir = CONTENT,
     look: LookDir = None,
     out: Path = Path("_site"),
-    cache: Cache = Path(".cache/packages"),
 ) -> int:
     """Render the export into a static site."""
-    return _build(input, art, copy, look, out, cache)
+    return _build(input, art, copy, look, out)
 
 
 def _stamp(directory: Path) -> tuple[tuple[str, float], ...]:
@@ -95,7 +93,6 @@ def serve(
     copy: CopyDir = CONTENT,
     look: LookDir = None,
     port: int = 8000,
-    cache: Cache = Path(".cache/packages"),
 ) -> int:
     """Build into a temporary directory and serve it locally."""
     with tempfile.TemporaryDirectory(prefix="cardstock-") as tmp:
@@ -104,7 +101,7 @@ def serve(
 
         def rebuild() -> bool:
             out = root / str(current["n"] + 1)
-            if _build(input, art, copy, look, out, cache):
+            if _build(input, art, copy, look, out):
                 return False
             current["n"] += 1
             return True

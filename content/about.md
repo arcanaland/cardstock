@@ -4,7 +4,17 @@ title: About
 
 This is a database of tarot decks that have been preserved and digitized in a standardized tarot deck format developed by Arcana Land. See the full [70-page PDF](https://github.com/arcanaland/specifications/releases/download/deck%2Fv2.0-rc.2/deck-v2.0-rc.2.pdf) for full details of the format.
 
-All of the decks presented here can be viewed in the full suite of Arcana Land apps, including the free desktop app [Tarot Canvas](https://docs.arcana.land/tarot-canvas/) and the command-line utility `cartomancer`.
+Note that this page contains artwork only for decks that are permissively licensed. The database itself contains only metadata and does not include any artwork.
+
+### Download
+
+
+The data is freely available under the CC0-1.0 license.
+
+To cite this dataset, please use the following DOI: [10.5281/zenodo.25697163](https://doi.org/10.5281/zenodo.25697163).
+
+{{ database-download }}
+
 
 ## About Arcana Land
 

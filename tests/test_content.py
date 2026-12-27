@@ -2,6 +2,7 @@ import re
 from pathlib import Path
 
 import pytest
+from markupsafe import Markup
 
 import cardstock
 from cardstock.content import CONTENT, TAG, Content, inline, markdown
@@ -62,3 +63,13 @@ def test_strings_lists_exactly_the_strings_the_site_uses() -> None:
     # The keys that are not written out in a template
     used |= {f"index-sort-{s}" for s in SORTS} | {"index-group-palette"}
     assert used == set(STRINGS)
+
+
+def test_a_slot_is_filled_only_as_its_own_paragraph() -> None:
+    slots = {"button": Markup("<a>go</a>")}
+    assert (
+        markdown("one\n\n{{ button }}\n\ntwo", slots).html
+        == "<p>one</p>\n<a>go</a>\n<p>two</p>"
+    )
+    assert "<a>" not in markdown("press {{ button }} now", slots).html
+    assert "[unknown slot buton]" in markdown("{{ buton }}", slots).html

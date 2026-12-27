@@ -1,19 +1,24 @@
-import zipfile
 from pathlib import Path
 
 import pytest
 
 from cardstock.art import join
-from cardstock.content import Content
+from cardstock.content import CONTENT, Content
 from cardstock.inputs import read_export
 from cardstock.render import FEATURED, Look, Site, numeral
-from tests.conftest import MANIFEST, OPEN, SURROGATE, UUID, make_artwork, make_package
+from tests.conftest import MANIFEST, OPEN, SURROGATE, UUID, make_artwork, make_record
 
 
-def build(export: Path, tmp_path: Path, art: Path | None, look: Path | None = None) -> Path:
-    e = read_export(export, tmp_path / "cache")
+def build(
+    export: Path,
+    tmp_path: Path,
+    art: Path | None,
+    look: Path | None = None,
+    copy: Path | None = None,
+) -> Path:
+    e = read_export(export)
     out = tmp_path / "site"
-    Site(e, join(list(e.decks), art), Content(None), Look(look)).write(out)
+    Site(e, join(list(e.decks), art), Content(copy), Look(look)).write(out)
     return out
 
 
@@ -32,7 +37,7 @@ def test_pages_and_paths(export: Path, tmp_path: Path) -> None:
 
 def test_index_features_the_chosen_decks_in_order(export: Path, tmp_path: Path) -> None:
     for uuid in FEATURED:
-        make_package(export / f"{uuid}.tarotdeck", MANIFEST.replace(UUID, uuid))
+        make_record(export, uuid)
     html = (build(export, tmp_path, None) / "index.html").read_text()
     gallery, table = html.split('<table class="ixtable">')
     links = [gallery.index(f'<a class="t" href="/id/{uuid}/">') for uuid in FEATURED]
@@ -46,7 +51,7 @@ def test_index_features_the_chosen_decks_in_order(export: Path, tmp_path: Path) 
 def test_the_table_groups_decks_by_whether_they_have_art(export: Path, tmp_path: Path) -> None:
     bare = "11111111-1111-4111-8111-111111111111"
     manifest = MANIFEST.replace(UUID, bare).replace(OPEN, "test.example/deck/closed")
-    make_package(export / f"{bare}.tarotdeck", manifest)
+    make_record(export, bare, manifest)
     html = (build(export, tmp_path, make_artwork(tmp_path / "ref")) / "index.html").read_text()
     _, art, palette = html.split('<tbody class="ixbox">')
     assert "ixgroup" not in art  # decks with art need no heading
@@ -85,9 +90,8 @@ def test_an_extra_card_has_its_own_row(export: Path, tmp_path: Path) -> None:
     page = Path("id", UUID, "index.html")
     assert "Extra card" not in (build(export, tmp_path, None) / page).read_text()
     manifest = MANIFEST + '[cards."major_arcana.hurt_heal"]\nname = "Hurt Heal"\nnumber = "∞"\n'
-    package = make_package(export / f"{UUID}.tarotdeck", manifest)
-    with zipfile.ZipFile(package, "a") as z:
-        z.writestr("surrogate/major_arcana/hurt_heal.toml", SURROGATE)
+    record = make_record(export, manifest=manifest)
+    (record / "surrogate/major_arcana/hurt_heal.toml").write_text(SURROGATE)
     html = (build(export, tmp_path, None) / page).read_text()
     assert '<dt>Extra card</dt><dd><a href="#major_arcana.hurt_heal">Hurt Heal</a></dd>' in html
     assert '<span class="num above">∞</span>' in html
@@ -106,10 +110,9 @@ def test_numbered_extras_are_named_up_to_a_limit(
 ) -> None:
     numbers = range(22, 22 + count)
     entries = "".join(f'[cards."major_arcana.{n}"]\nname = "Extra {n}"\n' for n in numbers)
-    package = make_package(export / f"{UUID}.tarotdeck", MANIFEST + entries)
-    with zipfile.ZipFile(package, "a") as z:
-        for n in numbers:
-            z.writestr(f"surrogate/major_arcana/{n}.toml", SURROGATE)
+    record = make_record(export, manifest=MANIFEST + entries)
+    for n in numbers:
+        (record / f"surrogate/major_arcana/{n}.toml").write_text(SURROGATE)
     html = (build(export, tmp_path, None) / "id" / UUID / "index.html").read_text()
     assert row in html
     assert '<span class="num above">XXII</span>' in html
@@ -165,7 +168,7 @@ def test_the_table_is_sorted_by_tradition_then_title(export: Path, tmp_path: Pat
     unknown = "22222222-2222-4222-8222-222222222222"
     for uuid, line in ((thoth, pattern.replace("rider-waite-smith", "thoth")), (unknown, "")):
         manifest = MANIFEST.replace(UUID, uuid).replace(pattern, line)
-        make_package(export / f"{uuid}.tarotdeck", manifest)
+        make_record(export, uuid, manifest)
     out = build(export, tmp_path, None)
     html = (out / "index.html").read_text()
     places = [html.index(f"/id/{uuid}/") for uuid in (thoth, UUID, unknown)]
@@ -174,3 +177,39 @@ def test_the_table_is_sorted_by_tradition_then_title(export: Path, tmp_path: Pat
     deck = (out / "id" / UUID / "index.html").read_text()
     assert "<dt>Tradition</dt><dd>Waite-Smith</dd>" in deck
     assert "<dt>Pattern</dt>" not in deck
+
+
+@pytest.mark.parametrize("tag", ["2026-12-27", "2026-12-27.2", "2026-12-27.10"])
+def test_a_release_build_links_to_that_release(export: Path, tmp_path: Path, tag: str) -> None:
+    (export / "SOURCE").write_text(f"{tag}\n")
+    out = build(export, tmp_path, None, copy=CONTENT)
+    html = (out / "about" / "index.html").read_text()
+    url = f"https://github.com/arcanaland/tuckbox/releases/download/{tag}/tuckbox-{tag}.tar.gz"
+    assert f'href="{url}" download' in html
+    assert '<span class="n">' not in html  # no tarball here, so no size
+
+
+@pytest.mark.parametrize(
+    "source",
+    ["840a213", "2026-12-27-dirty", "2026-12-27-3-gabc1234", "2026-12-27.1", "", None],
+)
+def test_any_other_build_has_no_database_download(
+    export: Path, tmp_path: Path, source: str | None
+) -> None:
+    (export / "SOURCE").unlink()
+    if source is not None:
+        (export / "SOURCE").write_text(source)
+    out = build(export, tmp_path, None, copy=CONTENT)
+    html = (out / "about" / "index.html").read_text()
+    assert "tuckbox/releases" not in html
+    assert "unknown slot" not in html
+    assert "database-download" not in html
+
+
+def test_the_download_states_its_size_when_the_tarball_is_there(
+    export: Path, tmp_path: Path
+) -> None:
+    (export / "SOURCE").write_text("2026-12-27\n")
+    (export / "tuckbox-2026-12-27.tar.gz").write_bytes(b"\0" * 33436)
+    html = (build(export, tmp_path, None, copy=CONTENT) / "about/index.html").read_text()
+    assert '<span class="n">33.4 kB</span>' in html

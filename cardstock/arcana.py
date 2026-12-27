@@ -1,8 +1,5 @@
 """Wrappers around libarcana."""
 
-import hashlib
-import shutil
-import zipfile
 from dataclasses import dataclass
 from pathlib import Path
 
@@ -84,32 +81,6 @@ class Artwork:
     rights: Rights
 
 
-def _unzip(container: Path, cache: Path) -> Path:
-    digest = hashlib.sha256(container.read_bytes()).hexdigest()
-    target = cache / digest
-    if target.is_dir():
-        return target
-
-    staging = cache / f".{digest}.tmp"
-    shutil.rmtree(staging, ignore_errors=True)
-
-    try:
-        with zipfile.ZipFile(container) as z:
-            for info in z.infolist():
-                dest = (staging / info.filename).resolve()
-                if staging.resolve() not in dest.parents:
-                    raise PackageError(
-                        f"{container}: member {info.filename!r} escapes the package"
-                    )
-            z.extractall(staging)
-    except zipfile.BadZipFile as e:
-        shutil.rmtree(staging, ignore_errors=True)
-        raise PackageError(f"{container}: not a zip container ({e})") from e
-
-    staging.rename(target)
-    return target
-
-
 def _rating(ratings: arcana.content_ratings) -> tuple[tuple[str, str], ...]:
     oars = ratings.oars
     if oars is None:
@@ -148,17 +119,16 @@ def _rights(m: arcana.deck_metadata) -> Rights:
     return Rights(m.attribution, m.copyright, m.license, m.rights_status)
 
 
-def load_package(container: Path, cache: Path) -> Deck:
-    """Read one of tuckbox's built packages."""
-    root = _unzip(container, cache)
+def load_record(directory: Path) -> Deck:
+    """Read one of tuckbox's built records, a deck directory without art."""
     try:
-        deck = arcana.load_deck(root)
+        deck = arcana.load_deck(directory)
     except arcana.deck_error as e:
-        raise PackageError(f"{container}: {e}") from e
+        raise PackageError(f"{directory}: {e}") from e
 
     m = deck.metadata
     if m.identifier is None:
-        raise PackageError(f"{container}: the deck has no identifier")
+        raise PackageError(f"{directory}: the deck has no identifier")
     majors: list[Card] = []
     minors: dict[str, list[Card]] = {}
     for c in deck.cards:
