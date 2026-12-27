@@ -157,6 +157,8 @@ def load_package(container: Path, cache: Path) -> Deck:
         raise PackageError(f"{container}: {e}") from e
 
     m = deck.metadata
+    if m.identifier is None:
+        raise PackageError(f"{container}: the deck has no identifier")
     majors: list[Card] = []
     minors: dict[str, list[Card]] = {}
     for c in deck.cards:
@@ -221,6 +223,9 @@ def read_artwork(package: Path) -> Artwork | None:
     try:
         m = arcana.load_deck(package).metadata
     except arcana.deck_error:
+        return None
+
+    if m.identifier is None:  # nothing can name it as the deck it's a surrogate for
         return None
 
     return Artwork(package, m.identifier, m.redistribution.name, _rights(m))

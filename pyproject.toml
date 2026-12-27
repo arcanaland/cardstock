@@ -4,7 +4,7 @@ version = "0"
 description = "Static site generator for major.cards and minor.cards"
 requires-python = ">=3.13"
 dependencies = [
-    "arcana-tarot==0.5.2",
+    "arcana-tarot==0.6.1",
     "cyclopts~=5.8",
     "jinja2~=3.1",
 ]

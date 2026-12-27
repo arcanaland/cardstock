@@ -2,9 +2,9 @@ from pathlib import Path
 
 import pytest
 
-from cardstock.arcana import PackageError, load_package
+from cardstock.arcana import PackageError, load_package, read_artwork
 from cardstock.inputs import read_export
-from tests.conftest import OPEN, UUID
+from tests.conftest import MANIFEST, OPEN, UUID, make_package
 
 
 def test_load_package_reads_names_palettes_and_rights(export: Path, tmp_path: Path) -> None:
@@ -55,3 +55,35 @@ def test_read_export_reads_source(export: Path, tmp_path: Path) -> None:
 def test_an_empty_export_is_an_error(tmp_path: Path) -> None:
     with pytest.raises(PackageError, match="no .tarotdeck"):
         read_export(tmp_path, tmp_path / "cache")
+
+
+def test_a_deck_without_an_identifier_is_refused(tmp_path: Path) -> None:
+    line = f'identifier = "land.arcana.decks/deck/{UUID}"\n'
+    assert line in MANIFEST
+    package = make_package(tmp_path / "anonymous.tarotdeck", MANIFEST.replace(line, ""))
+    with pytest.raises(PackageError, match="anonymous.tarotdeck"):
+        load_package(package, tmp_path / "cache")
+    (tmp_path / "deck.toml").write_text(MANIFEST.replace(line, ""))
+    assert read_artwork(tmp_path) is None
+
+
+def test_a_french_template_does_not_take_english_ranks(tmp_path: Path) -> None:
+    """Marseille names its suits and courts in French, but not its pips."""
+    french = """
+[minor_arcana]
+name_template = "{rank} de {suit}"
+
+[suits]
+wands = { name = "Baton" }
+
+[ranks]
+king = { name = "Roy" }
+"""
+    manifest = MANIFEST.replace(
+        'version = "1"\n',
+        'version = "1"\nmetadata_language = "en"\nartwork_language = ["fr-1694acad"]\n',
+    )
+    package = make_package(tmp_path / "marseille.tarotdeck", manifest + french)
+    names = {c.key: c.name for c in load_package(package, tmp_path / "cache").cards}
+    assert names["minor_arcana.wands.two"] == "Two of Wands"
+    assert names["minor_arcana.wands.king"] == "Roy de Baton"
