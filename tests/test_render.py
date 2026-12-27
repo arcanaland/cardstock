@@ -126,6 +126,32 @@ def test_numbered_extras_are_named_up_to_a_limit(
     assert '<span class="num above">XXII</span>' in html
 
 
+def test_a_variant_follows_its_card(export: Path, tmp_path: Path) -> None:
+    page = Path("id", UUID, "index.html")
+    before = (build(export, tmp_path, None) / page).read_text()
+    assert "<dt>Variant" not in before
+    entry = '[cards."major_arcana.00:el_foolio"]\nname = "El Foolio"\n'
+    record = make_record(export, manifest=MANIFEST + entry)
+    (record / "surrogate/major_arcana/00.el_foolio.toml").write_text(
+        SURROGATE.replace("#f8e450", "#ff0000")
+    )
+    ref = make_artwork(tmp_path / "ref")
+    for h in (100, 900):
+        folder = ref / f"open/h{h}/major_arcana"
+        (folder / "00.el_foolio.jpg").write_bytes((folder / "00.jpg").read_bytes())
+    out = build(export, tmp_path, ref)
+    html = (out / page).read_text()
+    ids = [part.split('"')[0] for part in html.split('<figure class="card" id="')[1:]]
+    assert ids[:3] == ["major_arcana.00", "major_arcana.00:el_foolio", "major_arcana.01"]
+    assert '<dt>Variant</dt><dd><a href="#major_arcana.00:el_foolio">El Foolio</a></dd>' in html
+    assert "<dt>Cards</dt><dd>78</dd>" in html
+    assert 'data-large="/art/open/h900/major_arcana/00.el_foolio.jpg"' in html
+    assert (out / "art/open/thumbnails/major_arcana/00.el_foolio.webp").is_file()
+    # The deck's colors are its cards' colors: a variant doesn't count twice
+    pool = '<div class="pool bleed" style="'
+    assert html.split(pool)[1].split('"')[0] == before.split(pool)[1].split('"')[0]
+
+
 def test_a_missing_page_renders_a_placeholder(export: Path, tmp_path: Path) -> None:
     out = build(export, tmp_path, None)
     assert "[missing about.md]" in (out / "about" / "index.html").read_text()

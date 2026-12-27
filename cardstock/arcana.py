@@ -22,12 +22,13 @@ class Swatch:
 
 @dataclass(frozen=True)
 class Card:
-    key: str  # canonical id
+    key: str  # canonical id, or a variant reference (major_arcana.06:two_women)
     name: str
     number: str  # what's printed as the numeral, "" when there's none
     swatches: tuple[Swatch, ...]
     extra: bool = False  # a major beyond the 22
     rating: tuple[tuple[str, str], ...] = ()  # this card's own OARS attributes
+    variants: tuple["Card", ...] = ()  # its other artwork, without the default
 
 
 @dataclass(frozen=True)
@@ -122,6 +123,29 @@ def _number(card: arcana.card, major: bool) -> str:
     return ""
 
 
+def _variants(card: arcana.card, key: str, number: str) -> tuple[Card, ...]:
+    """A card's artwork besides its default, which the card itself shows."""
+    out = []
+    for v in card.variants:
+        if v.key == card.default_variant:
+            continue
+        declared = v.declared
+        if declared.unnumbered:
+            printed = ""
+        else:
+            printed = number if declared.number is None else str(declared.number)
+        out.append(
+            Card(
+                key=f"{key}:{v.key}",
+                name=v.display_name,
+                number=printed,
+                swatches=_swatches(card.surrogate(v.key)),
+                rating=_rating(declared.content_rating),
+            )
+        )
+    return tuple(out)
+
+
 def _rights(m: arcana.deck_metadata) -> Rights:
     return Rights(m.attribution, m.copyright, m.license, m.rights_status)
 
@@ -141,13 +165,15 @@ def load_record(directory: Path) -> Deck:
     for c in deck.cards:
         key = str(c.canonical_id())
         major = key.startswith("major_arcana.")
+        number = _number(c, major)
         card = Card(
             key=key,
             name=c.display_name,
-            number=_number(c, major),
+            number=number,
             swatches=_swatches(c.surrogate()),
             extra=major and key.split(".")[1] not in CANONICAL_MAJORS,
             rating=_rating(c.declared.content_rating),
+            variants=_variants(c, key, number),
         )
         if major:
             majors.append(card)

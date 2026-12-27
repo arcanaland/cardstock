@@ -3,6 +3,7 @@
 import re
 import shutil
 from calendar import month_name
+from collections.abc import Iterable
 from dataclasses import dataclass
 from importlib.resources import files
 from pathlib import Path
@@ -39,8 +40,8 @@ PRODUCT_IDS = {"isbn": "ISBN", "publisher_sku": "Publisher SKU"}
 ROMAN_TENS = ("", "X", "XX", "XXX", "XL", "L", "LX", "LXX", "LXXX", "XC")
 ROMAN_ONES = ("", "I", "II", "III", "IV", "V", "VI", "VII", "VIII", "IX")
 
-# A deck with more extra cards than this gets a count of them, not their names
-MAX_EXTRA_NAMES = 5
+# A deck with more extra cards (or variants) than this gets a count of them, not their names
+MAX_NAMES = 5
 # The index's fanned cards: the Fool left, the World right, the Magician in front (last, on top)
 FAN = (("l", "major_arcana.00"), ("r", "major_arcana.21"), ("m", "major_arcana.01"))
 
@@ -133,14 +134,20 @@ def bands(cards: tuple[Card, ...] | list[Card]) -> list[Band]:
     return pooled(Band(s.hex, s.weight) for c in cards for s in c.swatches)
 
 
+def with_variants(cards: Iterable[Card]) -> list[Card]:
+    """Each card, then its variants."""
+    return [shown for c in cards for shown in (c, *c.variants)]
+
+
 def tile(card: Card, art: Art | None) -> Tile:
+    image = card.key.replace(":", ".")  # a variant's file is 06.two_women.jpg
     return Tile(
         key=card.key,
         name=card.name,
         numeral=numeral(card.number),
         bands=tuple(Band(s.hex, s.weight) for s in card.swatches),
-        small=art.small.get(card.key) if art else None,
-        large=art.large.get(card.key) if art else None,
+        small=art.small.get(image) if art else None,
+        large=art.large.get(image) if art else None,
     )
 
 
@@ -173,14 +180,18 @@ def _link(url: str | None, text: str) -> Markup:
     return Markup("{}").format(text)
 
 
+def _card_links(cards: list[Card]) -> Markup:
+    """The cards' names, or how many there are when that's too many to name."""
+    link = Markup('<a href="#{}">{}</a>')
+    if len(cards) > MAX_NAMES:
+        return link.format(cards[0].key, len(cards))
+    return Markup(", ").join(link.format(c.key, c.name or c.number) for c in cards)
+
+
 def details(deck: Deck) -> list[Row]:
     extras = [c for c in deck.cards if c.extra]
-    link = Markup('<a href="#{}">{}</a>')
+    variants = [v for c in deck.cards for v in c.variants]
     code = Markup("<code>{}</code>")
-    if len(extras) > MAX_EXTRA_NAMES:
-        extra_links = link.format(extras[0].key, len(extras))
-    else:
-        extra_links = Markup(", ").join(link.format(c.key, c.name or c.number) for c in extras)
     size, aspect = deck.card_size_mm, deck.aspect_ratio
     rows: list[tuple[str, str | Markup | None]] = [
         ("Title", deck.name),
@@ -191,7 +202,8 @@ def details(deck: Deck) -> list[Row]:
         ("Card size", None if size is None else f"{size[0]:g} × {size[1]:g} mm"),
         ("Aspect ratio", None if aspect is None else f"{aspect:g}"),
         ("Cards", str(len(deck.cards))),
-        ("Extra cards" if len(extras) > 1 else "Extra card", extra_links),
+        ("Extra cards" if len(extras) > 1 else "Extra card", _card_links(extras)),
+        ("Variants" if len(variants) > 1 else "Variant", _card_links(variants)),
         ("Tradition", None if deck.pattern is None else tradition(deck.pattern)),
         ("Language", Markup(", ").join(code.format(tag) for tag in deck.artwork_language)),
     ]
@@ -416,11 +428,11 @@ class Site:
     def deck(self, deck: Deck) -> dict[str, object]:
         art = self.joined.art.get(deck.uuid)
         sections = [
-            (s, gradient(bands(s.cards)), [tile(c, art) for c in s.cards])
+            (s, gradient(bands(s.cards)), [tile(c, art) for c in with_variants(s.cards)])
             for s in deck.sections
         ]
         backs = [tile(c, art) for c in deck.backs]
-        rated = [c for c in deck.cards if c.rating]
+        rated = [c for c in with_variants(deck.cards) if c.rating]
         rights = art.rights if art else deck.rights
         permalink = f"{SITE}/id/{deck.uuid}"
 
