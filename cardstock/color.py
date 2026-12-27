@@ -4,8 +4,6 @@ from dataclasses import dataclass
 
 # Below this OKLCH chroma, an entry counts as grey
 GREY_CHROMA = 0.035
-# A deck whose chroma-weighted mean hue is weaker than this sorts with the greys
-DECK_GREY_CHROMA = 0.012
 
 
 @dataclass(frozen=True)
@@ -95,24 +93,3 @@ def gradient(bands: list[Band], direction: str = "90deg") -> str:
         stops.append(f"{b.hex} {start:.2f}% {at:.2f}%")
 
     return f"linear-gradient({direction},{','.join(stops)})"
-
-
-def deck_hue(bands: Iterable[Band]) -> float:
-    """A deck's place on the color wheel"""
-    x = y = lightness = total = 0.0
-
-    for b in bands:
-        c = oklch(b.hex)
-        lightness += c.L * b.weight
-        total += b.weight
-        if c.C >= GREY_CHROMA:
-            r = math.radians(c.h)
-            x += math.cos(r) * b.weight * c.C
-            y += math.sin(r) * b.weight * c.C
-    if not total:
-        return 1001.0
-
-    chroma = math.hypot(x, y) / total
-    hue = (math.degrees(math.atan2(y, x)) + 360) % 360
-
-    return 1000 + (1 - lightness / total) if chroma < DECK_GREY_CHROMA else hue

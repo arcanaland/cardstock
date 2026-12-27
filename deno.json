@@ -1,0 +1,12 @@
+{
+  "compilerOptions": {
+    "checkJs": true,
+    "strict": true,
+    "lib": ["esnext", "dom", "dom.iterable"]
+  },
+  "fmt": {
+    "include": ["cardstock/static/*.js", "cardstock/static/*.css"],
+    "lineWidth": 96
+  },
+  "lint": { "include": ["cardstock/static/*.js"] }
+}

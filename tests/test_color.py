@@ -1,6 +1,6 @@
 import pytest
 
-from cardstock.color import Band, compress, deck_hue, gradient, hue_key, oklch, pooled
+from cardstock.color import Band, compress, gradient, hue_key, oklch, pooled
 
 
 def test_oklch_of_white_and_black() -> None:
@@ -31,7 +31,3 @@ def test_compress_keeps_weight_and_caps_length() -> None:
 def test_gradient_has_hard_stops() -> None:
     g = gradient([Band("#ff0000", 1), Band("#0000ff", 3)])
     assert g == "linear-gradient(90deg,#ff0000 0.00% 25.00%,#0000ff 25.00% 100.00%)"
-
-
-def test_a_grey_deck_sorts_after_a_red_one() -> None:
-    assert deck_hue([Band("#ff0000", 1)]) < deck_hue([Band("#777777", 1)])

@@ -1,6 +1,11 @@
+import re
 from pathlib import Path
 
-from cardstock.content import CONTENT, Content, inline, markdown
+import pytest
+
+import cardstock
+from cardstock.content import CONTENT, TAG, Content, inline, markdown
+from cardstock.render import SORTS
 from cardstock.strings import STRINGS
 
 
@@ -19,33 +24,41 @@ def test_inline_escapes_and_links() -> None:
     )
 
 
-def test_copy_comments_are_placeholders_and_others_vanish() -> None:
-    assert inline("a<!-- copy: write me -->b<!-- hidden -->c") == (
-        'a<span class="ph">[copy: write me]</span>bc'
+def test_tagged_notes_are_placeholders_and_comments_vanish() -> None:
+    assert inline(f"a<{TAG}>write me</{TAG}>b<!-- hidden -->c") == (
+        'a<span class="ph">[write me]</span>bc'
     )
 
 
 def test_strings_blank_present_and_missing(tmp_path: Path) -> None:
-    c = Content(tmp_path, {"blank": "", "here": "Hello *you*"})
+    c = Content(
+        tmp_path, {"blank": "", "here": "Hello *you*", "note": f"<{TAG}>a note</{TAG}>"}
+    )
     assert c.string("blank") == ""
     assert c.string("here") == "Hello <em>you</em>"
     assert c.label("here") == "Hello you"
-    assert "TODO(human): gone" in c.string("gone")
-    assert c.label("gone") == "TODO(human): gone"
+    assert c.string("note") == '<span class="ph">[a note]</span>'
+    assert c.label("note") == "[a note]"
+    with pytest.raises(KeyError):
+        c.string("gone")
 
 
-def test_a_missing_page_is_a_todo(tmp_path: Path) -> None:
-    assert "TODO(human): write about.md" in Content(tmp_path).page("about").html
-    assert "TODO(human)" in Content(None).page("submit").html
+def test_a_missing_page_is_a_placeholder(tmp_path: Path) -> None:
+    assert "[missing about.md]" in Content(tmp_path).page("about").html
+    assert "[missing submit.md]" in Content(None).page("submit").html
 
 
 def test_the_committed_content_is_what_renders() -> None:
     assert CONTENT.is_dir()
     for name in ("about", "submit"):
-        assert "TODO(human)" not in Content().page(name).html
+        assert "[missing" not in Content().page(name).html
 
 
-def test_every_string_renders() -> None:
-    c = Content()
-    for key in STRINGS:
-        assert "TODO(human)" not in c.string(key)
+def test_strings_lists_exactly_the_strings_the_site_uses() -> None:
+    """So a string nobody has written is always there to be found, tagged."""
+    package = Path(cardstock.__file__).parent
+    templates = "".join(p.read_text() for p in (package / "templates").glob("*.html"))
+    used = set(re.findall(r"""copy\.(?:string|label)\(["']([\w-]+)["']\)""", templates))
+    # The keys that are not written out in a template
+    used |= {f"index-sort-{s}" for s in SORTS} | {"index-group-palette"}
+    assert used == set(STRINGS)

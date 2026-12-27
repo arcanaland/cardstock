@@ -1,5 +1,11 @@
-"""Human-written prose"""
+"""Human-written prose that is displayed to users"""
+
 STRINGS = {
+    # Every page
+    "search-label": "Search",
+    "theme-to-light": "Light mode",
+    "theme-to-dark": "Dark mode",
+    "menu-label": "Menu",
     # The deck page
     "card-back-heading": "Card Back",
     "no-buy-link": "Unavailable for purchase",
@@ -8,6 +14,21 @@ STRINGS = {
     "download-note": "Compatible with [Tarot Canvas](https://docs.arcana.land/tarot-canvas/)",
     "buy-button": "Purchase",
     "download-colors-button": "Download Colors",
+    "get-heading": "Obtain tarot deck",
+    "copy-permalink": "Copy permalink",
+    # The card lightbox, on the deck page
+    "lightbox-open": "View card",
+    "lightbox-close": "Close card",
+    "lightbox-prev": "Previous card",
+    "lightbox-next": "Next card",
     # The index
+    "index-gallery-label": "Featured Decks",
     "index-rest-heading": "Database",
+    "index-group-palette": "Colors Only",
+    "index-colours-column": "Colors of the art",
+    "index-sort": "Sort By",
+    "index-sort-tradition": "Tradition",
+    "index-sort-title": "Title",
+    "index-sort-oldest": "Year (oldest first)",
+    "index-sort-newest": "Year (newest first)",
 }

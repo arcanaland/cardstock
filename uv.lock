@@ -4,13 +4,23 @@ requires-python = ">=3.13"
 
 [[package]]
 name = "arcana-tarot"
-version = "0.5.2"
+version = "0.6.1"
 source = { registry = "https://pypi.org/simple" }
-sdist = { url = "https://files.pythonhosted.org/packages/2d/fc/fe8a614a2f5ff4c8dbb00aa046ef025d6a6dcf45d1992451afdde763bb3e/arcana_tarot-0.5.2.tar.gz", hash = "sha256:af4ef4c733329bef266bd9884cf5cb19b61455348ed00a390ff4d0157517faae", size = 224771, upload-time = "2026-12-06T19:16:39.196Z" }
+sdist = { url = "https://files.pythonhosted.org/packages/57/6d/8ddda044af0fe84c899c13dac346123e035b6483a8317eb380fd79de5b62/arcana_tarot-0.6.1.tar.gz", hash = "sha256:09d243b1b0fc22066ed4f784cf665caab080dee26e8bd1cf7f546643bab2e696", size = 283652, upload-time = "2026-12-26T21:45:00.382Z" }
 wheels = [
-    { url = "https://files.pythonhosted.org/packages/12/65/c9de207a8620bcd3e6846f4686531ad1e657fb7462fa8dc71a578a25e1bf/arcana_tarot-0.5.2-cp312-abi3-macosx_14_0_arm64.whl", hash = "sha256:d985da6dcd036d6301d385b7e6cffd006beb1fa4c3b8871275d9a6a603cecd10", size = 495030, upload-time = "2026-12-06T19:16:42.71Z" },
-    { url = "https://files.pythonhosted.org/packages/3d/b3/585a18da2304887a5a6b86feeeb2b161c14550fe926e0e89eb6c9106307b/arcana_tarot-0.5.2-cp312-abi3-manylinux_2_26_aarch64.manylinux_2_28_aarch64.whl", hash = "sha256:1ec769f774511dd44d54a65623fc356f121c9357a24aa65095b068e212f50819", size = 795817, upload-time = "2026-12-06T19:16:36.33Z" },
-    { url = "https://files.pythonhosted.org/packages/19/98/173724544a3ed7377c6f78c5a454447d7292058af746ca745d34e0121d18/arcana_tarot-0.5.2-cp312-abi3-manylinux_2_27_x86_64.manylinux_2_28_x86_64.whl", hash = "sha256:dca614c0637c4115885da5e7c6571a4efc7c4117b38c5f181e68701e4fc11a18", size = 922149, upload-time = "2026-12-06T19:16:37.686Z" },
+    { url = "https://files.pythonhosted.org/packages/db/67/1dc36a19a3523f66cb30f781857697175dcff3d6b4e0abbe2a8dc6f29768/arcana_tarot-0.6.1-cp312-abi3-macosx_14_0_arm64.whl", hash = "sha256:fe5d5bf6614604e2a56846bb811b6f465dda24b7e26ca601c66c6dea50fb2ba8", size = 588373, upload-time = "2026-12-26T21:46:32.202Z" },
+    { url = "https://files.pythonhosted.org/packages/a5/a4/eb1100471d84752ff449e066b3bbe63ab55dfc1e4a775d665c5ca6cd6e60/arcana_tarot-0.6.1-cp312-abi3-manylinux_2_26_aarch64.manylinux_2_28_aarch64.whl", hash = "sha256:59db1382e6efe3f3169bec2c9c30c587d91adba2a68bea69b5408a8955976d82", size = 962374, upload-time = "2026-12-26T21:44:57.874Z" },
+    { url = "https://files.pythonhosted.org/packages/b5/91/1133990d3f7a97135682d1e18d8bd84ab21f0ddea60d2efaddd735ab70fe/arcana_tarot-0.6.1-cp312-abi3-manylinux_2_27_x86_64.manylinux_2_28_x86_64.whl", hash = "sha256:9a1f71f0852be382050189a2066de3744c01ca171a69340bad0c070e15ccb006", size = 1110655, upload-time = "2026-12-26T21:44:59.11Z" },
+    { url = "https://files.pythonhosted.org/packages/c4/89/b5c6fe9622ab0d91bd79f49a1d81fffa176a35baefee27fcd40b2a41b150/arcana_tarot-0.6.1-cp312-abi3-win_amd64.whl", hash = "sha256:598c1edf19455a84dff4f021b5fc6f9662b1dd4d7b02199670b25dc46cf9d7f4", size = 994215, upload-time = "2026-12-26T21:44:54.875Z" },
+]
+
+[[package]]
+name = "attrs"
+version = "26.1.0"
+source = { registry = "https://pypi.org/simple" }
+sdist = { url = "https://files.pythonhosted.org/packages/9a/8e/82a0fe20a541c03148528be8cac2408564a6c9a0cc7e9171802bc1d26985/attrs-26.1.0.tar.gz", hash = "sha256:d03ceb89cb322a8fd706d4fb91940737b6642aa36998fe130a9bc96c985eff32", size = 952055, upload-time = "2026-03-19T14:22:25.026Z" }
+wheels = [
+    { url = "https://files.pythonhosted.org/packages/64/b4/17d4b0b2a2dc85a6df63d1157e028ed19f90d4cd97c36717afef2bc2f395/attrs-26.1.0-py3-none-any.whl", hash = "sha256:c647aa4a12dfbad9333ca4e71fe62ddc36f4e63b2d260a37a8b83d2f043ac309", size = 67548, upload-time = "2026-03-19T14:22:23.645Z" },
 ]
 
 [[package]]
@@ -19,11 +29,13 @@ version = "0"
 source = { editable = "." }
 dependencies = [
     { name = "arcana-tarot" },
+    { name = "cyclopts" },
     { name = "jinja2" },
 ]
 
 [package.dev-dependencies]
 dev = [
+    { name = "deno" },
     { name = "import-linter" },
     { name = "pytest" },
     { name = "ruff" },
@@ -32,12 +44,14 @@ dev = [
 
 [package.metadata]
 requires-dist = [
-    { name = "arcana-tarot", specifier = "==0.5.2" },
+    { name = "arcana-tarot", specifier = "==0.6.1" },
+    { name = "cyclopts", specifier = "~=5.8" },
     { name = "jinja2", specifier = "~=3.1" },
 ]
 
 [package.metadata.requires-dev]
 dev = [
+    { name = "deno", specifier = "~=2.9.10" },
     { name = "import-linter", specifier = "~=2.18" },
     { name = "pytest", specifier = ">=8" },
     { name = "ruff", specifier = ">=0.14" },
@@ -60,6 +74,43 @@ source = { registry = "https://pypi.org/simple" }
 sdist = { url = "https://files.pythonhosted.org/packages/d8/53/6f443c9a4a8358a93a6792e2acffb9d9d5cb0a5cfd8802644b7b1c9a02e4/colorama-0.4.6.tar.gz", hash = "sha256:08695f5cb7ed6e0531a20572697297273c47b8cae5a63ffc6d6ed5c201be6e44", size = 27697, upload-time = "2022-10-25T02:36:22.414Z" }
 wheels = [
     { url = "https://files.pythonhosted.org/packages/d1/d6/3965ed04c63042e047cb6a3e6ed1a63a35087b6a609aa3a15ed8ac56c221/colorama-0.4.6-py2.py3-none-any.whl", hash = "sha256:4f1d9991f5acc0ca119f9d443620b77f9d6b33703e51011c16baf57afb285fc6", size = 25335, upload-time = "2022-10-25T02:36:20.889Z" },
+]
+
+[[package]]
+name = "cyclopts"
+version = "5.8.1"
+source = { registry = "https://pypi.org/simple" }
+dependencies = [
+    { name = "attrs" },
+    { name = "docstring-parser" },
+    { name = "rich" },
+    { name = "rich-rst" },
+]
+sdist = { url = "https://files.pythonhosted.org/packages/c1/b2/302560af7a43af5d402f210cf82ada86d8ea577ec825f694a8cdc2d007b2/cyclopts-5.8.1.tar.gz", hash = "sha256:7c53515e5e7b63f19c6b8aa41f62ac867d55eb1879892c1f25e817be5147733b", size = 268127, upload-time = "2026-12-18T21:30:07.619Z" }
+wheels = [
+    { url = "https://files.pythonhosted.org/packages/9d/dc/dd0cba31b9dd3e28321152bb5099ee33b3c45aded4ae10f4a8318b306ed7/cyclopts-5.8.1-py3-none-any.whl", hash = "sha256:04fc8b9c62d0972a484dda2c0d185fec7bc3130cc499e13384019ab4c705b402", size = 311163, upload-time = "2026-12-18T21:30:06.021Z" },
+]
+
+[[package]]
+name = "deno"
+version = "2.9.10"
+source = { registry = "https://pypi.org/simple" }
+sdist = { url = "https://files.pythonhosted.org/packages/aa/a9/5132aa7cec5b2480a89a897798aef308312e97741e4e383fa77b9b132aa9/deno-2.9.10.tar.gz", hash = "sha256:958a5a6b29420a70e4ca2edf5663ae94e3a780f76b5e28ba269e8d7f4690792c", size = 8166, upload-time = "2026-12-22T15:02:34.207Z" }
+wheels = [
+    { url = "https://files.pythonhosted.org/packages/68/19/3975b15498bddc6ebd33a3c600cb4ffbc3a686587c651669edaaeba733e3/deno-2.9.10-py3-none-macosx_10_12_x86_64.whl", hash = "sha256:8b3e3cb5d3fa7dd004b70c2762788a90f2084f8c5373b29fc076d505f8d05746", size = 44121900, upload-time = "2026-12-22T15:02:18.731Z" },
+    { url = "https://files.pythonhosted.org/packages/e5/d7/ab82fc094f40477c2cbb641406dc32ecbff5edd6800c9674d62e725de975/deno-2.9.10-py3-none-macosx_11_0_arm64.whl", hash = "sha256:20287722931cebd2c08783ae781fb798d54a96b8d0d982e732e6aa609ae8a3fb", size = 39618823, upload-time = "2026-12-22T15:02:22.134Z" },
+    { url = "https://files.pythonhosted.org/packages/c3/8f/fabfd21a58f06b6f8836d1b64e6fe6deb740b4f2064f73267ead97720248/deno-2.9.10-py3-none-manylinux_2_27_aarch64.whl", hash = "sha256:6dcde5c5c489a82498b476d1ae05e2fab320f87d2f6cad87863576f9927f9007", size = 40841065, upload-time = "2026-12-22T15:02:25.008Z" },
+    { url = "https://files.pythonhosted.org/packages/b9/60/b309b581879accc4eaabe136e21e2093d30e93b672de74be22f221a0164e/deno-2.9.10-py3-none-manylinux_2_27_x86_64.whl", hash = "sha256:566703b777f84e58031c46df743d02f98d76ddd25af11081b65ee103599a8dee", size = 43008925, upload-time = "2026-12-22T15:02:28.13Z" },
+    { url = "https://files.pythonhosted.org/packages/3a/c6/b5170c7e5b9dc6953bd2eaa3d0ddbf1225ae1ec4edefee79eb86a98c14fd/deno-2.9.10-py3-none-win_amd64.whl", hash = "sha256:d3adbccdb1e5e33d3ba738f75ae9ad690957dd82da461510a87cee5131042b66", size = 43116278, upload-time = "2026-12-22T15:02:31.141Z" },
+]
+
+[[package]]
+name = "docstring-parser"
+version = "0.18.0"
+source = { registry = "https://pypi.org/simple" }
+sdist = { url = "https://files.pythonhosted.org/packages/e0/4d/f332313098c1de1b2d2ff91cf2674415cc7cddab2ca1b01ae29774bd5fdf/docstring_parser-0.18.0.tar.gz", hash = "sha256:292510982205c12b1248696f44959db3cdd1740237a968ea1e2e7a900eeb2015", size = 29341, upload-time = "2026-04-14T04:09:19.867Z" }
+wheels = [
+    { url = "https://files.pythonhosted.org/packages/a7/5f/ed01f9a3cdffbd5a008556fc7b2a08ddb1cc6ace7effa7340604b1d16699/docstring_parser-0.18.0-py3-none-any.whl", hash = "sha256:b3fcbed555c47d8479be0796ef7e19c2670d428d72e96da63f3a40122860374b", size = 22484, upload-time = "2026-04-14T04:09:18.638Z" },
 ]
 
 [[package]]
@@ -339,6 +390,19 @@ dependencies = [
 sdist = { url = "https://files.pythonhosted.org/packages/c0/8f/0722ca900cc807c13a6a0c696dacf35430f72e0ec571c4275d2371fca3e9/rich-15.0.0.tar.gz", hash = "sha256:edd07a4824c6b40189fb7ac9bc4c52536e9780fbbfbddf6f1e2502c31b068c36", size = 230680, upload-time = "2026-04-12T08:24:00.75Z" }
 wheels = [
     { url = "https://files.pythonhosted.org/packages/82/3b/64d4899d73f91ba49a8c18a8ff3f0ea8f1c1d75481760df8c68ef5235bf5/rich-15.0.0-py3-none-any.whl", hash = "sha256:33bd4ef74232fb73fe9279a257718407f169c09b78a87ad3d296f548e27de0bb", size = 310654, upload-time = "2026-04-12T08:24:02.83Z" },
+]
+
+[[package]]
+name = "rich-rst"
+version = "2.2.0"
+source = { registry = "https://pypi.org/simple" }
+dependencies = [
+    { name = "pygments" },
+    { name = "rich" },
+]
+sdist = { url = "https://files.pythonhosted.org/packages/cf/0e/faf7c7e36630561e3e9611730c47510cd972dd5fde8f95941ff78f76accd/rich_rst-2.2.0.tar.gz", hash = "sha256:b1e6a67f8f694a6f36035624bf73e2b1a0a4be13edaf3ba5e654d9758b61073a", size = 326270, upload-time = "2026-09-27T19:12:42.163Z" }
+wheels = [
+    { url = "https://files.pythonhosted.org/packages/d1/4e/716b42bf066e180c1235783b46f095a5d871d05dca7006d2295aac29c491/rich_rst-2.2.0-py3-none-any.whl", hash = "sha256:1ea1c43813dc4a8d86475fce27ffb74e0ada3d4656c9f8130ba2a59868055fe9", size = 279274, upload-time = "2026-09-27T19:12:40.548Z" },
 ]
 
 [[package]]

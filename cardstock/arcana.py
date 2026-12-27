@@ -8,6 +8,8 @@ from pathlib import Path
 
 import arcana_tarot as arcana
 
+CANONICAL_MAJORS = frozenset(f"{n:02}" for n in range(22))
+
 
 class PackageError(Exception):
     """A package that can't be read."""
@@ -155,6 +157,8 @@ def load_package(container: Path, cache: Path) -> Deck:
         raise PackageError(f"{container}: {e}") from e
 
     m = deck.metadata
+    if m.identifier is None:
+        raise PackageError(f"{container}: the deck has no identifier")
     majors: list[Card] = []
     minors: dict[str, list[Card]] = {}
     for c in deck.cards:
@@ -165,7 +169,7 @@ def load_package(container: Path, cache: Path) -> Deck:
             name=c.display_name,
             number=_number(c, major),
             swatches=_swatches(c.surrogate()),
-            extra=major and c.id.is_custom(),
+            extra=major and key.split(".")[1] not in CANONICAL_MAJORS,
             rating=_rating(c.declared.content_rating),
         )
         if major:
@@ -219,6 +223,9 @@ def read_artwork(package: Path) -> Artwork | None:
     try:
         m = arcana.load_deck(package).metadata
     except arcana.deck_error:
+        return None
+
+    if m.identifier is None:  # nothing can name it as the deck it's a surrogate for
         return None
 
     return Artwork(package, m.identifier, m.redistribution.name, _rights(m))
