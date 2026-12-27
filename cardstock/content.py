@@ -25,6 +25,12 @@ def placeholder(text: str) -> Markup:
     return Markup('<span class="ph">[{}]</span>').format(text)
 
 
+def _noted(text: str, notes: list[str] | None) -> Markup:
+    if notes is not None:
+        notes.append(text)
+    return placeholder(text)
+
+
 def _emph(t: str) -> str:
     t = re.sub(r"\*\*([^*]+)\*\*", r"<strong>\1</strong>", t)
     return re.sub(r"(^|[^\w*])[*_]([^*_\s][^*_]*?)[*_](?![\w*])", r"\1<em>\2</em>", t)
@@ -50,12 +56,14 @@ class _Stash:
         return re.sub(r"\0(\d+)\0", lambda m: self.parts[int(m.group(1))], t)
 
 
-def inline(src: str) -> Markup:
+def inline(src: str, notes: list[str] | None = None) -> Markup:
+    """Inline HTML. The text of each placeholder made is added to `notes`, if given."""
     out = []
 
     for i, part in enumerate(_MARK.split(src)):
         if i % 2:
-            out.append(str(placeholder(part.strip())) if part else "")
+            if part:
+                out.append(str(_noted(part.strip(), notes)))
             continue
         stash = _Stash()
         t = re.sub(r"`([^`]+)`", stash.code, str(escape(part)))
@@ -65,7 +73,7 @@ def inline(src: str) -> Markup:
     return Markup("".join(out))
 
 
-def _list(block: str, marker: str, tag: str) -> str | None:
+def _list(block: str, marker: str, tag: str, notes: list[str] | None) -> str | None:
     lines = block.split("\n")
     if not re.match(marker, lines[0]):
         return None
@@ -77,7 +85,7 @@ def _list(block: str, marker: str, tag: str) -> str | None:
         else:
             items[-1] += " " + line.strip()
 
-    return f"<{tag}>" + "".join(f"<li>{inline(x)}</li>" for x in items) + f"</{tag}>"
+    return f"<{tag}>" + "".join(f"<li>{inline(x, notes)}</li>" for x in items) + f"</{tag}>"
 
 
 @dataclass(frozen=True)
@@ -86,7 +94,9 @@ class Prose:
     html: Markup
 
 
-def markdown(src: str, slots: Mapping[str, Markup] = NO_SLOTS) -> Prose:
+def markdown(
+    src: str, slots: Mapping[str, Markup] = NO_SLOTS, notes: list[str] | None = None
+) -> Prose:
     src = src.replace("\r", "")
     meta: dict[str, str] = {}
     m = _FRONTMATTER.match(src)
@@ -104,25 +114,28 @@ def markdown(src: str, slots: Mapping[str, Markup] = NO_SLOTS) -> Prose:
         slot = _SLOT.fullmatch(block)
         if slot:
             key = slot.group(1)
-            html.append(slots.get(key, placeholder(f"unknown slot {key}")))
+            html.append(slots[key] if key in slots else _noted(f"unknown slot {key}", notes))
             continue
         h = re.match(r"^(#{1,6})\s+(.*)$", block)
         if h:
             n = min(3, max(2, len(h.group(1))))
-            html.append(f"<h{n}>{inline(h.group(2))}</h{n}>")
+            html.append(f"<h{n}>{inline(h.group(2), notes)}</h{n}>")
             continue
-        lst = _list(block, r"^\s*[-*]\s+", "ul") or _list(block, r"^\s*\d+[.)]\s+", "ol")
+        lst = _list(block, r"^\s*[-*]\s+", "ul", notes)
+        if lst is None:
+            lst = _list(block, r"^\s*\d+[.)]\s+", "ol", notes)
         if lst is not None:
             html.append(lst)
             continue
         if block.startswith(">"):
             quote = re.sub(r"^>\s?", "", block, flags=re.MULTILINE).replace("\n", " ")
-            html.append(f"<blockquote><p>{inline(quote)}</p></blockquote>")
+            html.append(f"<blockquote><p>{inline(quote, notes)}</p></blockquote>")
             continue
-        p = str(inline(block.replace("\n", " "))).strip()
+        p = str(inline(block.replace("\n", " "), notes)).strip()
         if p:
             html.append(f"<p>{p}</p>")
-    return Prose(meta.get("title"), Markup("\n".join(html)))
+    title = inline(meta["title"], notes).striptags() if "title" in meta else None
+    return Prose(title, Markup("\n".join(html)))
 
 
 class Content:
@@ -133,17 +146,34 @@ class Content:
     ) -> None:
         self.directory = directory
         self._strings = strings
+        self._unwritten: set[str] = set()
+
+    def take_unwritten(self) -> list[str]:
+        """The keys and files that made a placeholder since the last call."""
+        taken = sorted(self._unwritten)
+        self._unwritten.clear()
+        return taken
 
     def string(self, key: str) -> Markup:
         """A short string as inline HTML. A blank one renders nothing."""
-        return Markup(str(inline(self._strings[key])).strip())
+        notes: list[str] = []
+        html = inline(self._strings[key], notes)
+        if notes:
+            self._unwritten.add(key)
+        return Markup(str(html).strip())
 
     def label(self, key: str) -> str:
         """A short string as plain text, for an attribute (aria-label, title, placeholder)."""
         return self.string(key).striptags()
 
     def page(self, name: str, slots: Mapping[str, Markup] = NO_SLOTS) -> Prose:
-        path = None if self.directory is None else self.directory / f"{name}.md"
+        file = f"{name}.md"
+        path = None if self.directory is None else self.directory / file
         if path is None or not path.is_file():
-            return Prose(None, Markup("<p>{}</p>").format(placeholder(f"missing {name}.md")))
-        return markdown(path.read_text(), slots)
+            self._unwritten.add(file)
+            return Prose(None, Markup("<p>{}</p>").format(placeholder(f"missing {file}")))
+        notes: list[str] = []
+        prose = markdown(path.read_text(), slots, notes)
+        if notes:
+            self._unwritten.add(file)
+        return prose

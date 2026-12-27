@@ -21,16 +21,9 @@
     </div>
     <aside class="side">
       <h2 class="sr">{{ copy.string("get-heading") }}</h2>
-      {% macro download_button(primary) %}<a class="get{% if primary %} primary{% endif %}" href="{{ download }}" download>{{ icon("download", 16) }}<span>{{ copy.string("download-button") }}</span></a><p class="getmeta">{{ copy.string("download-note") }}</p>{% endmacro %}
-      {% macro buy_button(primary) %}<a class="get{% if primary %} primary{% endif %}" href="{{ deck.buy }}" rel="noopener"><span>{{ copy.string("buy-button") }}</span>{{ icon("arrow-up-right", 14) }}</a><p class="getmeta">{{ buy_host }}</p>{% endmacro %}
-      {% if download %}
-        {{ download_button(true) }}
-        {% if deck.buy %}{{ buy_button(false) }}{% endif %}
-      {% else %}
-        {% if deck.buy %}{{ buy_button(true) }}{% endif %}
-        <a class="get{% if not deck.buy %} primary{% endif %}" aria-disabled="true">{{ icon("download", 16) }}<span>{{ copy.string("download-colors-button") }}</span></a><p class="getmeta">{{ copy.string("download-note") }}</p>
-      {% endif %}
-      {% if not deck.buy %}<p class="getmeta">{{ copy.string("no-buy-link") }}</p>{% endif %}
+      {% if download %}<a class="get primary" href="{{ download }}" download>{{ icon("download", 16) }}<span>{{ copy.string("download-button") }}</span></a><p class="getmeta">{{ copy.string("download-note") }}</p>{% endif %}
+      {% if deck.buy %}<a class="get{% if not download %} primary{% endif %}" href="{{ deck.buy }}" rel="noopener"><span>{{ copy.string("buy-button") }}</span>{{ icon("arrow-up-right", 14) }}</a><p class="getmeta">{{ buy_host }}</p>
+      {% else %}<p class="getmeta">{{ copy.string("no-buy-link") }}</p>{% endif %}
 
       <h2>Deck details</h2>
       {{ m.dl(details) }}
