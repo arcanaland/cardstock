@@ -21,7 +21,8 @@ STRINGS = {
     "lightbox-next": "Next card",
     "database-download": "Download",
     "not-found-heading": "404 Not Found",
-    "not-found-text": "The page you are looking for exploded in an incident involving The Tower card.",
+    "not-found-text": "The page you are looking for exploded in an "
+    "incident involving The Tower card.",
     # The index
     "index-gallery-label": "Featured Decks",
     "index-rest-heading": "Database",
