@@ -8,9 +8,9 @@ from cardstock.strings import STRINGS
 
 CONTENT = Path(__file__).resolve().parent.parent / "content"
 
-# Marks text a human still has to write. Split in two so that searching the repo for the tag
-# finds only that text, never the code that handles it.
+# Mark for text a human still has to write.
 TAG = "clank" + "ertext"
+
 # A comment, which vanishes, or a tagged note (the group), which shows as a placeholder
 _MARK = re.compile(rf"<!--[\s\S]*?-->|<{TAG}>([\s\S]*?)</{TAG}>")
 _FRONTMATTER = re.compile(r"\A---\n([\s\S]*?)\n---\n")

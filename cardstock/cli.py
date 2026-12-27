@@ -1,5 +1,3 @@
-"""cardstock build | serve"""
-
 import contextlib
 import sys
 import tempfile
@@ -35,14 +33,17 @@ def _build(
     if art is not None and not art.is_dir():
         print(f"error: --art {art}: not a directory", file=sys.stderr)
         return 1
+
     if not copy.is_dir():
         print(
             f"warning: --copy {copy}: not a directory, so its pages are empty",
             file=sys.stderr,
         )
+
     if look is not None and not (look / "tokens.css").is_file():
         print(f"error: --look {look}: no tokens.css", file=sys.stderr)
         return 1
+
     if look is None:
         print("warning: no --look, so no fonts, colours or footer", file=sys.stderr)
     try:
@@ -50,13 +51,17 @@ def _build(
     except PackageError as e:
         print(f"error: {e}", file=sys.stderr)
         return 1
+
     joined = join(list(export.decks), art)
     pages = Site(export, joined, Content(copy), Look(look)).write(out)
     names = {d.uuid: d.name for d in export.decks}
+
     for uuid, a in joined.art.items():
         print(f"art: {names[uuid]} <- {a.package} ({len(a.small)} images)")
+
     for uuid, why in joined.refused.items():
         print(f"art: {names[uuid]}: palettes only, {why}")
+
     print(f"{len(export.decks)} decks, {len(pages)} pages -> {out} (source: {export.source})")
     return 0
 
@@ -78,6 +83,7 @@ def build(
 def _stamp(directory: Path) -> tuple[tuple[str, float], ...]:
     if not directory.is_dir():
         return ()
+
     return tuple(sorted((p.name, p.stat().st_mtime) for p in directory.glob("*.md")))
 
 
@@ -91,8 +97,7 @@ def serve(
     port: int = 8000,
     cache: Cache = Path(".cache/packages"),
 ) -> int:
-    """Build into a temporary directory and serve it on 127.0.0.1, rebuilding when the copy
-    changes."""
+    """Build into a temporary directory and serve it locally."""
     with tempfile.TemporaryDirectory(prefix="cardstock-") as tmp:
         root = Path(tmp)
         current = {"n": 0}
@@ -130,8 +135,10 @@ def serve(
         threading.Thread(target=watch, daemon=True).start()
         server = ThreadingHTTPServer(("127.0.0.1", port), partial(Handler, directory=tmp))
         print(f"http://127.0.0.1:{port}/")
+
         with contextlib.suppress(KeyboardInterrupt):
             server.serve_forever()
+
     return 0
 
 

@@ -1,8 +1,4 @@
-"""Render an export into a static site: the index, one page per deck, About and Submit.
-
-Every page is written as HTML here. The browser's JavaScript only adds behaviour: the card
-lightbox, the index's sort, the permalink copy button and the theme toggle.
-"""
+"""Render into a static site."""
 
 import re
 import shutil
@@ -21,15 +17,14 @@ from cardstock.content import Content
 from cardstock.inputs import Export
 
 SITE = "https://decks.arcana.land"
-# The shared look's stylesheets, in order: self-hosted fonts, type roles and colours, footer
+
+# The shared look
 LOOK_CSS = ("fonts.css", "tokens.css", "footer.css")
 DEFAULT_ASPECT = 0.58
-# Icons from Lucide (lucide.dev). Its licence is beside them and is published with the site
+
+# Icons from Lucide (lucide.dev).
 ICONS = files("cardstock") / "static" / "icons" / "lucide"
 
-# Labels Adam decided while reviewing the deck page workbench (nav, search, the sidebar's
-# sections and rows, the index table), ported verbatim. The network footer is the shared look's
-# footer.html. Labels the workbench made up are not here: they come from strings.py.
 NAV = (("index", "/", "Decks"), ("submit", "/submit/", "Submit"), ("about", "/about/", "About"))
 SEARCH_PLACEHOLDER = "Search decks…"
 TRADITIONS = {
@@ -40,21 +35,24 @@ TRADITIONS = {
 NO_TRADITION = "Not recorded"
 ROMAN_TENS = ("", "X", "XX", "XXX", "XL", "L", "LX", "LXX", "LXXX", "XC")
 ROMAN_ONES = ("", "I", "II", "III", "IV", "V", "VI", "VII", "VIII", "IX")
+
 # A deck with more extra cards than this gets a count of them, not their names
 MAX_EXTRA_NAMES = 5
 # The index's fanned cards: the Fool left, the World right, the Magician in front (last, on top)
 FAN = (("l", "major_arcana.00"), ("r", "major_arcana.21"), ("m", "major_arcana.01"))
-# The decks at the top of the index, in order. Every other deck is in the table below them.
+
+# The decks at the top of the index
 FEATURED = (
     "8c5dff9f-aa7b-4e6f-9eb8-0d59abce32e9",  # Rider-Waite-Smith Tarot
     "2025e2c1-7b25-4d39-875f-de592825eb47",  # CBD Tarot de Marseille
     "a66a83f2-cf27-4308-ba57-8c13890e4885",  # Aquatic Tarot
 )
+
 SORTS = ("tradition", "title", "oldest", "newest")
 
 
 def icon(name: str, size: int) -> Markup:
-    """A Lucide icon as inline SVG, so that it takes the text colour around it."""
+    """A Lucide icon as inline SVG."""
     svg = (ICONS / f"{name}.svg").read_text().strip()
     return Markup(
         svg.replace("<svg ", f'<svg width="{size}" height="{size}" aria-hidden="true" ', 1)
@@ -62,8 +60,7 @@ def icon(name: str, size: int) -> Markup:
 
 
 class Look:
-    """The look every Arcana Land site shares (web's look/): fonts, colour tokens and the
-    network footer. Read in place and copied into the site's /look/, never kept here."""
+    """The look every Arcana Land site shares."""
 
     def __init__(self, directory: Path | None) -> None:
         self.directory = directory
@@ -79,9 +76,12 @@ class Look:
         """The stylesheets this site links and the fonts they load; nothing else of the look."""
         if self.directory is None:
             return
+
         (out / "look").mkdir(parents=True)
+
         for name in self.css:
             shutil.copy2(self.directory / name, out / "look" / name)
+
         if (self.directory / "fonts").is_dir():
             shutil.copytree(self.directory / "fonts", out / "look" / "fonts")
 
@@ -188,13 +188,13 @@ def details(deck: Deck) -> list[Row]:
 
 
 def attribution(rights: Rights, with_art: bool) -> list[Row]:
-    """The package's own rights where its art is shown, otherwise the record's, with the
-    artwork's rights and the palettes' licence kept apart."""
     rows = []
     if rights.attribution is not None:
         rows.append(Row("Artwork", rights.attribution))
+
     if rights.copyright is not None:
         rows.append(Row("Copyright", rights.copyright))
+
     if with_art:
         if rights.license is not None:
             rows.append(Row("Licence", _link(rights.rights_status, rights.license)))
@@ -204,6 +204,7 @@ def attribution(rights: Rights, with_art: bool) -> list[Row]:
             rows.append(Row("Rights", _link(rights.rights_status, short)))
         if rights.license is not None:
             rows.append(Row("Palettes", rights.license))
+
     return rows
 
 
@@ -238,10 +239,12 @@ class Site:
             shutil.rmtree(out)
         out.mkdir(parents=True)
         pages = [self._page(out, "index.html", "index.html", **self.index())]
+
         for deck in self.export.decks:
             pages.append(
                 self._page(out, f"{deck_url(deck)}index.html", "deck.html", **self.deck(deck))
             )
+
         for name in ("about", "submit"):
             prose = self.copy.page(name)
             label = next(label for key, _, label in NAV if key == name)
@@ -255,8 +258,10 @@ class Site:
                     html=prose.html,
                 )
             )
+
         shutil.copytree(Path(str(files("cardstock") / "static")), out / "static")
         self.look.copy_into(out)
+ 
         for art in self.joined.art.values():
             for root in art.roots:
                 shutil.copytree(
@@ -269,6 +274,7 @@ class Site:
                     ],
                     dirs_exist_ok=True,
                 )
+
         return pages
 
     def _page(self, out: Path, path: str, template: str, **context: object) -> Path:
@@ -296,6 +302,7 @@ class Site:
         items = [self.item(d) for d in self.export.decks]
         by_uuid = {it.deck.uuid: it for it in items}
         gallery = [by_uuid[uuid] for uuid in FEATURED if uuid in by_uuid]
+
         rest = sorted(
             (it for it in items if it.deck.uuid not in FEATURED),
             key=lambda it: (
@@ -304,16 +311,19 @@ class Site:
                 it.deck.name.casefold(),
             ),
         )
+
         groups = (
             (None, [it for it in rest if it.art]),
             ("index-group-palette", [it for it in rest if not it.art]),
         )
+
         everything = [
             Band(s.hex, s.weight)
             for d in self.export.decks
             for c in d.cards
             for s in c.swatches
         ]
+
         return {
             "current": "index",
             "title": None,
@@ -334,6 +344,7 @@ class Site:
         rated = [c for c in deck.cards if c.rating]
         rights = art.rights if art else deck.rights
         permalink = f"{SITE}/id/{deck.uuid}"
+
         return {
             "current": "index",
             "title": deck.name,
