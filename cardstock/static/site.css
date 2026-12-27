@@ -252,6 +252,10 @@ section.suit:first-child {
   font: 400 30px/1.1 var(--title-font);
   margin: 0 0 4px;
 }
+/* The canonical suit, after the deck's own name for it */
+.shead .canon {
+  color: var(--muted);
+}
 .grid {
   display: grid;
   grid-template-columns: repeat(auto-fill,minmax(96px,1fr));

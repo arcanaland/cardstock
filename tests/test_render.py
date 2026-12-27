@@ -5,7 +5,7 @@ import pytest
 from cardstock.art import join
 from cardstock.content import CONTENT, Content
 from cardstock.inputs import read_export
-from cardstock.render import FEATURED, Look, Site, numeral
+from cardstock.render import FEATURED, Look, Site, long_date, numeral
 from tests.conftest import MANIFEST, OPEN, SURROGATE, UUID, make_artwork, make_record
 
 
@@ -213,3 +213,37 @@ def test_the_download_states_its_size_when_the_tarball_is_there(
     (export / "tuckbox-2026-12-27.tar.gz").write_bytes(b"\0" * 33436)
     html = (build(export, tmp_path, None, copy=CONTENT) / "about/index.html").read_text()
     assert '<span class="n">33.4 kB</span>' in html
+
+
+@pytest.mark.parametrize(
+    ("date", "shown"),
+    [
+        (None, None),
+        ("2010", "2010"),
+        ("1909-12", "December 1909"),
+        ("2023-12-01", "December 1, 2023"),
+    ],
+)
+def test_long_date(date: str | None, shown: str | None) -> None:
+    assert long_date(date) == shown
+
+
+def test_product_ids_have_readable_labels(export: Path, tmp_path: Path) -> None:
+    ids = '[deck.product_ids]\nisbn = "978-1-4549-5831-4"\npublisher_sku = "10042973"\n\n'
+    table = '[deck.content_rating."oars-1.1"]'
+    make_record(export, manifest=MANIFEST.replace(table, ids + table))
+    html = (build(export, tmp_path, None) / "id" / UUID / "index.html").read_text()
+    assert "<dt>ISBN</dt><dd><code>978-1-4549-5831-4</code></dd>" in html
+    assert "<dt>Publisher SKU</dt><dd><code>10042973</code></dd>" in html
+
+
+def test_a_renamed_suit_is_followed_by_its_canonical_name(export: Path, tmp_path: Path) -> None:
+    suits = '[suits]\nwands = { name = "Baton" }\ncups = { name = "Cups" }\n'
+    record = make_record(export, manifest=MANIFEST + suits)
+    for suit in ("wands", "cups"):
+        (record / "surrogate/minor_arcana" / suit).mkdir(parents=True)
+        (record / "surrogate/minor_arcana" / suit / "ace.toml").write_text(SURROGATE)
+    html = (build(export, tmp_path, None) / "id" / UUID / "index.html").read_text()
+    assert '<h2>Baton <span class="canon">(Wands)</span></h2>' in html
+    assert "<h2>Cups</h2>" in html
+    assert "<h2>Major Arcana</h2>" in html
