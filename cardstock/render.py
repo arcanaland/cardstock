@@ -24,6 +24,8 @@ SITE = "https://decks.arcana.land"
 # The shared look's stylesheets, in order: self-hosted fonts, type roles and colours, footer
 LOOK_CSS = ("fonts.css", "tokens.css", "footer.css")
 DEFAULT_ASPECT = 0.58
+# Icons from Lucide (lucide.dev). Its licence is beside them and is published with the site
+ICONS = files("cardstock") / "static" / "icons" / "lucide"
 
 # Labels Adam decided while reviewing the deck page workbench (nav, search, the sidebar's
 # sections and rows, the index table), ported verbatim. The network footer is the shared look's
@@ -49,6 +51,14 @@ FEATURED = (
     "a66a83f2-cf27-4308-ba57-8c13890e4885",  # Aquatic Tarot
 )
 SORTS = ("colour", "title", "oldest", "newest")
+
+
+def icon(name: str, size: int) -> Markup:
+    """A Lucide icon as inline SVG, so that it takes the text colour around it."""
+    svg = (ICONS / f"{name}.svg").read_text().strip()
+    return Markup(
+        svg.replace("<svg ", f'<svg width="{size}" height="{size}" aria-hidden="true" ', 1)
+    )
 
 
 class Look:
@@ -220,6 +230,7 @@ class Site:
             "look_css": look.css,
             "search_placeholder": SEARCH_PLACEHOLDER,
             "copy": copy,
+            "icon": icon,
         }
 
     def write(self, out: Path) -> list[Path]:

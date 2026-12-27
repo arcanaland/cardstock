@@ -9,9 +9,13 @@ a{color:var(--fg)}code{font:12.5px var(--mono-font);overflow-wrap:anywhere}
 :focus-visible{outline:2px solid var(--fg);outline-offset:2px;border-radius:3px}
 
 /* ---- the decks site's header (the network footer is the shared look's footer.css) ---- */
-.wrap{max-width:1120px;margin:0 auto;padding:0 16px}
-.site{container-type:inline-size}
-.site .wrap{display:flex;align-items:center;height:56px;gap:28px}
+/* The page is as wide as the docs site's grid; the shared footer's own width is 1120px */
+.wrap,footer.net .wrap{max-width:1220px;margin:0 auto;padding:0 16px}
+/* The header's sizes are the docs site's (Zensical's, at its 20px root) */
+html{scroll-padding-top:49px}
+.site{container-type:inline-size;position:sticky;top:0;z-index:4;box-shadow:0 1px 0 var(--rule);
+  background:color-mix(in srgb,var(--bg) 54%,transparent);-webkit-backdrop-filter:blur(8px);backdrop-filter:blur(8px)}
+.site .wrap{display:flex;align-items:center;height:48px;gap:28px}
 /* The wordmark as the apex sets it: Forum has one weight and a small x-height, so it is set
    larger with a hairline stroke rather than bold */
 .site .logo{color:var(--fg);font:400 20px var(--logo-font);text-decoration:none;font-synthesis:none;
@@ -25,16 +29,18 @@ a{color:var(--fg)}code{font:12.5px var(--mono-font);overflow-wrap:anywhere}
   text-decoration:none;font:500 14.4px var(--ui-font);box-shadow:inset 0 -2px 0 transparent}
 .nav a:hover{color:var(--fg)}
 .nav a[aria-current]{color:var(--fg);box-shadow:inset 0 -2px 0 var(--fg)}
-.search{display:flex;align-items:center;gap:7px;border:1px solid var(--rule);border-radius:999px;padding:6px 13px;
-  color:var(--muted);background:var(--bg);width:260px;min-width:0;margin-left:auto}
-.search:focus-within{border-color:var(--fg)}
+.search{display:flex;align-items:center;gap:8px;height:32px;border-radius:8px;padding:0 10px;
+  color:var(--fg);background:var(--rule);width:178px;min-width:0;margin-left:auto}
+.search svg{flex-shrink:0}
+.search:focus-within{outline:2px solid var(--fg)}
 .search input{border:0;background:transparent;font:14px var(--ui-font);color:var(--fg);outline:none;width:100%;min-width:0;caret-color:var(--fg)}
-.search input::placeholder{color:var(--muted)}
-.mode{display:inline-grid;place-items:center;flex-shrink:0;width:34px;height:34px;padding:0;margin-left:-16px;
-  border:1px solid var(--rule);border-radius:999px;background:var(--bg);color:var(--muted);cursor:pointer}
-.mode:hover{color:var(--fg);border-color:var(--fg)}
+.search input::placeholder{color:var(--fg);opacity:1}
+.mode{display:inline-grid;place-items:center;flex-shrink:0;width:40px;height:40px;padding:0;margin:0 -6px 0 -26px;
+  border:0;background:none;color:var(--fg);cursor:pointer;transition:opacity .25s}
+.mode:hover{opacity:.7}
 .menu{display:none;position:relative}
-.menu summary{list-style:none;cursor:pointer;font-size:20px;color:var(--fg);padding:4px 2px}
+.menu summary{display:block;list-style:none;cursor:pointer;color:var(--fg);padding:4px 0}
+.menu summary svg{display:block}
 .menu summary::-webkit-details-marker{display:none}
 .menu div{position:absolute;right:0;top:calc(100% + 10px);z-index:5;background:var(--bg);border:1px solid var(--rule);
   border-radius:8px;padding:6px 0;min-width:180px;box-shadow:0 8px 24px var(--edge)}
@@ -45,7 +51,7 @@ a{color:var(--fg)}code{font:12.5px var(--mono-font);overflow-wrap:anywhere}
   .site .nav{display:none}
   .menu{display:block}
   .site .search{flex:1;width:auto;margin:0}
-  .site .mode{margin-left:-6px}
+  .site .mode{margin:0 -10px}
 }
 
 /* ---- the deck page ---- */
@@ -86,6 +92,8 @@ dl.f dt{color:var(--muted)}dl.f dd{margin:0;min-width:0}
   background:none;color:var(--muted);cursor:pointer}
 .copy:hover{color:var(--fg);border-color:var(--rule)}
 .copy.done{color:var(--fg)}
+.copy .lucide-check,.copy.done .lucide-copy{display:none}
+.copy.done .lucide-check{display:block}
 .get{display:flex;align-items:center;justify-content:center;gap:7px;height:40px;margin:4px 0 6px;border:1px solid var(--fg);
   border-radius:999px;color:var(--fg);text-decoration:none;font:600 14.5px var(--ui-font);cursor:pointer}
 .get:hover{background:var(--ph)}
@@ -180,11 +188,11 @@ dialog.lb :focus-visible{outline:2px solid var(--fg);outline-offset:2px}
 ::view-transition-old(lb-card),::view-transition-new(lb-card){height:100%;object-fit:cover}
 @media (prefers-reduced-motion:reduce){::view-transition-group(*),::view-transition-old(*),::view-transition-new(*){animation:none!important}}
 
-/* ---- cardstock: the theme toggle shows the mode a click switches to ---- */
-.mode .sun{display:none}
-@media (prefers-color-scheme:dark){:root:not([data-theme="light"]) .mode .sun{display:block}:root:not([data-theme="light"]) .mode .moon{display:none}}
-:root[data-theme="dark"] .mode .sun{display:block}
-:root[data-theme="dark"] .mode .moon{display:none}
+/* ---- cardstock: the theme toggle shows the current mode, as on the docs site ---- */
+.mode .lucide-moon{display:none}
+@media (prefers-color-scheme:dark){:root:not([data-theme="light"]) .mode .lucide-moon{display:block}:root:not([data-theme="light"]) .mode .lucide-sun{display:none}}
+:root[data-theme="dark"] .mode .lucide-moon{display:block}
+:root[data-theme="dark"] .mode .lucide-sun{display:none}
 .search input:disabled{cursor:not-allowed}
 .get[aria-disabled]{cursor:default;opacity:.55}
 figure.card{scroll-margin:40vh 0}

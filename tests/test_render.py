@@ -148,3 +148,11 @@ def test_numerals() -> None:
         "∞",
         "",
     ]
+
+
+def test_icons_are_inlined_and_their_licence_published(export: Path, tmp_path: Path) -> None:
+    out = build(export, tmp_path, None)
+    html = (out / "index.html").read_text()
+    for name in ("search", "sun", "moon", "menu"):
+        assert f'class="lucide lucide-{name}"' in html, name
+    assert (out / "static" / "icons" / "lucide" / "LICENSE").is_file()
