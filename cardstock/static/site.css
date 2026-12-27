@@ -1,5 +1,3 @@
-/* Ported from the deck page workbench (tuckbox, WIP/workbench/index.html). */
-/* Type roles and colours come from the shared look (web's look/tokens.css, copied to /look/). */
 * {
   box-sizing: border-box;
 }
@@ -62,8 +60,7 @@ html {
   height: 48px;
   gap: 28px;
 }
-/* The wordmark as the apex sets it: Forum has one weight and a small x-height, so it is set
-   larger with a hairline stroke rather than bold */
+
 .site .logo {
   color: var(--fg);
   font: 400 20px var(--logo-font);
@@ -78,10 +75,7 @@ html {
   gap: 22px;
   align-self: stretch;
 }
-/* Wordmark and links are each centred in the header, so their baselines differ by half the gap
-   between (ascent - descent) x size of the two fonts (Forum 0.856 - 0.248 at 20px, Source Sans 3
-   1.024 - 0.400 at 14.4px). The padding lowers the links onto the wordmark's baseline, as on the
-   apex. */
+
 .nav a {
   display: flex;
   align-items: center;
@@ -547,7 +541,7 @@ dl.f dd {
   border-radius: 6px;
   padding: 3px 6px;
 }
-/* the featured decks: a gallery of fanned cards, the Fool in front */
+/* the featured decks */
 .gallery {
   list-style: none;
   margin: 0;
@@ -848,7 +842,7 @@ dialog.lb :focus-visible {
   }
 }
 
-/* ---- cardstock: the theme toggle shows the current mode, as on the docs site ---- */
+/* the theme toggle */
 .mode .lucide-moon {
   display: none;
 }
