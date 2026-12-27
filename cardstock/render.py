@@ -28,7 +28,6 @@ DEFAULT_ASPECT = 0.58
 ICONS = files("cardstock") / "static" / "icons" / "lucide"
 
 NAV = (("index", "/", "Decks"), ("submit", "/submit/", "Submit"), ("about", "/about/", "About"))
-SEARCH_PLACEHOLDER = "Search decks…"
 TRADITIONS = {
     "rider-waite-smith": "Waite-Smith",
     "thoth": "Thoth",
@@ -246,7 +245,6 @@ class Site:
             "nav": NAV,
             "footer": look.footer,
             "look_css": look.css,
-            "search_placeholder": SEARCH_PLACEHOLDER,
             "copy": copy,
             "icon": icon,
         }

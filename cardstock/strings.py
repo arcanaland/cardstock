@@ -2,7 +2,6 @@
 
 STRINGS = {
     # Every page
-    "search-label": "Search",
     "theme-to-light": "Light mode",
     "theme-to-dark": "Dark mode",
     "menu-label": "Menu",
