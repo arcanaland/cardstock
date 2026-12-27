@@ -26,7 +26,7 @@ def test_pages_and_paths(export: Path, tmp_path: Path) -> None:
         "submit/index.html",
     ):
         assert (out / page).is_file(), page
-    for asset in ("site.css", "site.js", "index.js", "lightbox.js"):
+    for asset in ("site.css", "dom.js", "site.js", "index.js", "lightbox.js"):
         assert (out / "static" / asset).is_file(), asset
 
 

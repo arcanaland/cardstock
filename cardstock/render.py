@@ -261,7 +261,7 @@ class Site:
 
         shutil.copytree(Path(str(files("cardstock") / "static")), out / "static")
         self.look.copy_into(out)
- 
+
         for art in self.joined.art.values():
             for root in art.roots:
                 shutil.copytree(

@@ -14,6 +14,7 @@ cardstock = "cardstock.cli:main"
 
 [dependency-groups]
 dev = [
+    "deno~=2.9.10",
     "import-linter~=2.18",
     "pytest>=8",
     "ruff>=0.14",

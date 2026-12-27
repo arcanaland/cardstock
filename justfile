@@ -11,11 +11,15 @@ lint:
     uv run --frozen ruff check .
     uv run --frozen ty check
     uv run --frozen lint-imports --no-cache
+    uv run --frozen deno fmt --check
+    uv run --frozen deno lint
+    uv run --frozen deno check cardstock/static/*.js
     ./scripts/slop-guard.sh
 
 fmt:
     uv run --frozen ruff format .
     uv run --frozen ruff check --fix .
+    uv run --frozen deno fmt
 
 
 # Snapshot a tuckbox checkout's build into inputs/tuckbox/ (default: the sibling checkout)

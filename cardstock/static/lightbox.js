@@ -1,98 +1,163 @@
-// The card lightbox. Clicking a card with art opens it large in a modal <dialog closedby="any">,
-// and the tile grows into it as a view transition: the tile and the dialog's field share the
-// name `lb-card`, one at a time. Left/right step through the deck's cards with art; Esc, the
-// backdrop or the close button shrink it back into whichever card is showing. The grid's image
-// shows at once (it's cached), then the largest image replaces it.
-const dlg = document.getElementById("lb");
-const reduceMotion = () => matchMedia("(prefers-reduced-motion: reduce)").matches;
-const tiles = () => [...document.querySelectorAll(".cards [data-card]")];
-let LB = null;  // { keys, i }
+// The card lightbox, on the pages of decks with art.
+//
+// Clicking a card opens it large in a modal <dialog>. Left and right step through the deck's
+// cards. Esc, the backdrop or the close button shrink it back into whichever card is showing.
+//
+// The card grows and shrinks as a view transition: the tile on the page and the dialog's field
+// take the name `lb-card` in turn, and the browser animates from one to the other.
+import { all, canAnimate, closest, need } from "./dom.js";
 
-const tileField = key => document.querySelector(`.cards [data-card="${CSS.escape(key)}"]`);
+const dialog = need("#lb", HTMLDialogElement);
+const field = need("#lb-field", HTMLElement);
+const number = need("#lb-num", HTMLElement);
+const title = need("#lb-title", HTMLElement);
+const deckName = need(".hero h1", HTMLElement).textContent;
 
-function fill() {
-  const key = LB.keys[LB.i], t = tileField(key), f = dlg.querySelector("#lb-field");
-  f.replaceChildren(...[...t.querySelectorAll("i")].map(i => i.cloneNode()));
-  const img = new Image();
-  img.alt = t.dataset.name || "";
-  img.src = t.dataset.small;
-  f.append(img);
-  dlg.querySelector("#lb-num").textContent = t.dataset.num;
-  dlg.querySelector("#lb-title").textContent = t.dataset.name || document.querySelector(".hero h1").textContent;
-  if (t.dataset.large && t.dataset.large !== t.dataset.small) {
-    const hi = new Image();
-    hi.onload = () => { if (LB && LB.keys[LB.i] === key) img.src = t.dataset.large; };
-    hi.src = t.dataset.large;
+/** The cards with art, in page order. */
+const tiles = all(".cards [data-card]");
+
+/**
+ * The position in `tiles` of the card showing, or null when the lightbox is closed.
+ * @type {number | null}
+ */
+let current = null;
+
+/**
+ * Fill the dialog with a card. The page's own image shows at once, as it's cached, then the
+ * largest one replaces it. Resolves when there is an image to animate, or after 150ms.
+ * @param {HTMLElement} tile
+ */
+function show(tile) {
+  const { small = "", large = "", name = "", num = "" } = tile.dataset;
+
+  const image = new Image();
+  image.alt = name;
+  image.src = small;
+  const colours = all("i", tile).map((band) => band.cloneNode());
+  field.replaceChildren(...colours, image);
+  number.textContent = num;
+  title.textContent = name || deckName;
+
+  if (large && large !== small) {
+    const preload = new Image();
+    preload.onload = () => {
+      image.src = large;
+    };
+    preload.src = large;
   }
-  return Promise.race([img.decode().catch(() => {}), new Promise(r => setTimeout(r, 150))]);
+
+  const decoded = image.decode().catch(() => {});
+  const timeout = new Promise((resolve) => setTimeout(resolve, 150));
+  return Promise.race([decoded, timeout]);
 }
 
-// The strip under the header has a view-transition-name, for moving between pages. Left on here,
-// it would be painted above the backdrop until the animation ends, so site.css drops it while
-// the root has this class.
-let moving = null;
-function transition(update) {
+/** @type {ViewTransition | null} */
+let latestTransition = null;
+
+/**
+ * Run a view transition with `lb-moving` on the root. The strip under the header has a
+ * view-transition-name, for moving between pages. Left on here, it would be painted above the
+ * backdrop until the animation ends, so site.css drops it while the root has this class.
+ * @param {() => void | Promise<void>} update
+ */
+function animate(update) {
   const root = document.documentElement;
   root.classList.add("lb-moving");
-  const t = moving = document.startViewTransition(update);
-  t.finished.finally(() => { if (moving === t) root.classList.remove("lb-moving"); });
-  return t;
-}
-
-function open(key) {
-  const keys = tiles().map(t => t.dataset.card);
-  LB = { keys, i: Math.max(0, keys.indexOf(key)) };
-  const from = tileField(key);
-  if (!document.startViewTransition || reduceMotion() || !from) { fill().then(() => dlg.showModal()); return; }
-  from.style.viewTransitionName = "lb-card";
-  transition(async () => {
-    from.style.viewTransitionName = "";
-    await fill();
-    dlg.showModal();
+  const transition = document.startViewTransition(update);
+  latestTransition = transition;
+  transition.finished.finally(() => {
+    // A newer transition still needs the class
+    if (latestTransition === transition) root.classList.remove("lb-moving");
   });
+  return transition;
 }
 
-function step(d) {
-  if (!LB) return;
-  LB.i = (LB.i + d + LB.keys.length) % LB.keys.length;
-  fill();
-}
-
-// Shrink back into the card now showing, which may not be the one that opened the dialog.
-function close() {
-  if (!dlg.open || !LB) return;
-  const to = tileField(LB.keys[LB.i]);
-  to?.scrollIntoView({ block: "nearest", behavior: "instant" });
-  if (!document.startViewTransition || reduceMotion() || !to) { dlg.close(); return; }
-  const t = transition(() => { dlg.close(); to.style.viewTransitionName = "lb-card"; });
-  t.finished.finally(() => { to.style.viewTransitionName = ""; });
-}
-
-if (dlg) {
-  dlg.addEventListener("cancel", ev => { ev.preventDefault(); close(); });
-  // Focus goes back to the card that's showing, not the one that opened the dialog.
-  dlg.addEventListener("close", () => {
-    if (!LB) return;
-    const to = tileField(LB.keys[LB.i]);
-    LB = null;
-    to?.focus({ preventScroll: true });
-  });
-  // Safari has no closedby: close on a press and release both outside the dialog.
-  if (!("closedBy" in HTMLDialogElement.prototype)) {
-    const outside = ev => { const r = dlg.getBoundingClientRect(); return ev.clientX < r.left || ev.clientX > r.right || ev.clientY < r.top || ev.clientY > r.bottom; };
-    let down = false;
-    dlg.addEventListener("pointerdown", ev => { down = outside(ev); });
-    dlg.addEventListener("pointerup", ev => { if (down && outside(ev)) close(); });
+/** @param {HTMLElement} tile */
+async function openLightbox(tile) {
+  current = tiles.indexOf(tile);
+  if (!canAnimate()) {
+    await show(tile);
+    dialog.showModal();
+    return;
   }
-  dlg.addEventListener("click", ev => {
-    const b = ev.target.closest("[data-lb]");
-    if (b) b.dataset.lb === "close" ? close() : step(b.dataset.lb === "next" ? 1 : -1);
+  tile.style.viewTransitionName = "lb-card";
+  animate(async () => {
+    tile.style.viewTransitionName = "";
+    await show(tile);
+    dialog.showModal();
   });
-  dlg.addEventListener("keydown", ev => {
-    if (ev.key === "ArrowRight" || ev.key === "ArrowLeft") { ev.preventDefault(); ev.stopPropagation(); step(ev.key === "ArrowRight" ? 1 : -1); }
+}
+
+/** @param {1 | -1} direction */
+function step(direction) {
+  if (current === null) return;
+  current = (current + direction + tiles.length) % tiles.length;
+  show(tiles[current]);
+}
+
+/** Shrink back into the card now showing, which may not be the one that opened the dialog. */
+function closeLightbox() {
+  if (!dialog.open || current === null) return;
+  const tile = tiles[current];
+  tile.scrollIntoView({ block: "nearest", behavior: "instant" });
+  if (!canAnimate()) {
+    dialog.close();
+    return;
+  }
+  const transition = animate(() => {
+    dialog.close();
+    tile.style.viewTransitionName = "lb-card";
   });
-  document.addEventListener("click", ev => {
-    const card = ev.target.closest(".cards [data-card]");
-    if (card) open(card.dataset.card);
+  transition.finished.finally(() => {
+    tile.style.viewTransitionName = "";
+  });
+}
+
+document.addEventListener("click", (event) => {
+  const tile = closest(event, ".cards [data-card]");
+  if (tile) openLightbox(tile);
+});
+
+dialog.addEventListener("click", (event) => {
+  const action = closest(event, "[data-lb]")?.dataset.lb;
+  if (action === "close") closeLightbox();
+  if (action === "next") step(1);
+  if (action === "prev") step(-1);
+});
+
+dialog.addEventListener("keydown", (event) => {
+  if (event.key !== "ArrowRight" && event.key !== "ArrowLeft") return;
+  event.preventDefault();
+  event.stopPropagation();
+  step(event.key === "ArrowRight" ? 1 : -1);
+});
+
+// Esc and the backdrop would close the dialog at once: animate it instead
+dialog.addEventListener("cancel", (event) => {
+  event.preventDefault();
+  closeLightbox();
+});
+
+// Focus goes back to the card that was showing, not the one that opened the dialog
+dialog.addEventListener("close", () => {
+  if (current === null) return;
+  tiles[current].focus({ preventScroll: true });
+  current = null;
+});
+
+// Safari has no closedby="any": close on a press and release both outside the dialog
+if (!("closedBy" in HTMLDialogElement.prototype)) {
+  /** @param {PointerEvent} event */
+  const isOutside = (event) => {
+    const box = dialog.getBoundingClientRect();
+    return event.clientX < box.left || event.clientX > box.right ||
+      event.clientY < box.top || event.clientY > box.bottom;
+  };
+  let pressedOutside = false;
+  dialog.addEventListener("pointerdown", (event) => {
+    pressedOutside = isOutside(event);
+  });
+  dialog.addEventListener("pointerup", (event) => {
+    if (pressedOutside && isOutside(event)) closeLightbox();
   });
 }
