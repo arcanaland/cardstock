@@ -1,9 +1,8 @@
 // Helpers the page scripts share.
 
-/** Whether to run view transitions: the browser has them and the visitor allows motion. */
-export function canAnimate() {
-  return "startViewTransition" in document &&
-    !matchMedia("(prefers-reduced-motion: reduce)").matches;
+/** Whether the visitor allows motion. */
+export function allowsMotion() {
+  return !matchMedia("(prefers-reduced-motion: reduce)").matches;
 }
 
 /**

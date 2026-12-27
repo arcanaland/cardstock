@@ -1,5 +1,5 @@
 // The index: sort each group of the table of decks in place.
-import { all, canAnimate, need } from "./dom.js";
+import { all, allowsMotion, need } from "./dom.js";
 
 /** @typedef {(a: HTMLElement, b: HTMLElement) => number} Comparator */
 
@@ -49,7 +49,8 @@ function sortTable(name) {
 if (document.querySelector("[data-ixsort]")) {
   const menu = need("[data-ixsort]", HTMLSelectElement);
   menu.addEventListener("change", () => {
-    if (canAnimate()) document.startViewTransition(() => sortTable(menu.value));
-    else sortTable(menu.value);
+    if ("startViewTransition" in document && allowsMotion()) {
+      document.startViewTransition(() => sortTable(menu.value));
+    } else sortTable(menu.value);
   });
 }

@@ -723,10 +723,7 @@ dl.f dd {
     width: 64px;
   }
 }
-::view-transition-group(*) {
-  animation-duration: .35s;
-}
-/* The card lightbox (lightbox.js). The tile grows into #lb-field as view transition `lb-card`. */
+/* The card lightbox (lightbox.js moves the card; the rest fades in while it has `shown`) */
 dialog.lb[open] {
   display: grid;
   grid-template-columns: 48px auto 48px;
@@ -738,10 +735,48 @@ dialog.lb {
   max-height: calc(100dvh - 32px);
   padding: 16px;
   border: 0;
+  background: none;
+  color: var(--fg);
+}
+/* The panel is its own layer, so it can fade without the card */
+dialog.lb::before {
+  content: "";
+  position: absolute;
+  inset: 0;
+  z-index: -1;
   border-radius: 10px;
   background: var(--bg);
-  color: var(--fg);
   box-shadow: 0 20px 60px rgba(0,0,0,.35);
+}
+dialog.lb::before,
+dialog.lb::backdrop,
+dialog.lb figcaption,
+.lbnav,
+.lbx {
+  opacity: 0;
+}
+dialog.lb.shown::before,
+dialog.lb.shown::backdrop,
+dialog.lb.shown figcaption,
+.shown .lbnav,
+.shown .lbx {
+  opacity: 1;
+}
+@media (prefers-reduced-motion:no-preference) {
+  dialog.lb::before,
+  dialog.lb::backdrop,
+  dialog.lb figcaption,
+  .lbnav,
+  .lbx {
+    transition: opacity .24s ease-out;
+  }
+}
+/* The card starts and ends outside the dialog, over everything in it */
+dialog.lb.moving {
+  overflow: visible;
+}
+.moving #lb-field {
+  z-index: 2;
 }
 /* Scroll stays with the dialog, not the page behind it (prevent-page-scroll-under-modal-dialog) */
 dialog.lb:modal {
@@ -757,9 +792,9 @@ dialog.lb figure {
   min-width: 0;
 }
 #lb-field {
-  view-transition-name: lb-card;
+  transform-origin: 0 0;
   border-radius: 8px;
-  height: min(calc(100dvh - 150px),calc((100vw - 200px) / var(--ar)));
+  height: min(calc(100dvh - 164px),calc((100vw - 200px) / var(--ar)));
   width: auto;
   max-width: 100%;
 }
@@ -825,23 +860,11 @@ dialog.lb :focus-visible {
     right: 12px;
   }
   #lb-field {
-    height: min(calc(100dvh - 190px),calc((100vw - 56px) / var(--ar)));
+    height: min(calc(100dvh - 194px),calc((100vw - 56px) / var(--ar)));
   }
   dialog.lb figcaption {
     padding: 0 52px;
   }
-}
-.lb-moving .pool.bleed {
-  view-transition-name: none!important;
-} /* over the inline name; see lightbox.js */
-::view-transition-group(lb-card) {
-  animation-duration: .32s;
-  animation-timing-function: cubic-bezier(.2,.7,.2,1);
-}
-::view-transition-old(lb-card),
-::view-transition-new(lb-card) {
-  height: 100%;
-  object-fit: cover;
 }
 @media (prefers-reduced-motion:reduce) {
   ::view-transition-group(*),
