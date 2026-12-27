@@ -2,6 +2,7 @@
 
 import re
 import shutil
+from calendar import month_name
 from dataclasses import dataclass
 from importlib.resources import files
 from pathlib import Path
@@ -27,13 +28,13 @@ DEFAULT_ASPECT = 0.58
 ICONS = files("cardstock") / "static" / "icons" / "lucide"
 
 NAV = (("index", "/", "Decks"), ("submit", "/submit/", "Submit"), ("about", "/about/", "About"))
-SEARCH_PLACEHOLDER = "Search decks…"
 TRADITIONS = {
     "rider-waite-smith": "Waite-Smith",
     "thoth": "Thoth",
     "tarot-de-marseille": "Marseille",
 }
 NO_TRADITION = "Not recorded"
+PRODUCT_IDS = {"isbn": "ISBN", "publisher_sku": "Publisher SKU"}
 ROMAN_TENS = ("", "X", "XX", "XXX", "XL", "L", "LX", "LXX", "LXXX", "XC")
 ROMAN_ONES = ("", "I", "II", "III", "IV", "V", "VI", "VII", "VIII", "IX")
 
@@ -148,6 +149,15 @@ def year(date: str | None) -> str | None:
     return m.group(0) if m else None
 
 
+def long_date(date: str | None) -> str | None:
+    """1909-12 as December 1909 and 2023-12-01 as December 1, 2023. A year stays as it is."""
+    m = re.fullmatch(r"(\d{4})-(0[1-9]|1[0-2])(?:-(\d{2}))?", date or "")
+    if m is None:
+        return date
+    month = month_name[int(m[2])]
+    return f"{month} {int(m[3])}, {m[1]}" if m[3] else f"{month} {m[1]}"
+
+
 def tradition(pattern: str | None) -> str:
     key = (pattern or "").rsplit("/", 1)[-1]
     return TRADITIONS.get(key, key) if key else NO_TRADITION
@@ -177,7 +187,7 @@ def details(deck: Deck) -> list[Row]:
         ("Artist", deck.artist),
         ("Creator", deck.creator),
         ("Publisher", deck.publisher),
-        ("Published", deck.published_date),
+        ("Published", long_date(deck.published_date)),
         ("Card size", None if size is None else f"{size[0]:g} × {size[1]:g} mm"),
         ("Aspect ratio", None if aspect is None else f"{aspect:g}"),
         ("Cards", str(len(deck.cards))),
@@ -235,7 +245,6 @@ class Site:
             "nav": NAV,
             "footer": look.footer,
             "look_css": look.css,
-            "search_placeholder": SEARCH_PLACEHOLDER,
             "copy": copy,
             "icon": icon,
         }
@@ -359,7 +368,7 @@ class Site:
     def deck(self, deck: Deck) -> dict[str, object]:
         art = self.joined.art.get(deck.uuid)
         sections = [
-            (s.key, s.title, gradient(bands(s.cards)), [tile(c, art) for c in s.cards])
+            (s, gradient(bands(s.cards)), [tile(c, art) for c in s.cards])
             for s in deck.sections
         ]
         backs = [tile(c, art) for c in deck.backs]
@@ -388,6 +397,6 @@ class Site:
             "permalink": permalink,
             "permalink_path": f"/id/{deck.uuid}/",
             "permalink_short": f"/id/{deck.uuid[:8]}…",
-            "product_ids": [Row(k.upper(), v) for k, v in deck.product_ids],
+            "product_ids": [Row(PRODUCT_IDS.get(k, k.upper()), v) for k, v in deck.product_ids],
             "lightbox_meta": art.rights.attribution if art else None,
         }

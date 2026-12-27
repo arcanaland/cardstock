@@ -92,39 +92,6 @@ html {
   color: var(--fg);
   box-shadow: inset 0 -2px 0 var(--fg);
 }
-.search {
-  display: flex;
-  align-items: center;
-  gap: 8px;
-  height: 32px;
-  border-radius: 8px;
-  padding: 0 10px;
-  color: var(--fg);
-  background: var(--rule);
-  width: 178px;
-  min-width: 0;
-  margin-left: auto;
-}
-.search svg {
-  flex-shrink: 0;
-}
-.search:focus-within {
-  outline: 2px solid var(--fg);
-}
-.search input {
-  border: 0;
-  background: transparent;
-  font: 14px var(--ui-font);
-  color: var(--fg);
-  outline: none;
-  width: 100%;
-  min-width: 0;
-  caret-color: var(--fg);
-}
-.search input::placeholder {
-  color: var(--fg);
-  opacity: 1;
-}
 .mode {
   display: inline-grid;
   place-items: center;
@@ -132,7 +99,7 @@ html {
   width: 40px;
   height: 40px;
   padding: 0;
-  margin: 0 -6px 0 -26px;
+  margin: 0 -6px 0 auto;
   border: 0;
   background: none;
   color: var(--fg);
@@ -191,13 +158,8 @@ html {
   .menu {
     display: block;
   }
-  .site .search {
-    flex: 1;
-    width: auto;
-    margin: 0;
-  }
   .site .mode {
-    margin: 0 -10px;
+    margin-right: -10px;
   }
 }
 
@@ -251,6 +213,10 @@ section.suit:first-child {
 .shead h2 {
   font: 400 30px/1.1 var(--title-font);
   margin: 0 0 4px;
+}
+/* The canonical suit, after the deck's own name for it */
+.shead .canon {
+  color: var(--muted);
 }
 .grid {
   display: grid;
@@ -512,9 +478,6 @@ dl.f dd {
 .ixsec {
   padding-bottom: 40px;
 }
-.ixsec[hidden] {
-  display: none;
-}
 .ixhead {
   display: flex;
   flex-wrap: wrap;
@@ -636,14 +599,6 @@ dl.f dd {
   opacity: .85;
   background: var(--fg);
 }
-.ixi[hidden] {
-  display: none;
-}
-.ixempty {
-  color: var(--muted);
-  text-align: center;
-  padding: 48px 0;
-}
 .ixtable {
   width: 100%;
   border-collapse: collapse;
@@ -723,10 +678,7 @@ dl.f dd {
     width: 64px;
   }
 }
-::view-transition-group(*) {
-  animation-duration: .35s;
-}
-/* The card lightbox (lightbox.js). The tile grows into #lb-field as view transition `lb-card`. */
+/* The card lightbox (lightbox.js moves the card; the rest fades in while it has `shown`) */
 dialog.lb[open] {
   display: grid;
   grid-template-columns: 48px auto 48px;
@@ -738,10 +690,48 @@ dialog.lb {
   max-height: calc(100dvh - 32px);
   padding: 16px;
   border: 0;
+  background: none;
+  color: var(--fg);
+}
+/* The panel is its own layer, so it can fade without the card */
+dialog.lb::before {
+  content: "";
+  position: absolute;
+  inset: 0;
+  z-index: -1;
   border-radius: 10px;
   background: var(--bg);
-  color: var(--fg);
   box-shadow: 0 20px 60px rgba(0,0,0,.35);
+}
+dialog.lb::before,
+dialog.lb::backdrop,
+dialog.lb figcaption,
+.lbnav,
+.lbx {
+  opacity: 0;
+}
+dialog.lb.shown::before,
+dialog.lb.shown::backdrop,
+dialog.lb.shown figcaption,
+.shown .lbnav,
+.shown .lbx {
+  opacity: 1;
+}
+@media (prefers-reduced-motion:no-preference) {
+  dialog.lb::before,
+  dialog.lb::backdrop,
+  dialog.lb figcaption,
+  .lbnav,
+  .lbx {
+    transition: opacity .24s ease-out;
+  }
+}
+/* The card starts and ends outside the dialog, over everything in it */
+dialog.lb.moving {
+  overflow: visible;
+}
+.moving #lb-field {
+  z-index: 2;
 }
 /* Scroll stays with the dialog, not the page behind it (prevent-page-scroll-under-modal-dialog) */
 dialog.lb:modal {
@@ -757,9 +747,9 @@ dialog.lb figure {
   min-width: 0;
 }
 #lb-field {
-  view-transition-name: lb-card;
+  transform-origin: 0 0;
   border-radius: 8px;
-  height: min(calc(100dvh - 150px),calc((100vw - 200px) / var(--ar)));
+  height: min(calc(100dvh - 164px),calc((100vw - 200px) / var(--ar)));
   width: auto;
   max-width: 100%;
 }
@@ -825,23 +815,11 @@ dialog.lb :focus-visible {
     right: 12px;
   }
   #lb-field {
-    height: min(calc(100dvh - 190px),calc((100vw - 56px) / var(--ar)));
+    height: min(calc(100dvh - 194px),calc((100vw - 56px) / var(--ar)));
   }
   dialog.lb figcaption {
     padding: 0 52px;
   }
-}
-.lb-moving .pool.bleed {
-  view-transition-name: none!important;
-} /* over the inline name; see lightbox.js */
-::view-transition-group(lb-card) {
-  animation-duration: .32s;
-  animation-timing-function: cubic-bezier(.2,.7,.2,1);
-}
-::view-transition-old(lb-card),
-::view-transition-new(lb-card) {
-  height: 100%;
-  object-fit: cover;
 }
 @media (prefers-reduced-motion:reduce) {
   ::view-transition-group(*),
@@ -868,9 +846,6 @@ dialog.lb :focus-visible {
 }
 :root[data-theme="dark"] .mode .lucide-sun {
   display: none;
-}
-.search input:disabled {
-  cursor: not-allowed;
 }
 .get[aria-disabled] {
   cursor: default;

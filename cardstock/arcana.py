@@ -36,6 +36,13 @@ class Section:
     title: str | None
     cards: tuple[Card, ...]
 
+    @property
+    def canonical_title(self) -> str | None:
+        """The canonical name of a suit the deck renames, otherwise None."""
+        canonical = self.key.capitalize()
+        renamed = self.title is not None and self.title.casefold() != canonical.casefold()
+        return canonical if renamed else None
+
 
 @dataclass(frozen=True)
 class Rights:

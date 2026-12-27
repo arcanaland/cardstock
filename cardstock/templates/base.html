@@ -16,7 +16,6 @@
   <a class="logo" href="/">Arcana Land</a>
   {% macro links() %}{% for key, href, label in nav %}<a href="{{ href }}"{% if key == current %} aria-current="page"{% endif %}>{{ label }}</a>{% endfor %}{% endmacro %}
   <nav class="nav">{{ links() }}</nav>
-  <label class="search">{{ icon("search", 20) }}<input type="search" placeholder="{{ search_placeholder }}" aria-label="{{ copy.label('search-label') }}" disabled></label>
   <button class="mode" type="button" data-mode data-label-light="{{ copy.label('theme-to-light') }}" data-label-dark="{{ copy.label('theme-to-dark') }}">
     {{ icon("sun", 20) }}
     {{ icon("moon", 20) }}

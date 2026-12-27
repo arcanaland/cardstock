@@ -3,9 +3,10 @@
 // Clicking a card opens it large in a modal <dialog>. Left and right step through the deck's
 // cards. Esc, the backdrop or the close button shrink it back into whichever card is showing.
 //
-// The card grows and shrinks as a view transition: the tile on the page and the dialog's field
-// take the name `lb-card` in turn, and the browser animates from one to the other.
-import { all, canAnimate, closest, need } from "./dom.js";
+// The card itself moves: the dialog opens at once, with its field transformed to sit exactly over
+// the tile, and the transform animates away. Everything around the card fades (site.css, `shown`).
+// Only transforms and opacity change, so the browser needn't lay out or paint while it moves.
+import { all, allowsMotion, closest, need } from "./dom.js";
 
 const dialog = need("#lb", HTMLDialogElement);
 const field = need("#lb-field", HTMLElement);
@@ -23,8 +24,15 @@ const tiles = all(".cards [data-card]");
 let current = null;
 
 /**
- * Fill the dialog with a card. The page's own image shows at once, as it's cached, then the
- * largest one replaces it. Resolves when there is an image to animate, or after 150ms.
+ * The card's flight between its tile and the dialog, kept until the dialog closes.
+ * @type {Animation | null}
+ */
+let flight = null;
+let closing = false;
+
+/**
+ * Fill the dialog with a card. The page's own image shows at once, as it's cached. The largest
+ * one replaces it when it is decoded and the card is at rest, so neither can stall the flight.
  * @param {HTMLElement} tile
  */
 function show(tile) {
@@ -32,85 +40,100 @@ function show(tile) {
 
   const image = new Image();
   image.alt = name;
+  image.decoding = "sync"; // no blank first frame
   image.src = small;
   const colours = all("i", tile).map((band) => band.cloneNode());
   field.replaceChildren(...colours, image);
   number.textContent = num;
   title.textContent = name || deckName;
 
-  if (large && large !== small) {
-    const preload = new Image();
-    preload.onload = () => {
-      image.src = large;
-    };
-    preload.src = large;
-  }
-
-  const decoded = image.decode().catch(() => {});
-  const timeout = new Promise((resolve) => setTimeout(resolve, 150));
-  return Promise.race([decoded, timeout]);
+  if (large && large !== small) sharpen(image, large);
 }
 
-/** @type {ViewTransition | null} */
-let latestTransition = null;
+/**
+ * Replace an image with a larger one, unless the dialog has moved on by the time it's ready.
+ * @param {HTMLImageElement} image
+ * @param {string} src
+ */
+async function sharpen(image, src) {
+  const larger = new Image();
+  larger.alt = image.alt;
+  larger.src = src;
+  try {
+    await larger.decode();
+    await flight?.finished;
+  } catch {
+    return; // It didn't load, or the dialog closed mid-flight
+  }
+  if (image.isConnected && !closing) image.replaceWith(larger);
+}
 
 /**
- * Run a view transition with `lb-moving` on the root. The strip under the header has a
- * view-transition-name, for moving between pages. Left on here, it would be painted above the
- * backdrop until the animation ends, so site.css drops it while the root has this class.
- * @param {() => void | Promise<void>} update
+ * The transform that puts the field, at rest in one box, over another.
+ * @param {DOMRect} rest
+ * @param {DOMRect} target
  */
-function animate(update) {
-  const root = document.documentElement;
-  root.classList.add("lb-moving");
-  const transition = document.startViewTransition(update);
-  latestTransition = transition;
-  transition.finished.finally(() => {
-    // A newer transition still needs the class
-    if (latestTransition === transition) root.classList.remove("lb-moving");
+function over(rest, target) {
+  const x = target.left - rest.left;
+  const y = target.top - rest.top;
+  const scale = `${target.width / rest.width}, ${target.height / rest.height}`;
+  return `translate(${x}px, ${y}px) scale(${scale})`;
+}
+
+/**
+ * Move the card out of its tile, or back into it from wherever it is now.
+ * @param {HTMLElement} tile
+ * @param {"out" | "back"} direction
+ */
+function fly(tile, direction) {
+  const now = field.getBoundingClientRect();
+  flight?.cancel();
+  const rest = field.getBoundingClientRect();
+  const home = over(rest, tile.getBoundingClientRect());
+  const transform = direction === "out" ? [home, "none"] : [over(rest, now), home];
+  flight = field.animate({ transform }, {
+    duration: direction === "out" ? 320 : 260,
+    easing: "cubic-bezier(.2,.7,.2,1)",
+    // Hold the card over its tile until the dialog is gone
+    fill: direction === "out" ? "none" : "forwards",
   });
-  return transition;
+  return flight.finished;
 }
 
 /** @param {HTMLElement} tile */
-async function openLightbox(tile) {
+function openLightbox(tile) {
   current = tiles.indexOf(tile);
-  if (!canAnimate()) {
-    await show(tile);
-    dialog.showModal();
-    return;
+  const animated = allowsMotion();
+  dialog.classList.toggle("moving", animated);
+  dialog.showModal();
+  show(tile);
+  if (animated) {
+    // Measuring the boxes also gives the fades a style to start from
+    fly(tile, "out").then(() => dialog.classList.remove("moving"), () => {});
   }
-  tile.style.viewTransitionName = "lb-card";
-  animate(async () => {
-    tile.style.viewTransitionName = "";
-    await show(tile);
-    dialog.showModal();
-  });
+  dialog.classList.add("shown");
 }
 
 /** @param {1 | -1} direction */
 function step(direction) {
-  if (current === null) return;
+  if (current === null || closing) return;
   current = (current + direction + tiles.length) % tiles.length;
   show(tiles[current]);
 }
 
 /** Shrink back into the card now showing, which may not be the one that opened the dialog. */
 function closeLightbox() {
-  if (!dialog.open || current === null) return;
+  if (!dialog.open || current === null || closing) return;
   const tile = tiles[current];
   tile.scrollIntoView({ block: "nearest", behavior: "instant" });
-  if (!canAnimate()) {
+  if (!allowsMotion()) {
     dialog.close();
     return;
   }
-  const transition = animate(() => {
-    dialog.close();
-    tile.style.viewTransitionName = "lb-card";
-  });
-  transition.finished.finally(() => {
-    tile.style.viewTransitionName = "";
-  });
+  closing = true;
+  dialog.classList.add("moving");
+  dialog.classList.remove("shown");
+  fly(tile, "back").then(() => dialog.close(), () => {});
 }
 
 document.addEventListener("click", (event) => {
@@ -140,6 +163,10 @@ dialog.addEventListener("cancel", (event) => {
 
 // Focus goes back to the card that was showing, not the one that opened the dialog
 dialog.addEventListener("close", () => {
+  flight?.cancel();
+  flight = null;
+  closing = false;
+  dialog.classList.remove("moving", "shown");
   if (current === null) return;
   tiles[current].focus({ preventScroll: true });
   current = null;
