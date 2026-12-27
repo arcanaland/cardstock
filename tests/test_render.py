@@ -3,16 +3,22 @@ from pathlib import Path
 import pytest
 
 from cardstock.art import join
-from cardstock.content import Content
+from cardstock.content import CONTENT, Content
 from cardstock.inputs import read_export
 from cardstock.render import FEATURED, Look, Site, numeral
 from tests.conftest import MANIFEST, OPEN, SURROGATE, UUID, make_artwork, make_record
 
 
-def build(export: Path, tmp_path: Path, art: Path | None, look: Path | None = None) -> Path:
+def build(
+    export: Path,
+    tmp_path: Path,
+    art: Path | None,
+    look: Path | None = None,
+    copy: Path | None = None,
+) -> Path:
     e = read_export(export)
     out = tmp_path / "site"
-    Site(e, join(list(e.decks), art), Content(None), Look(look)).write(out)
+    Site(e, join(list(e.decks), art), Content(copy), Look(look)).write(out)
     return out
 
 
@@ -171,3 +177,39 @@ def test_the_table_is_sorted_by_tradition_then_title(export: Path, tmp_path: Pat
     deck = (out / "id" / UUID / "index.html").read_text()
     assert "<dt>Tradition</dt><dd>Waite-Smith</dd>" in deck
     assert "<dt>Pattern</dt>" not in deck
+
+
+@pytest.mark.parametrize("tag", ["2026-12-27", "2026-12-27.2", "2026-12-27.10"])
+def test_a_release_build_links_to_that_release(export: Path, tmp_path: Path, tag: str) -> None:
+    (export / "SOURCE").write_text(f"{tag}\n")
+    out = build(export, tmp_path, None, copy=CONTENT)
+    html = (out / "about" / "index.html").read_text()
+    url = f"https://github.com/arcanaland/tuckbox/releases/download/{tag}/tuckbox-{tag}.tar.gz"
+    assert f'href="{url}" download' in html
+    assert '<span class="n">' not in html  # no tarball here, so no size
+
+
+@pytest.mark.parametrize(
+    "source",
+    ["840a213", "2026-12-27-dirty", "2026-12-27-3-gabc1234", "2026-12-27.1", "", None],
+)
+def test_any_other_build_has_no_database_download(
+    export: Path, tmp_path: Path, source: str | None
+) -> None:
+    (export / "SOURCE").unlink()
+    if source is not None:
+        (export / "SOURCE").write_text(source)
+    out = build(export, tmp_path, None, copy=CONTENT)
+    html = (out / "about" / "index.html").read_text()
+    assert "tuckbox/releases" not in html
+    assert "unknown slot" not in html
+    assert "database-download" not in html
+
+
+def test_the_download_states_its_size_when_the_tarball_is_there(
+    export: Path, tmp_path: Path
+) -> None:
+    (export / "SOURCE").write_text("2026-12-27\n")
+    (export / "tuckbox-2026-12-27.tar.gz").write_bytes(b"\0" * 33436)
+    html = (build(export, tmp_path, None, copy=CONTENT) / "about/index.html").read_text()
+    assert '<span class="n">33.4 kB</span>' in html

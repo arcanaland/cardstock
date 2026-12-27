@@ -29,6 +29,21 @@ fetch-tuckbox repo="../tuckbox":
     cp -r {{repo}}/build/records {{repo}}/build/names.json inputs/tuckbox/
     git -C {{repo}} describe --always --dirty > inputs/tuckbox/SOURCE
 
+# Fetch a published tuckbox release into inputs/tuckbox/, tarball included (its size is shown)
+fetch-tuckbox-release tag:
+    #!/bin/bash
+    set -euo pipefail
+    name=tuckbox-{{tag}}.tar.gz
+    url=https://github.com/arcanaland/tuckbox/releases/download/{{tag}}
+    work=$(mktemp -d)
+    trap 'rm -rf "$work"' EXIT
+    curl -fsSL --remote-name-all --output-dir "$work" "$url/$name" "$url/$name.sha256"
+    (cd "$work" && sha256sum --check --strict "$name.sha256")
+    rm -rf inputs/tuckbox && mkdir -p inputs/tuckbox
+    tar -xzf "$work/$name" -C inputs/tuckbox --strip-components=1
+    mv "$work/$name" inputs/tuckbox/
+    echo {{tag}} > inputs/tuckbox/SOURCE
+
 # Render inputs/tuckbox/ into _site/
 build art="../reference-decks" look="../web/look":
     uv run --frozen cardstock build --input inputs/tuckbox --art {{art}} --look {{look}} --out _site

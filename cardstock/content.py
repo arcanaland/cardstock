@@ -1,6 +1,8 @@
 import re
+from collections.abc import Mapping
 from dataclasses import dataclass
 from pathlib import Path
+from types import MappingProxyType
 
 from markupsafe import Markup, escape
 
@@ -13,6 +15,9 @@ TAG = "clank" + "ertext"
 
 # A comment, which vanishes, or a tagged note (the group), which shows as a placeholder
 _MARK = re.compile(rf"<!--[\s\S]*?-->|<{TAG}>([\s\S]*?)</{TAG}>")
+# A paragraph of its own that the build fills in, e.g. {{ database-download }}
+_SLOT = re.compile(r"\{\{\s*([\w-]+)\s*\}\}")
+NO_SLOTS: Mapping[str, Markup] = MappingProxyType({})
 _FRONTMATTER = re.compile(r"\A---\n([\s\S]*?)\n---\n")
 
 
@@ -81,7 +86,7 @@ class Prose:
     html: Markup
 
 
-def markdown(src: str) -> Prose:
+def markdown(src: str, slots: Mapping[str, Markup] = NO_SLOTS) -> Prose:
     src = src.replace("\r", "")
     meta: dict[str, str] = {}
     m = _FRONTMATTER.match(src)
@@ -95,6 +100,11 @@ def markdown(src: str) -> Prose:
     html = []
     for block in (b.strip() for b in re.split(r"\n\s*\n", src)):
         if not block:
+            continue
+        slot = _SLOT.fullmatch(block)
+        if slot:
+            key = slot.group(1)
+            html.append(slots.get(key, placeholder(f"unknown slot {key}")))
             continue
         h = re.match(r"^(#{1,6})\s+(.*)$", block)
         if h:
@@ -132,8 +142,8 @@ class Content:
         """A short string as plain text, for an attribute (aria-label, title, placeholder)."""
         return self.string(key).striptags()
 
-    def page(self, name: str) -> Prose:
+    def page(self, name: str, slots: Mapping[str, Markup] = NO_SLOTS) -> Prose:
         path = None if self.directory is None else self.directory / f"{name}.md"
         if path is None or not path.is_file():
             return Prose(None, Markup("<p>{}</p>").format(placeholder(f"missing {name}.md")))
-        return markdown(path.read_text())
+        return markdown(path.read_text(), slots)

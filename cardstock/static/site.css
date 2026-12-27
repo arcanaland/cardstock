@@ -424,7 +424,8 @@ dl.f dd {
 .get.primary:hover {
   opacity: .85;
 }
-.get.primary .ph {
+.get.primary .ph,
+.get.small .ph {
   background: transparent;
   color: inherit;
 }
@@ -493,6 +494,14 @@ dl.f dd {
 }
 .prose code {
   font-size: .85em;
+}
+.prose .get.small {
+  width: fit-content;
+  margin: 0 0 16px;
+}
+.prose .get .n {
+  font-weight: 400;
+  font-variant-numeric: tabular-nums;
 }
 
 /* ---- the index (root): a list ---- */
