@@ -30,4 +30,4 @@ def test_compress_keeps_weight_and_caps_length() -> None:
 
 def test_gradient_has_hard_stops() -> None:
     g = gradient([Band("#ff0000", 1), Band("#0000ff", 3)])
-    assert g == "linear-gradient(90deg,#ff0000 0.00% 25.00%,#0000ff 25.00% 100.00%)"
+    assert g == "linear-gradient(90deg,#ff0000 0 25%,#0000ff 0 100%)"

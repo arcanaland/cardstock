@@ -16,6 +16,9 @@ from cardstock.content import CONTENT, Content
 from cardstock.inputs import read_export
 from cardstock.render import Look, Site
 
+# Thumbnails from earlier builds
+CACHE = Path(".cache/thumbnails")
+
 app = App(help="Render a deck export into a static site.")
 
 Input = Annotated[
@@ -52,7 +55,7 @@ def _build(input: Path, art: Path | None, copy: Path, look: Path | None, out: Pa
         return 1
 
     joined = join(list(export.decks), art)
-    pages = Site(export, joined, Content(copy), Look(look)).write(out)
+    pages = Site(export, joined, Content(copy), Look(look)).write(out, CACHE)
     names = {d.uuid: d.name for d in export.decks}
 
     for uuid, a in joined.art.items():

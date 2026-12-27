@@ -1,6 +1,7 @@
 from pathlib import Path
 
 import pytest
+from PIL import Image
 
 UUID = "00000000-0000-4000-8000-000000000000"
 OPEN = "test.example/deck/open"
@@ -54,9 +55,10 @@ def make_artwork(root: Path, redistribution: str | None = "full", images: bool =
         f'version = "1"\nlicense = "CC0-1.0"\nattribution = "By A. Artist"\n{line}'
     )
     if images:
-        for h in ("h100", "h900"):
-            (pkg / h / "major_arcana").mkdir(parents=True)
-            (pkg / h / "major_arcana" / "00.jpg").write_bytes(b"\xff\xd8\xff")
+        for h in (100, 900):
+            folder = pkg / f"h{h}" / "major_arcana"
+            folder.mkdir(parents=True)
+            Image.new("RGB", (h // 2, h), "#f8e450").save(folder / "00.jpg")
     return root
 
 

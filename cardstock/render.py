@@ -11,6 +11,7 @@ from urllib.parse import urlsplit
 from jinja2 import Environment, PackageLoader, StrictUndefined, select_autoescape
 from markupsafe import Markup
 
+from cardstock import thumbnails
 from cardstock.arcana import Card, Deck, Rights
 from cardstock.art import IMAGE_SUFFIXES, Art, Join
 from cardstock.color import Band, compress, gradient, pooled
@@ -27,7 +28,7 @@ DEFAULT_ASPECT = 0.58
 # Icons from Lucide (lucide.dev).
 ICONS = files("cardstock") / "static" / "icons" / "lucide"
 
-NAV = (("index", "/", "Decks"), ("submit", "/submit/", "Submit"), ("about", "/about/", "About"))
+NAV = (("index", "/", "Decks"), ("about", "/about/", "About"), ("submit", "/submit/", "Submit"))
 TRADITIONS = {
     "rider-waite-smith": "Waite-Smith",
     "thoth": "Thoth",
@@ -49,6 +50,10 @@ FEATURED = (
     "2025e2c1-7b25-4d39-875f-de592825eb47",  # CBD Tarot de Marseille
     "a66a83f2-cf27-4308-ba57-8c13890e4885",  # Aquatic Tarot
 )
+
+# The most stripes in the index's palettes: its header, and a row of the table (120px wide)
+HEADER_STRIPES = 200
+ROW_STRIPES = 40
 
 SORTS = ("tradition", "title", "oldest", "newest")
 
@@ -249,7 +254,8 @@ class Site:
             "icon": icon,
         }
 
-    def write(self, out: Path) -> list[Path]:
+    def write(self, out: Path, cache: Path | None = None) -> list[Path]:
+        """Write the site. Thumbnails are kept in `cache`, if given, for the next build."""
         if out.exists():
             shutil.rmtree(out)
         out.mkdir(parents=True)
@@ -280,17 +286,25 @@ class Site:
         self.look.copy_into(out)
 
         for art in self.joined.art.values():
-            for root in art.roots:
-                shutil.copytree(
-                    root,
-                    out / "art" / art.slug / root.name,
-                    ignore=lambda d, names: [
-                        n
-                        for n in names
-                        if not (Path(d, n).is_dir() or Path(n).suffix.lower() in IMAGE_SUFFIXES)
-                    ],
-                    dirs_exist_ok=True,
-                )
+            shutil.copytree(
+                art.root,
+                out / "art" / art.slug / art.root.name,
+                ignore=lambda d, names: [
+                    n
+                    for n in names
+                    if not (Path(d, n).is_dir() or Path(n).suffix.lower() in IMAGE_SUFFIXES)
+                ],
+                dirs_exist_ok=True,
+            )
+
+        thumbnails.write(
+            {
+                out / url.lstrip("/"): source
+                for art in self.joined.art.values()
+                for url, source in art.thumbnails.items()
+            },
+            cache,
+        )
 
         return pages
 
@@ -316,7 +330,7 @@ class Site:
 
     def item(self, deck: Deck) -> Item:
         art = self.joined.art.get(deck.uuid)
-        row = compress(bands(deck.cards))
+        row = compress(bands(deck.cards), ROW_STRIPES)
         by_key = {c.key: c for c in deck.cards}
         fan = tuple((cls, tile(by_key[k], art)) for cls, k in FAN if k in by_key)
         return Item(
@@ -362,7 +376,7 @@ class Site:
             "rest": rest,
             "groups": [(key, group) for key, group in groups if group],
             "sorts": SORTS,
-            "top": gradient(compress(pooled(everything), 600)),
+            "top": gradient(compress(pooled(everything), HEADER_STRIPES)),
         }
 
     def deck(self, deck: Deck) -> dict[str, object]:
