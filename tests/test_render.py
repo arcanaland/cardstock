@@ -259,7 +259,7 @@ def test_a_renamed_suit_is_followed_by_its_canonical_name(export: Path, tmp_path
 
 def test_there_is_a_page_for_missing_paths(export: Path, tmp_path: Path) -> None:
     html = (build(export, tmp_path, None) / "404.html").read_text()
-    assert '<a class="logo" href="/">' in html
+    assert '<a class="logo" href="https://arcana.land/">' in html
     assert 'href="/static/site.css"' in html  # absolute: it's served at any path
 
 
