@@ -10,6 +10,5 @@ __pycache__/
 .venv/
 _site/
 
-# A fetched export and the unzipped packages it holds
 inputs/
 .cache/

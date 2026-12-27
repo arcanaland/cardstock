@@ -26,8 +26,7 @@ fmt:
 fetch-tuckbox repo="../tuckbox":
     just --justfile {{repo}}/justfile --working-directory {{repo}} build
     rm -rf inputs/tuckbox && mkdir -p inputs/tuckbox
-    cp {{repo}}/build/*.tarotdeck inputs/tuckbox/
-    test ! -f {{repo}}/build/names.json || cp {{repo}}/build/names.json inputs/tuckbox/
+    cp -r {{repo}}/build/records {{repo}}/build/names.json inputs/tuckbox/
     git -C {{repo}} describe --always --dirty > inputs/tuckbox/SOURCE
 
 # Render inputs/tuckbox/ into _site/
