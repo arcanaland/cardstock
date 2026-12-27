@@ -8,16 +8,16 @@ from cardstock.strings import STRINGS
 
 CONTENT = Path(__file__).resolve().parent.parent / "content"
 
-_COMMENT = re.compile(r"(<!--[\s\S]*?-->)")
+# Marks text a human still has to write. Split in two so that searching the repo for the tag
+# finds only that text, never the code that handles it.
+TAG = "clank" + "ertext"
+# A comment, which vanishes, or a tagged note (the group), which shows as a placeholder
+_MARK = re.compile(rf"<!--[\s\S]*?-->|<{TAG}>([\s\S]*?)</{TAG}>")
 _FRONTMATTER = re.compile(r"\A---\n([\s\S]*?)\n---\n")
 
 
 def placeholder(text: str) -> Markup:
     return Markup('<span class="ph">[{}]</span>').format(text)
-
-
-def todo(key: str) -> Markup:
-    return placeholder(f"TODO(human): {key}")
 
 
 def _emph(t: str) -> str:
@@ -48,10 +48,9 @@ class _Stash:
 def inline(src: str) -> Markup:
     out = []
 
-    for i, part in enumerate(_COMMENT.split(src)):
+    for i, part in enumerate(_MARK.split(src)):
         if i % 2:
-            m = re.fullmatch(r"<!--\s*(copy:[\s\S]*?)\s*-->", part)
-            out.append(str(placeholder(m.group(1))) if m else "")
+            out.append(str(placeholder(part.strip())) if part else "")
             continue
         stash = _Stash()
         t = re.sub(r"`([^`]+)`", stash.code, str(escape(part)))
@@ -126,19 +125,15 @@ class Content:
         self._strings = strings
 
     def string(self, key: str) -> Markup:
-        """A short string as inline HTML. A key left blank renders nothing."""
-        if key not in self._strings:
-            return todo(key)
+        """A short string as inline HTML. A blank one renders nothing."""
         return Markup(str(inline(self._strings[key])).strip())
 
     def label(self, key: str) -> str:
         """A short string as plain text, for an attribute (aria-label, title, placeholder)."""
-        if key not in self._strings:
-            return f"TODO(human): {key}"
         return self.string(key).striptags()
 
     def page(self, name: str) -> Prose:
         path = None if self.directory is None else self.directory / f"{name}.md"
         if path is None or not path.is_file():
-            return Prose(None, Markup("<p>{}</p>").format(todo(f"write {name}.md")))
+            return Prose(None, Markup("<p>{}</p>").format(placeholder(f"missing {name}.md")))
         return markdown(path.read_text())

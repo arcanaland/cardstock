@@ -2,7 +2,7 @@
 title: Submit
 ---
 
-Note: the current process to submit a tarot deck to the database is fairly involved and technical. We hope in the future to improve this process to allow for easier submission.
+> **Note**: The current process to submit a tarot deck to the database is fairly involved and technical. We hope in the future to improve this process to allow for easier submission.
 
 The easiest way to create a tarot deck in Arcana Land's [Tarot Deck Format](https://github.com/arcanaland/specifications/releases/download/deck%2Fv2.0-rc.2/deck-v2.0-rc.2.pdf) is to manually create a deck in the free desktop application [Tarot Canvas](https://docs.arcana.land/tarot-canvas/) for Mac and Linux (Windows coming soon!). Once created in the app, you can export it to a `.tarotdeck` file that can be used in the next step.
 

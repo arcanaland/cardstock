@@ -37,7 +37,7 @@ def _build(
         return 1
     if not copy.is_dir():
         print(
-            f"warning: --copy {copy}: not a directory, so its pages are TODOs",
+            f"warning: --copy {copy}: not a directory, so its pages are empty",
             file=sys.stderr,
         )
     if look is not None and not (look / "tokens.css").is_file():

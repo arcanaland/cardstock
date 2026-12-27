@@ -32,17 +32,20 @@
     </div>
     <table class="ixtable"><thead><tr>
       <th class="c-cov"><span class="sr">{{ copy.string("index-colours-column") }}</span></th><th>Title</th><th class="c-art">Artist</th>
-      <th class="c-pub">Publisher</th><th class="c-yr">Year</th><th class="c-tr">Tradition</th><th class="c-n">Cards</th></tr></thead>
+      <th class="c-yr">Year</th><th class="c-tr">Tradition</th><th class="c-n">Cards</th></tr></thead>
+      {% for key, group in groups %}
       <tbody class="ixbox">
-      {% for it in rest %}
+        {% if key %}<tr class="ixgroup"><th colspan="6" scope="rowgroup">{{ copy.string(key) }}<span class="n">{{ group|length }}</span></th></tr>{% endif %}
+      {% for it in group %}
         <tr class="ixi" data-colour="{{ '%.4f' % it.hue }}" data-title="{{ it.deck.name }}" data-year="{{ it.year or '' }}">
           <td class="c-cov"><span class="cov" style="background:{{ it.gradient }};view-transition-name:cover-{{ it.deck.uuid }}"></span></td>
           <td class="c-t"><a class="t" href="{{ it.url }}">{{ it.deck.name }}</a><span class="sub">{{ it.deck.artist or "" }}</span></td>
-          <td class="c-art">{{ it.deck.artist or "" }}</td><td class="c-pub">{{ it.deck.publisher or "" }}</td>
+          <td class="c-art">{{ it.deck.artist or "" }}</td>
           <td class="c-yr">{{ it.year or "" }}</td><td class="c-tr">{{ it.tradition }}</td><td class="c-n">{{ it.deck.cards|length }}</td>
         </tr>
       {% endfor %}
       </tbody>
+      {% endfor %}
     </table>
   </section>
   {% endif %}

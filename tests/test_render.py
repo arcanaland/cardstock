@@ -7,13 +7,13 @@ from cardstock.art import join
 from cardstock.content import Content
 from cardstock.inputs import read_export
 from cardstock.render import FEATURED, Look, Site, numeral
-from tests.conftest import MANIFEST, SURROGATE, UUID, make_artwork, make_package
+from tests.conftest import MANIFEST, OPEN, SURROGATE, UUID, make_artwork, make_package
 
 
 def build(export: Path, tmp_path: Path, art: Path | None, look: Path | None = None) -> Path:
     e = read_export(export, tmp_path / "cache")
     out = tmp_path / "site"
-    Site(e, join(list(e.decks), art), Content(None, {}), Look(look)).write(out)
+    Site(e, join(list(e.decks), art), Content(None), Look(look)).write(out)
     return out
 
 
@@ -41,6 +41,25 @@ def test_index_features_the_chosen_decks_in_order(export: Path, tmp_path: Path) 
     assert UUID in table
     assert not any(uuid in table for uuid in FEATURED)
     assert "download" not in gallery  # featured without a released package: no button
+
+
+def test_the_table_groups_decks_by_whether_they_have_art(export: Path, tmp_path: Path) -> None:
+    bare = "11111111-1111-4111-8111-111111111111"
+    manifest = MANIFEST.replace(UUID, bare).replace(OPEN, "test.example/deck/closed")
+    make_package(export / f"{bare}.tarotdeck", manifest)
+    html = (build(export, tmp_path, make_artwork(tmp_path / "ref")) / "index.html").read_text()
+    _, art, palette = html.split('<tbody class="ixbox">')
+    assert "ixgroup" not in art  # decks with art need no heading
+    assert f"/id/{UUID}/" in art
+    assert f"/id/{bare}/" not in art
+    assert "Colors Only" in palette
+    assert f"/id/{bare}/" in palette
+
+
+def test_an_empty_group_is_left_out(export: Path, tmp_path: Path) -> None:
+    html = (build(export, tmp_path, None) / "index.html").read_text()
+    assert html.count('<tbody class="ixbox">') == 1
+    assert "Colors Only" in html
 
 
 def test_deck_page_with_art_has_images_and_a_lightbox(export: Path, tmp_path: Path) -> None:
@@ -96,10 +115,9 @@ def test_numbered_extras_are_named_up_to_a_limit(
     assert '<span class="num above">XXII</span>' in html
 
 
-def test_missing_copy_renders_todo_markers(export: Path, tmp_path: Path) -> None:
+def test_a_missing_page_renders_a_placeholder(export: Path, tmp_path: Path) -> None:
     out = build(export, tmp_path, None)
-    assert "TODO(human)" in (out / "about" / "index.html").read_text()
-    assert "TODO(human): buy-button" in (out / "id" / UUID / "index.html").read_text()
+    assert "[missing about.md]" in (out / "about" / "index.html").read_text()
 
 
 def test_the_shared_look_is_linked_and_copied(export: Path, tmp_path: Path, look: Path) -> None:

@@ -27,8 +27,7 @@ DEFAULT_ASPECT = 0.58
 
 # Labels Adam decided while reviewing the deck page workbench (nav, search, the sidebar's
 # sections and rows, the index table), ported verbatim. The network footer is the shared look's
-# footer.html. Labels the workbench made up are not here: they come from strings.py, or render
-# as TODO(human).
+# footer.html. Labels the workbench made up are not here: they come from strings.py.
 NAV = (("index", "/", "Decks"), ("submit", "/submit/", "Submit"), ("about", "/about/", "About"))
 SEARCH_PLACEHOLDER = "Search decks…"
 TRADITIONS = {
@@ -290,6 +289,10 @@ class Site:
         rest = sorted(
             (it for it in items if it.deck.uuid not in FEATURED), key=lambda it: it.hue
         )
+        groups = (
+            (None, [it for it in rest if it.art]),
+            ("index-group-palette", [it for it in rest if not it.art]),
+        )
         everything = [
             Band(s.hex, s.weight)
             for d in self.export.decks
@@ -301,6 +304,7 @@ class Site:
             "title": None,
             "gallery": gallery,
             "rest": rest,
+            "groups": [(key, group) for key, group in groups if group],
             "sorts": SORTS,
             "top": gradient(compress(pooled(everything), 600)),
         }

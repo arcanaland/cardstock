@@ -1,4 +1,4 @@
-// The index: sort the table of decks in place (moving the rows, inside a view transition).
+// The index: sort each group of the table of decks in place (moving the rows, inside a view transition).
 const reduceMotion = () => matchMedia("(prefers-reduced-motion: reduce)").matches;
 const byYear = dir => (a, b) => {
   const ya = a.dataset.year, yb = b.dataset.year;
@@ -10,10 +10,11 @@ const CMP = {
   oldest: byYear(1), newest: byYear(-1),
 };
 function sortIndex(by) {
-  const box = document.querySelector(".ixbox");
-  if (!box) return;
-  for (const n of [...box.children].sort(CMP[by])) {
-    try { box.moveBefore ? box.moveBefore(n, null) : box.appendChild(n); } catch { box.appendChild(n); }
+  for (const box of document.querySelectorAll(".ixbox")) {
+    // only the decks: a group's heading row, if it has one, stays first
+    for (const n of [...box.querySelectorAll(".ixi")].sort(CMP[by])) {
+      try { box.moveBefore ? box.moveBefore(n, null) : box.appendChild(n); } catch { box.appendChild(n); }
+    }
   }
 }
 document.addEventListener("change", ev => {

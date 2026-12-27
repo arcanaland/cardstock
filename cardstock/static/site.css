@@ -139,14 +139,16 @@ dl.f dt{color:var(--muted)}dl.f dd{margin:0;min-width:0}
 .ixtable{width:100%;border-collapse:collapse;font-size:14px}
 .ixtable th{text-align:left;font:600 12.5px var(--ui-font);color:var(--muted);padding:0 12px 8px 0;border-bottom:1px solid var(--rule)}
 .ixtable td{padding:10px 12px 10px 0;border-bottom:1px solid var(--rule);vertical-align:middle}
+.ixtable .ixgroup th{font:400 20px/1.2 var(--title-font);color:var(--fg);padding:26px 0 8px}
+.ixgroup .n{font:400 13px var(--ui-font);color:var(--muted);margin-left:8px;font-variant-numeric:tabular-nums}
 .ixtable .cov{display:block;width:120px;height:18px;border-radius:2px;box-shadow:0 0 0 1px var(--edge)}
 .ixtable .t{font:400 18px/1.2 var(--title-font);color:var(--fg);text-decoration:none}
 .ixtable a.t:hover{text-decoration:underline;text-underline-offset:3px}
 .ixtable .c-yr,.ixtable .c-n{font-variant-numeric:tabular-nums;white-space:nowrap}
 .ixtable .c-n{text-align:right;padding-right:0}
-.ixtable td.c-pub,.ixtable td.c-tr,.ixtable td.c-art{color:var(--muted)}
+.ixtable td.c-tr,.ixtable td.c-art{color:var(--muted)}
 .ixtable .sub{display:none;color:var(--muted);font-size:13px}
-@container (max-width:820px){.ixtable .c-pub,.ixtable .c-tr{display:none}}
+@container (max-width:820px){.ixtable .c-tr{display:none}}
 @container (max-width:560px){.ixtable .c-art,.ixtable .c-n{display:none}.ixtable .sub{display:block}.ixtable .cov{width:64px}}
 ::view-transition-group(*){animation-duration:.35s}
 /* The card lightbox (app.js, lb). The tile grows into #lb-field as view transition `lb-card`. */
