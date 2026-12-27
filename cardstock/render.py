@@ -129,11 +129,6 @@ def numeral(number: str) -> str:
     return ROMAN_TENS[tens] + ROMAN_ONES[ones] or "0"
 
 
-def deck_url(deck: Deck) -> str:
-    # Until tuckbox's names.json exists, a deck has only its permanent path
-    return f"/id/{deck.uuid}/"
-
-
 def bands(cards: tuple[Card, ...] | list[Card]) -> list[Band]:
     return pooled(Band(s.hex, s.weight) for c in cards for s in c.swatches)
 
@@ -233,12 +228,18 @@ def host(url: str) -> str:
     return re.sub(r"^www\.", "", urlsplit(url).hostname or url)
 
 
+class SiteError(Exception):
+    """A site that can't be served."""
+
+
 class Site:
     def __init__(self, export: Export, joined: Join, copy: Content, look: Look) -> None:
         self.export = export
         self.joined = joined
         self.copy = copy
         self.look = look
+        # page -> the keys and files whose placeholders it shows, as of the last write
+        self.unwritten: dict[str, list[str]] = {}
         self.env = Environment(
             loader=PackageLoader("cardstock"),
             autoescape=select_autoescape(),
@@ -254,16 +255,33 @@ class Site:
             "icon": icon,
         }
 
+    def deck_url(self, deck: Deck) -> str:
+        """A deck's page: /<name>/, or its permanent path when the export has no names."""
+        names = self.export.names
+        return f"/id/{deck.uuid}/" if names is None else f"/{names.decks[deck.uuid]}/"
+
     def write(self, out: Path, cache: Path | None = None) -> list[Path]:
         """Write the site. Thumbnails are kept in `cache`, if given, for the next build."""
         if out.exists():
             shutil.rmtree(out)
         out.mkdir(parents=True)
-        pages = [self._page(out, "index.html", "index.html", **self.index())]
+        self.unwritten = {}
+        pages = [
+            self._page(out, "index.html", "index.html", **self.index()),
+            self._page(
+                out,
+                "404.html",
+                "404.html",
+                current=None,
+                title=self.copy.label("not-found-heading"),
+            ),
+        ]
 
         for deck in self.export.decks:
             pages.append(
-                self._page(out, f"{deck_url(deck)}index.html", "deck.html", **self.deck(deck))
+                self._page(
+                    out, f"{self.deck_url(deck)}index.html", "deck.html", **self.deck(deck)
+                )
             )
 
         slots = {"database-download": self.database_download()}
@@ -305,13 +323,29 @@ class Site:
             },
             cache,
         )
+        self._write_redirects(out)
 
         return pages
+
+    def _write_redirects(self, out: Path) -> None:
+        """The host's redirects file, once no deck can take a directory the site uses."""
+        names = self.export.names
+        if names is None:
+            return
+
+        ours = {p.name for p in out.iterdir() if p.is_dir()} - set(names.decks.values())
+        if loose := sorted(ours - names.reserved):
+            raise SiteError(f"names.json doesn't reserve {', '.join(loose)}")
+
+        lines = [f"{path} {page} 301\n" for path, page in names.redirects().items()]
+        (out / "_redirects").write_text("".join(lines))
 
     def _page(self, out: Path, path: str, template: str, **context: object) -> Path:
         target = out / path.lstrip("/")
         target.parent.mkdir(parents=True, exist_ok=True)
         target.write_text(self.env.get_template(template).render(**self.common, **context))
+        if unwritten := self.copy.take_unwritten():
+            self.unwritten[path.lstrip("/")] = unwritten
         return target
 
     def database_download(self) -> Markup:
@@ -335,7 +369,7 @@ class Site:
         fan = tuple((cls, tile(by_key[k], art)) for cls, k in FAN if k in by_key)
         return Item(
             deck,
-            deck_url(deck),
+            self.deck_url(deck),
             year(deck.published_date),
             tradition(deck.pattern),
             gradient(row),

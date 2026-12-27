@@ -1,3 +1,4 @@
+import json
 from pathlib import Path
 
 import pytest
@@ -43,6 +44,21 @@ def make_record(export: Path, uuid: str = UUID, manifest: str | None = None) -> 
     (record / "deck.toml").write_text(manifest or MANIFEST.replace(UUID, uuid))
     (record / "surrogate" / "major_arcana" / "00.toml").write_text(SURROGATE)
     return record
+
+
+def make_names(export: Path, **changes: object) -> Path:
+    """The names.json tuckbox writes for one deck, with some of its keys changed."""
+    document = {
+        "format": "land.arcana.decks/names/1",
+        "decks": {UUID: "test-deck"},
+        "names": {"test-deck": UUID},
+        "merged": {},
+        "tombstones": {},
+        "reserved": ["about", "art", "id", "look", "major", "minor", "static", "submit"],
+    }
+    path = export / "names.json"
+    path.write_text(json.dumps(document | changes))
+    return path
 
 
 def make_artwork(root: Path, redistribution: str | None = "full", images: bool = True) -> Path:

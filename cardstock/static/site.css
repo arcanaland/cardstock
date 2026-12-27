@@ -847,10 +847,6 @@ dialog.lb :focus-visible {
 :root[data-theme="dark"] .mode .lucide-sun {
   display: none;
 }
-.get[aria-disabled] {
-  cursor: default;
-  opacity: .55;
-}
 figure.card {
   scroll-margin: 40vh 0;
 }

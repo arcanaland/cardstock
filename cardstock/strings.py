@@ -12,7 +12,6 @@ STRINGS = {
     "download-button": "Download",
     "download-note": "Compatible with [Tarot Canvas](https://docs.arcana.land/tarot-canvas/)",
     "buy-button": "Purchase",
-    "download-colors-button": "Download Colors",
     "get-heading": "Obtain tarot deck",
     "copy-permalink": "Copy permalink",
     # The card lightbox, on the deck page
@@ -21,6 +20,9 @@ STRINGS = {
     "lightbox-prev": "Previous card",
     "lightbox-next": "Next card",
     "database-download": "Download",
+    "not-found-heading": "404 Not Found",
+    "not-found-text": "The page you are looking for exploded in an "
+    "incident involving The Tower card.",
     # The index
     "index-gallery-label": "Featured Decks",
     "index-rest-heading": "Database",

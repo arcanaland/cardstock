@@ -14,7 +14,7 @@ from cardstock.arcana import PackageError
 from cardstock.art import join
 from cardstock.content import CONTENT, Content
 from cardstock.inputs import read_export
-from cardstock.render import Look, Site
+from cardstock.render import Look, Site, SiteError
 
 # Thumbnails from earlier builds
 CACHE = Path(".cache/thumbnails")
@@ -22,7 +22,7 @@ CACHE = Path(".cache/thumbnails")
 app = App(help="Render a deck export into a static site.")
 
 Input = Annotated[
-    Path, Parameter(help="Export directory: tuckbox's records/ and a SOURCE file")
+    Path, Parameter(help="Export directory: tuckbox's records/, names.json and a SOURCE file")
 ]
 Art = Annotated[Path | None, Parameter(help="A reference-decks checkout, for artwork")]
 CopyDir = Annotated[Path, Parameter(help="Directory of about.md and submit.md")]
@@ -31,7 +31,14 @@ LookDir = Annotated[
 ]
 
 
-def _build(input: Path, art: Path | None, copy: Path, look: Path | None, out: Path) -> int:
+def _build(
+    input: Path,
+    art: Path | None,
+    copy: Path,
+    look: Path | None,
+    out: Path,
+    strict: bool = False,
+) -> int:
     if art is not None and not art.is_dir():
         print(f"error: --art {art}: not a directory", file=sys.stderr)
         return 1
@@ -54,8 +61,21 @@ def _build(input: Path, art: Path | None, copy: Path, look: Path | None, out: Pa
         print(f"error: {e}", file=sys.stderr)
         return 1
 
+    if export.names is None:
+        problem = f"{input}: no names.json, so decks are at /id/<uuid>/"
+        if strict:
+            print(f"error: {problem}", file=sys.stderr)
+            return 1
+        print(f"warning: {problem}", file=sys.stderr)
+
     joined = join(list(export.decks), art)
-    pages = Site(export, joined, Content(copy), Look(look)).write(out, CACHE)
+    site = Site(export, joined, Content(copy), Look(look))
+    try:
+        pages = site.write(out, CACHE)
+    except SiteError as e:
+        print(f"error: {e}", file=sys.stderr)
+        return 1
+
     names = {d.uuid: d.name for d in export.decks}
 
     for uuid, a in joined.art.items():
@@ -65,7 +85,12 @@ def _build(input: Path, art: Path | None, copy: Path, look: Path | None, out: Pa
         print(f"art: {names[uuid]}: palettes only, {why}")
 
     print(f"{len(export.decks)} decks, {len(pages)} pages -> {out} (source: {export.source})")
-    return 0
+
+    for page, keys in site.unwritten.items():
+        level = "error" if strict else "warning"
+        print(f"{level}: {page}: unwritten text: {', '.join(keys)}", file=sys.stderr)
+
+    return 1 if strict and site.unwritten else 0
 
 
 @app.command
@@ -76,9 +101,12 @@ def build(
     copy: CopyDir = CONTENT,
     look: LookDir = None,
     out: Path = Path("_site"),
+    strict: Annotated[
+        bool, Parameter(help="Fail without names.json, or if a page shows a placeholder")
+    ] = False,
 ) -> int:
     """Render the export into a static site."""
-    return _build(input, art, copy, look, out)
+    return _build(input, art, copy, look, out, strict)
 
 
 def _stamp(directory: Path) -> tuple[tuple[str, float], ...]:

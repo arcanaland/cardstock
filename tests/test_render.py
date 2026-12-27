@@ -255,3 +255,26 @@ def test_a_renamed_suit_is_followed_by_its_canonical_name(export: Path, tmp_path
     assert '<h2>Baton <span class="canon">(Wands)</span></h2>' in html
     assert "<h2>Cups</h2>" in html
     assert "<h2>Major Arcana</h2>" in html
+
+
+def test_there_is_a_page_for_missing_paths(export: Path, tmp_path: Path) -> None:
+    html = (build(export, tmp_path, None) / "404.html").read_text()
+    assert '<a class="logo" href="/">' in html
+    assert 'href="/static/site.css"' in html  # absolute: it's served at any path
+
+
+@pytest.mark.parametrize("with_art", [True, False])
+@pytest.mark.parametrize("buy", [True, False])
+def test_no_control_is_disabled(
+    export: Path, tmp_path: Path, with_art: bool, buy: bool
+) -> None:
+    if not buy:
+        links = 'links = [{ rel = "buy", url = "https://www.example.com/buy" }]\n'
+        assert links in MANIFEST
+        make_record(export, manifest=MANIFEST.replace(links, ""))
+    out = build(export, tmp_path, make_artwork(tmp_path / "ref") if with_art else None)
+    for page in out.rglob("*.html"):
+        assert "disabled" not in page.read_text(), page
+    html = (out / "id" / UUID / "index.html").read_text()
+    assert ("Unavailable for purchase" in html) is not buy
+    assert ('class="get primary" href="https://www.example.com/buy"' in html) is buy
