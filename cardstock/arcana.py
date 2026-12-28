@@ -29,6 +29,7 @@ class Card:
     extra: bool = False  # a major beyond the 22
     rating: tuple[tuple[str, str], ...] = ()  # this card's own OARS attributes
     variants: tuple["Card", ...] = ()  # its other artwork, without the default
+    alt: bool = False  # a variant with the same name as its card
 
 
 @dataclass(frozen=True)
@@ -81,6 +82,11 @@ class Deck:
     @property
     def cards(self) -> tuple[Card, ...]:
         return tuple(c for s in self.sections for c in s.cards)
+
+    @property
+    def card_count(self) -> int:
+        """How many cards come in the deck, variants included."""
+        return sum(1 + len(c.variants) for c in self.cards)
 
 
 @dataclass(frozen=True)
@@ -145,6 +151,7 @@ def _variants(card: arcana.card, key: str, number: str) -> tuple[Card, ...]:
                 number=printed,
                 swatches=_swatches(card.surrogate(v.key)),
                 rating=_rating(declared.content_rating),
+                alt=v.display_name.casefold() == card.display_name.casefold(),
             )
         )
     return tuple(out)

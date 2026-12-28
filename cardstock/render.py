@@ -41,8 +41,9 @@ PRODUCT_IDS = {"isbn": "ISBN", "publisher_sku": "Publisher SKU"}
 ROMAN_TENS = ("", "X", "XX", "XXX", "XL", "L", "LX", "LXX", "LXXX", "XC")
 ROMAN_ONES = ("", "I", "II", "III", "IV", "V", "VI", "VII", "VIII", "IX")
 
-# A deck with more extra cards (or variants) than this gets a count of them, not their names
-MAX_NAMES = 5
+# Follows the name of a variant that has the same name as its card
+VARIANT_SUFFIX = "(alt)"
+
 # The index's fanned cards: the Fool left, the World right, the Magician in front (last, on top)
 FAN = (("l", "major_arcana.00"), ("r", "major_arcana.21"), ("m", "major_arcana.01"))
 
@@ -108,6 +109,7 @@ class Tile:
     bands: tuple[Band, ...]
     small: str | None
     large: str | None
+    suffix: str = ""
 
 
 @dataclass(frozen=True)
@@ -154,6 +156,7 @@ def tile(card: Card, art: Art | None) -> Tile:
         bands=tuple(Band(s.hex, s.weight) for s in card.swatches),
         small=art.small.get(image) if art else None,
         large=art.large.get(image) if art else None,
+        suffix=VARIANT_SUFFIX if card.alt else "",
     )
 
 
@@ -186,12 +189,17 @@ def _link(url: str | None, text: str) -> Markup:
     return Markup("{}").format(text)
 
 
+def card_label(card: Card) -> Markup:
+    """The card's name, or its number when it has none, and "(alt)" if its card shares it."""
+    name = Markup("{}").format(card.name or card.number)
+    if not card.alt:
+        return name
+    return name + Markup(' <span class="alt">{}</span>').format(VARIANT_SUFFIX)
+
+
 def _card_links(cards: list[Card]) -> Markup:
-    """The cards' names, or how many there are when that's too many to name."""
     link = Markup('<a href="#{}">{}</a>')
-    if len(cards) > MAX_NAMES:
-        return link.format(cards[0].key, len(cards))
-    return Markup(", ").join(link.format(c.key, c.name or c.number) for c in cards)
+    return Markup(", ").join(link.format(c.key, card_label(c)) for c in cards)
 
 
 def details(deck: Deck) -> list[Row]:
@@ -208,7 +216,7 @@ def details(deck: Deck) -> list[Row]:
         ("Published", long_date(deck.published_date)),
         ("Card size", None if size is None else f"{size[0]:g} × {size[1]:g} mm"),
         ("Aspect ratio", None if aspect is None else f"{aspect:g}"),
-        ("Cards", str(len(deck.cards))),
+        ("Cards", str(deck.card_count)),
         ("Extra cards" if len(extras) > 1 else "Extra card", _card_links(extras)),
         ("Variants" if len(variants) > 1 else "Variant", _card_links(variants)),
         ("Tradition", None if deck.pattern is None else tradition(deck.pattern)),
@@ -449,7 +457,11 @@ class Site:
             "details": details(deck),
             "rating": [Row(oars_label(k), v) for k, v in deck.rating],
             "rated": [
-                (c, ", ".join(f"{oars_label(k).lower()} {v}" for k, v in c.rating))
+                (
+                    c.key,
+                    card_label(c),
+                    ", ".join(f"{oars_label(k).lower()} {v}" for k, v in c.rating),
+                )
                 for c in rated
             ],
             "attribution": attribution(rights, art is not None),
