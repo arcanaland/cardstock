@@ -10,8 +10,8 @@ from cardstock.arcana import Artwork, Deck, Rights, read_artwork
 
 IMAGE_SUFFIXES = {".png", ".jpg", ".jpeg", ".webp", ".avif"}
 _ROOT = re.compile(r"h[1-9][0-9]*")
-# Temporary, for testing: reference-decks keeps this deck out of index.json, so its release is
-# named here. An index.json entry wins over it.
+
+# Temporary for testing (famous last words)
 _UNINDEXED = {
     "land.arcana/deck/rider-waite-smith": (
         "https://github.com/arcanaland/reference-decks/releases/download/"
@@ -38,7 +38,7 @@ class Join:
     refused: dict[str, str] = field(default_factory=dict)  # deck uuid -> why not
 
 
-# Where the files that pages load live. No deck can be named "_", so it needs no reserving.
+# Dir where the live assets files are
 ASSETS = "/_"
 
 
