@@ -126,6 +126,42 @@ def test_numbered_extras_are_named_up_to_a_limit(
     assert '<span class="num above">XXII</span>' in html
 
 
+def test_the_artist_and_publisher_are_linked(export: Path, tmp_path: Path) -> None:
+    page = Path("id", UUID, "index.html")
+    html = (build(export, tmp_path, None) / page).read_text()
+    assert "<dt>Artist</dt><dd>A. Artist</dd>" in html
+    assert "<dt>Publisher</dt>" not in html
+    manifest = MANIFEST.replace(
+        "links = [",
+        'publisher = "P & Co"\nlinks = [{ rel = "artist", url = "https://a.example" }, '
+        '{ rel = "publisher", url = "https://p.example" }, ',
+    )
+    make_record(export, manifest=manifest)
+    html = (build(export, tmp_path, None) / page).read_text()
+    artist = '<a href="https://a.example" rel="noopener">A. Artist</a>'
+    publisher = '<a href="https://p.example" rel="noopener">P &amp; Co</a>'
+    assert f"<dt>Artist</dt><dd>{artist}</dd>" in html
+    assert f"<dt>Publisher</dt><dd>{publisher}</dd>" in html
+
+
+def test_the_description_and_website_are_shown(export: Path, tmp_path: Path) -> None:
+    page = Path("id", UUID, "index.html")
+    html = (build(export, tmp_path, None) / page).read_text()
+    assert 'class="about"' not in html
+    assert "<dt>Website</dt>" not in html
+    manifest = MANIFEST.replace(
+        "links = [",
+        'description = "Cats & dogs."\n'
+        'links = [{ rel = "homepage", url = "https://www.deck.example/tarot" }, ',
+    )
+    make_record(export, manifest=manifest)
+    html = (build(export, tmp_path, None) / page).read_text()
+    sidebar = html.split('<aside class="side">')[1]
+    assert sidebar.lstrip().startswith('<p class="about">Cats &amp; dogs.</p>')
+    website = '<a href="https://www.deck.example/tarot" rel="noopener">deck.example</a>'
+    assert f"<dt>Website</dt><dd>{website}</dd>" in html
+
+
 def test_a_variant_follows_its_card(export: Path, tmp_path: Path) -> None:
     page = Path("id", UUID, "index.html")
     before = (build(export, tmp_path, None) / page).read_text()

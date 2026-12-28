@@ -195,9 +195,10 @@ def details(deck: Deck) -> list[Row]:
     size, aspect = deck.card_size_mm, deck.aspect_ratio
     rows: list[tuple[str, str | Markup | None]] = [
         ("Title", deck.name),
-        ("Artist", deck.artist),
+        ("Website", deck.homepage and _link(deck.homepage, host(deck.homepage))),
+        ("Artist", deck.artist and _link(deck.artist_url, deck.artist)),
         ("Creator", deck.creator),
-        ("Publisher", deck.publisher),
+        ("Publisher", deck.publisher and _link(deck.publisher_url, deck.publisher)),
         ("Published", long_date(deck.published_date)),
         ("Card size", None if size is None else f"{size[0]:g} × {size[1]:g} mm"),
         ("Aspect ratio", None if aspect is None else f"{aspect:g}"),

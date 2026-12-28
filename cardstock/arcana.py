@@ -58,6 +58,7 @@ class Deck:
     uuid: str
     identifier: str
     name: str
+    description: str | None
     artist: str | None
     creator: str | None
     publisher: str | None
@@ -71,7 +72,10 @@ class Deck:
     rating: tuple[tuple[str, str], ...]
     rights: Rights
     surrogate_for: str | None
+    homepage: str | None
     buy: str | None
+    artist_url: str | None
+    publisher_url: str | None
     product_ids: tuple[tuple[str, str], ...]
 
     @property
@@ -198,11 +202,15 @@ def load_record(directory: Path) -> Deck:
     def related(rel: str) -> str | None:
         return next((r.target for r in m.related if r.rel_name == rel), None)
 
+    def link(rel: str) -> str | None:
+        return next((found.url for found in m.links if found.rel_name == rel), None)
+
     size = m.card_size_mm
     return Deck(
         uuid=m.identifier.rsplit("/", 1)[-1],
         identifier=m.identifier,
         name=m.name,
+        description=m.description,
         artist=m.artist,
         creator=m.creator,
         publisher=m.publisher,
@@ -216,7 +224,10 @@ def load_record(directory: Path) -> Deck:
         rating=_rating(m.content_rating),
         rights=_rights(m),
         surrogate_for=related("surrogate_for"),
-        buy=next((link.url for link in m.links if link.rel_name == "buy"), None),
+        homepage=link("homepage"),
+        buy=link("buy"),
+        artist_url=link("artist"),
+        publisher_url=link("publisher"),
         product_ids=tuple((p.scheme_name, p.value) for p in m.product_ids),
     )
 
