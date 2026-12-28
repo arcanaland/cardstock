@@ -1,9 +1,10 @@
+{# A card's art or colors: a button that opens the lightbox, or with tag="span" only a picture #}
 {% macro field(t, tag="div", cls="field", meta=none) -%}
 {%- set art = t.small is not none -%}
-{%- if art and tag == "div" %}{% set tag = "button" %}{% endif -%}
+{%- if tag == "div" and (art or t.bands) %}{% set tag = "button" %}{% endif -%}
 <{{ tag }} class="{{ cls }}{% if not t.bands %} empty{% endif %}"
-  {%- if tag == "button" %} type="button" data-card="{{ t.key }}" data-small="{{ t.small }}" data-large="{{ t.large or t.small }}" data-name="{{ t.name }}" data-num="{{ t.numeral }}"{% if t.suffix %} data-suffix="{{ t.suffix }}"{% endif %}{% if meta %} data-meta="{{ meta }}"{% endif %} aria-label="{{ copy.label('lightbox-open') }}: {{ t.name or t.numeral }}{% if t.suffix %} {{ t.suffix }}{% endif %}"{% endif %}>
-  {%- for b in t.bands %}<i style="background:{{ b.hex }};flex:{{ '%.4f' % b.weight }} 1 0"{% if not art %} title="{{ b.hex }}"{% endif %}></i>{% endfor -%}
+  {%- if tag == "button" %} type="button" data-card="{{ t.key }}"{% if art %} data-small="{{ t.small }}" data-large="{{ t.large or t.small }}"{% endif %} data-name="{{ t.name }}" data-num="{{ t.numeral }}"{% if t.suffix %} data-suffix="{{ t.suffix }}"{% endif %}{% if meta %} data-meta="{{ meta }}"{% endif %} aria-label="{{ copy.label('lightbox-open') }}: {{ t.name or t.numeral }}{% if t.suffix %} {{ t.suffix }}{% endif %}"{% endif %}>
+  {%- for b in t.bands %}<i style="background:{{ b.hex }};flex:{{ '%.4f' % b.weight }} 1 0"{% if tag == "button" and not art %} data-hex="{{ b.hex }}"{% endif %}></i>{% endfor -%}
   {%- if not t.bands %}{{ t.name }}{% endif -%}
   {%- if art %}<img src="{{ t.small }}" alt="" loading="lazy" decoding="async" onload="this.classList.add('in')">{% endif -%}
 </{{ tag }}>

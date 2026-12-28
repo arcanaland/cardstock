@@ -1,7 +1,10 @@
-// The card lightbox, on the pages of decks with art and on the card pages (Other Decks).
+// The card lightbox, on the deck pages and on the card pages (Other Decks).
 //
-// Clicking a card opens it large in a modal <dialog>. Left and right step through the page's
+// Clicking a card opens its art, or its colors, large in a modal <dialog>. Left and right step through the page's
 // cards. Esc, the backdrop or the close button shrink it back into whichever card is showing.
+//
+// On a deck page the URL's fragment names the card showing, so a link to a card opens it. Links to
+// anything else, such as a suit, only scroll.
 //
 // The card itself moves: the dialog opens at once, with its field transformed to sit exactly over
 // the tile, and the transform animates away. Everything around the card fades (site.css, `shown`).
@@ -17,7 +20,7 @@ const pageMeta = meta.textContent;
 const pageTitle = need("h1", HTMLElement).textContent;
 
 /** Where a card's meanings go, on a site that has them. */
-const text = document.querySelector("#lb-text");
+const text = /** @type {HTMLElement | null} */ (document.querySelector("#lb-text"));
 
 /**
  * Each card's meanings, by its key.
@@ -28,7 +31,7 @@ for (const template of document.querySelectorAll("template")) {
   texts.set(template.dataset.text, template);
 }
 
-/** The cards with art, in page order. */
+/** The cards that open, in page order. */
 const tiles = all("[data-card]");
 
 /**
@@ -57,6 +60,24 @@ function heading() {
 }
 
 /**
+ * A card's band of color. Where the colors are all there is to see, pointing at one, tapping it or
+ * moving the focus to it shows its hex code (site.css).
+ * @param {HTMLElement} band
+ */
+function color(band) {
+  const copy = document.createElement("i");
+  copy.style.cssText = band.style.cssText;
+  const { hex } = band.dataset;
+  if (hex) {
+    copy.dataset.hex = hex;
+    copy.tabIndex = 0;
+    copy.role = "img";
+    copy.ariaLabel = hex;
+  }
+  return copy;
+}
+
+/**
  * Fill the dialog with a card. The page's own image shows at once, as it's cached. The largest
  * one replaces it when it is decoded and the card is at rest, so neither can stall the flight.
  * @param {HTMLElement} tile
@@ -64,12 +85,16 @@ function heading() {
 function show(tile) {
   const { small = "", large = "", name = "", num = "", suffix = "" } = tile.dataset;
 
-  const image = new Image();
-  image.alt = name && suffix ? `${name} ${suffix}` : name;
-  image.decoding = "sync"; // no blank first frame
-  image.src = small;
-  const colours = all("i", tile).map((band) => band.cloneNode());
-  field.replaceChildren(...colours, image);
+  field.replaceChildren(...all("i", tile).map(color));
+  field.classList.toggle("palette", !small);
+  if (small) {
+    const image = new Image();
+    image.alt = name && suffix ? `${name} ${suffix}` : name;
+    image.decoding = "sync"; // no blank first frame
+    image.src = small;
+    field.append(image);
+    if (large && large !== small) sharpen(image, large);
+  }
   number.textContent = num;
   title.textContent = name || pageTitle;
   meta.textContent = tile.dataset.meta ?? pageMeta;
@@ -82,13 +107,15 @@ function show(tile) {
     title.append(" ", alt);
   }
 
-  // A variant has its card's meanings
+  // A variant has its card's meanings. An extra card or a card back has none, and no room for them
   const meanings = texts.get(tile.dataset.card?.split(":")[0]);
-  text?.replaceChildren(heading(), ...(meanings ? [meanings.content.cloneNode(true)] : []));
-  text?.scrollTo(0, 0);
+  dialog.classList.toggle("with-text", Boolean(meanings));
+  if (text) {
+    text.hidden = !meanings;
+    text.replaceChildren(...(meanings ? [heading(), meanings.content.cloneNode(true)] : []));
+    text.scrollTo(0, 0);
+  }
   dialog.scrollTo(0, 0);
-
-  if (large && large !== small) sharpen(image, large);
 }
 
 /**
@@ -141,18 +168,56 @@ function fly(tile, direction) {
   return flight.finished;
 }
 
-/** @param {HTMLElement} tile */
-function openLightbox(tile) {
+/**
+ * The tile of the card that a fragment names, or null if it names anything else.
+ * @param {string} hash
+ * @returns {HTMLElement | null}
+ */
+function tileAt(hash) {
+  let id;
+  try {
+    id = decodeURIComponent(hash.slice(1));
+  } catch {
+    return null; // Not a valid encoding
+  }
+  const card = document.getElementById(id);
+  return card?.matches("figure.card") ? card.querySelector("[data-card]") : null;
+}
+
+/**
+ * Put a card in the URL, or take it out, without adding to the history: Back leaves the page.
+ * The tiles on a card page aren't in a figure with an ID, as many decks share each card's key.
+ * @param {HTMLElement} tile
+ * @param {boolean} showing
+ */
+function address(tile, showing) {
+  const id = tile.closest("figure.card")?.id;
+  if (!id) return;
+  const url = showing ? `#${id}` : location.pathname + location.search;
+  try {
+    history.replaceState(history.state, "", url);
+  } catch {
+    // Safari limits how often the URL can change, which holding an arrow key can reach
+  }
+}
+
+/**
+ * @param {HTMLElement} tile
+ * @param {boolean} [animated] Whether the card flies out of its tile
+ */
+function openLightbox(tile, animated = allowsMotion()) {
   current = tiles.indexOf(tile);
-  const animated = allowsMotion();
   dialog.classList.toggle("moving", animated);
   dialog.showModal();
   show(tile);
   if (animated) {
     // Measuring the boxes also gives the fades a style to start from
     fly(tile, "out").then(() => dialog.classList.remove("moving"), () => {});
+  } else {
+    field.getBoundingClientRect(); // The fades need that style here too
   }
   dialog.classList.add("shown");
+  address(tile, true);
 }
 
 /** @param {1 | -1} direction */
@@ -160,6 +225,7 @@ function step(direction) {
   if (current === null || closing) return;
   current = (current + direction + tiles.length) % tiles.length;
   show(tiles[current]);
+  address(tiles[current], true);
 }
 
 /** Shrink back into the card now showing, which may not be the one that opened the dialog. */
@@ -182,6 +248,17 @@ document.addEventListener("click", (event) => {
   if (tile) openLightbox(tile);
 });
 
+// A link to a card on this page, such as a variant's in the sidebar
+document.addEventListener("click", (event) => {
+  if (event.ctrlKey || event.metaKey || event.shiftKey || event.altKey) return;
+  const hash = closest(event, 'a[href^="#"]')?.getAttribute("href");
+  const tile = hash ? tileAt(hash) : null;
+  if (!tile) return;
+  event.preventDefault();
+  tile.scrollIntoView({ block: "nearest", behavior: "instant" });
+  openLightbox(tile);
+});
+
 dialog.addEventListener("click", (event) => {
   const action = closest(event, "[data-lb]")?.dataset.lb;
   if (action === "close") closeLightbox();
@@ -189,7 +266,9 @@ dialog.addEventListener("click", (event) => {
   if (action === "prev") step(-1);
 });
 
-dialog.addEventListener("keydown", (event) => {
+// On the document, as focus can be outside the dialog for a moment after a link opens it
+document.addEventListener("keydown", (event) => {
+  if (!dialog.open) return;
   if (event.key !== "ArrowRight" && event.key !== "ArrowLeft") return;
   event.preventDefault();
   event.stopPropagation();
@@ -209,8 +288,10 @@ dialog.addEventListener("close", () => {
   closing = false;
   dialog.classList.remove("moving", "shown");
   if (current === null) return;
-  tiles[current].focus({ preventScroll: true });
+  const tile = tiles[current];
   current = null;
+  tile.focus({ preventScroll: true });
+  address(tile, false);
 });
 
 // Safari has no closedby="any": close on a press and release both outside the dialog
@@ -229,3 +310,25 @@ if (!("closedBy" in HTMLDialogElement.prototype)) {
     if (pressedOutside && isOutside(event)) closeLightbox();
   });
 }
+
+/** Show the card in the URL, if it names one. Its tile may not have loaded, so it doesn't fly. */
+function openAddressed() {
+  const tile = tileAt(location.hash);
+  if (!tile || closing) return;
+  if (!dialog.open) {
+    openLightbox(tile, false);
+  } else if (tile !== tiles[current ?? -1]) {
+    current = tiles.indexOf(tile);
+    show(tile);
+  }
+}
+
+addEventListener("hashchange", openAddressed); // The URL was edited by hand
+openAddressed();
+
+// Scrolling to the fragment takes the focus out of the dialog, so put it back
+addEventListener("load", () => {
+  if (dialog.open && !dialog.contains(document.activeElement)) {
+    need('[data-lb="close"]', HTMLElement).focus();
+  }
+});
