@@ -214,8 +214,9 @@ section.suit:first-child {
   font: 400 30px/1.1 var(--title-font);
   margin: 0 0 4px;
 }
-/* The canonical suit, after the deck's own name for it */
-.shead .canon {
+/* The canonical suit, after the deck's own name for it, and the suffix of a variant with its card's name */
+.shead .canon,
+.alt {
   color: var(--muted);
 }
 .grid {
@@ -687,7 +688,6 @@ dl.f dd {
 /* a deck that does not have the usual 78 cards */
 .ixtable td.c-n.odd {
   color: var(--fg);
-  font-weight: 600;
 }
 .ixtable .sub {
   display: none;

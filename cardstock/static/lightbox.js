@@ -36,16 +36,22 @@ let closing = false;
  * @param {HTMLElement} tile
  */
 function show(tile) {
-  const { small = "", large = "", name = "", num = "" } = tile.dataset;
+  const { small = "", large = "", name = "", num = "", suffix = "" } = tile.dataset;
 
   const image = new Image();
-  image.alt = name;
+  image.alt = name && suffix ? `${name} ${suffix}` : name;
   image.decoding = "sync"; // no blank first frame
   image.src = small;
   const colours = all("i", tile).map((band) => band.cloneNode());
   field.replaceChildren(...colours, image);
   number.textContent = num;
   title.textContent = name || deckName;
+  if (name && suffix) {
+    const alt = document.createElement("span");
+    alt.className = "alt";
+    alt.textContent = suffix;
+    title.append(" ", alt);
+  }
 
   if (large && large !== small) sharpen(image, large);
 }

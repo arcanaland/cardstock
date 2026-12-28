@@ -2,17 +2,21 @@
 {%- set art = t.small is not none -%}
 {%- if art and tag == "div" %}{% set tag = "button" %}{% endif -%}
 <{{ tag }} class="{{ cls }}{% if not t.bands %} empty{% endif %}"
-  {%- if tag == "button" %} type="button" data-card="{{ t.key }}" data-small="{{ t.small }}" data-large="{{ t.large or t.small }}" data-name="{{ t.name }}" data-num="{{ t.numeral }}" aria-label="{{ copy.label('lightbox-open') }}: {{ t.name or t.numeral }}"{% endif %}>
+  {%- if tag == "button" %} type="button" data-card="{{ t.key }}" data-small="{{ t.small }}" data-large="{{ t.large or t.small }}" data-name="{{ t.name }}" data-num="{{ t.numeral }}"{% if t.suffix %} data-suffix="{{ t.suffix }}"{% endif %} aria-label="{{ copy.label('lightbox-open') }}: {{ t.name or t.numeral }}{% if t.suffix %} {{ t.suffix }}{% endif %}"{% endif %}>
   {%- for b in t.bands %}<i style="background:{{ b.hex }};flex:{{ '%.4f' % b.weight }} 1 0"{% if not art %} title="{{ b.hex }}"{% endif %}></i>{% endfor -%}
   {%- if not t.bands %}{{ t.name }}{% endif -%}
   {%- if art %}<img src="{{ t.small }}" alt="" loading="lazy" decoding="async" onload="this.classList.add('in')">{% endif -%}
 </{{ tag }}>
 {%- endmacro %}
 
+{% macro name(t) -%}
+{{ t.name }}{% if t.name and t.suffix %} <span class="alt">{{ t.suffix }}</span>{% endif %}
+{%- endmacro %}
+
 {% macro card(t, above=false) -%}
 <figure class="card" id="{{ t.key }}">
-{%- if above %}<span class="num above">{{ t.numeral or '\u00a0' }}</span>{{ field(t) }}<figcaption>{{ t.name }}</figcaption>
-{%- else %}{{ field(t) }}<figcaption><span class="num">{{ t.numeral }}</span>{{ t.name }}</figcaption>{% endif -%}
+{%- if above %}<span class="num above">{{ t.numeral or '\u00a0' }}</span>{{ field(t) }}<figcaption>{{ name(t) }}</figcaption>
+{%- else %}{{ field(t) }}<figcaption><span class="num">{{ t.numeral }}</span>{{ name(t) }}</figcaption>{% endif -%}
 </figure>
 {%- endmacro %}
 
