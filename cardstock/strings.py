@@ -25,7 +25,7 @@ STRINGS = {
     "incident involving The Tower card.",
     # The index
     "index-gallery-label": "Featured Decks",
-    "index-rest-heading": "Database",
+    "index-group-art": "Full Artwork",
     "index-group-palette": "Colors Only",
     "index-colours-column": "Colors of the art",
     "index-sort": "Sort By",

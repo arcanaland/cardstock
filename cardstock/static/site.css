@@ -502,28 +502,10 @@ dl.f dd {
 .ixsec {
   padding-bottom: 40px;
 }
-.ixhead {
-  display: flex;
-  flex-wrap: wrap;
-  align-items: baseline;
-  gap: 8px 18px;
-  padding-bottom: 12px;
-  margin-bottom: 20px;
-  border-bottom: 1px solid var(--rule);
-}
-.ixhead h2 {
-  font: 400 30px/1.1 var(--title-font);
-  margin: 0;
-}
-.ixhead h2 .n {
-  font: 400 14px var(--ui-font);
-  color: var(--muted);
-  margin-left: 10px;
-  font-variant-numeric: tabular-nums;
-}
 .ixsort {
-  margin-left: auto;
   display: flex;
+  justify-content: flex-end;
+  margin-bottom: 12px;
   align-items: center;
   gap: 7px;
   color: var(--muted);

@@ -417,7 +417,7 @@ class Site:
         )
 
         groups = (
-            (None, [it for it in rest if it.art]),
+            ("index-group-art", [it for it in rest if it.art]),
             ("index-group-palette", [it for it in rest if not it.art]),
         )
 
