@@ -84,7 +84,7 @@ def test_strings_lists_exactly_the_strings_the_site_uses() -> None:
     used = set(re.findall(r"""copy\.(?:string|label)\(["']([\w-]+)["']\)""", templates))
     # The keys that are not written out in a template
     used |= {"index-group-art", "index-group-palette", "nav-meanings", "reseated"}
-    used |= {"art-reseated", "reversed.text", "reversed_label"}
+    used |= {"reversed.text", "reversed_label"}
     used |= {*ROWS, *ADVICE, *DIVINATION, *CORRESPONDENCES} - {"text"}  # it has no label
     used |= {f"family.{f}" for f in ("advice", "symbols", "divination", "correspondences")}
     used |= {"family.groups", "group.suits", "group.ranks", "group.all"}

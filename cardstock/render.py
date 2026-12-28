@@ -4,7 +4,7 @@ import re
 import shutil
 from calendar import month_name
 from collections.abc import Iterable
-from dataclasses import dataclass
+from dataclasses import dataclass, replace
 from importlib.resources import files
 from pathlib import Path
 from urllib.parse import urlsplit
@@ -514,6 +514,16 @@ class Site:
         key = f"pattern.{identifier}"
         return self.copy.label(key) if self.copy.has(key) else identifier or ""
 
+    def _reseated(self, card: Card, rws: Deck, other: Card, deck: Deck) -> Markup:
+        """Why a card's number in a deck isn't its number in the deck the pages show."""
+        return self.copy.string("reseated").format(
+            card=card.name,
+            source_number=numeral(card.number),
+            source_pattern=self._pattern(rws.pattern),
+            deck_number=numeral(other.number),
+            deck_pattern=self._pattern(deck.pattern),
+        )
+
     def card_urls(self, deck: Deck) -> dict[str, str]:
         """The page of each of a deck's cards that has one."""
         if self.commentaries is None or self.rws is None:
@@ -524,10 +534,10 @@ class Site:
 
     def meanings(self, deck: Deck) -> list[Meaning]:
         """The text for each of a deck's cards, for its lightbox."""
-        if self.commentaries is None:
+        if self.commentaries is None or self.rws is None:
             return []
         source = self.commentaries.mcelroy
-        names = {c.key: c.name for c in deck.cards}
+        written_for = {c.key: c for c in self.rws.cards}
         out = []
         for card in deck.cards:
             if card.key not in source.cards:  # a card beyond the 78
@@ -537,12 +547,7 @@ class Site:
                 continue
             note = None
             if written_at != card.key:
-                note = self.copy.string("reseated").format(
-                    card=names.get(written_at) or written_at,
-                    card_id=Markup("<code>{}</code>").format(written_at),
-                    deck_pattern=self._pattern(deck.pattern),
-                    source_pattern=self._pattern(source.pattern),
-                )
+                note = self._reseated(written_for[written_at], self.rws, card, deck)
             out.append(Meaning(card.key, card_url(written_at), source.cards[written_at], note))
         return out
 
@@ -562,11 +567,8 @@ class Site:
                 continue
             note = None
             if at != key:
-                note = self.copy.string("art-reseated").format(
-                    card=card.name,
-                    number=shown.numeral,
-                    deck_pattern=self._pattern(deck.pattern),
-                    source_pattern=self._pattern(rws.pattern),
+                note = self._reseated(
+                    next(c for c in rws.cards if c.key == key), rws, card, deck
                 )
             out.append(
                 OtherDeck(
@@ -597,13 +599,16 @@ class Site:
             if section.key in SUITS and suit != section.key
         ]
         text = mcelroy.cards[key]
+        # The deck's own page has the copyright line too
+        rights = replace(art.rights, copyright=None) if art else None
+        credit = attribution(rights, True) if rights else []
 
         return {
             "current": "meanings",
             "title": names[key],
             "tile": tile(next(c for c in rws.cards if c.key == key), art),
             "aspect": rws.aspect_ratio or DEFAULT_ASPECT,
-            "attribution": attribution(art.rights, True) if art else [],
+            "attribution": credit,
             "section": section,
             "section_url": f"{self.deck_url(rws)}#{section.key}",
             "text": text,

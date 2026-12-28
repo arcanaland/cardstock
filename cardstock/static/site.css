@@ -1005,7 +1005,14 @@ dialog.lb.shown:not(.moving) .lbtext {
 .info:hover {
   color: var(--fg);
 }
+/* Beside its button, which is its anchor, on whichever side has room. It touches the button, so
+   the pointer can move onto it */
 .note {
+  inset: auto;
+  margin: 0;
+  position-area: top;
+  position-try-fallbacks: flip-block;
+  width: max-content;
   max-width: min(340px,calc(100vw - 32px));
   padding: 14px 16px;
   border: 1px solid var(--rule);

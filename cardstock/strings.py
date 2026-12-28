@@ -27,11 +27,13 @@ STRINGS = {
     "nav-meanings": "Meanings",
     "meanings-by": "Meanings by [Mark McElroy](https://www.markmcelroy.com/).",
     "commentary-by": "Commentary by Arthur E. Waite",
-    "full-commentaries": "Full commentaries",
+    "full-commentaries": "Full Commentaries",
     "other-decks-heading": "Other Decks",
     "major-arcana": "Major Arcana",
     "minor-arcana": "Minor Arcana",
-    "art-reseated": "{card} is seated as {number} in {deck_pattern} decks.",
+    # Beside a card that another tradition has at another number
+    "reseated": "{card} is {source_number} in the {source_pattern} tradition "
+    "but {deck_number} in the {deck_pattern} tradition.",
     # Everything from here to the index is from Tarot Canvas
     "keyword-joiner": "⬦",
     "theme": "Theme",
@@ -83,8 +85,6 @@ STRINGS = {
     "group.arcana.major": "For the major arcana",
     "group.arcana.minor": "For the minor arcana",
     "group.all": "For every card",
-    "reseated": "Text originally from {card} ({card_id}) because this is a {deck_pattern} deck "
-    "and the text is for {source_pattern}",
     "pattern.land.arcana/pattern/rider-waite-smith": "Rider-Waite-Smith",
     "pattern.land.arcana/pattern/tarot-de-marseille": "Marseille",
     "pattern.land.arcana/pattern/thoth": "Thoth",

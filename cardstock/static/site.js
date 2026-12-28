@@ -1,4 +1,4 @@
-// Every page: the light/dark toggle and the permalink copy button.
+// Every page: the light/dark toggle, the permalink copy button and the info notes.
 import { all, closest } from "./dom.js";
 
 const root = document.documentElement;
@@ -38,7 +38,40 @@ async function copyPermalink(button) {
   setTimeout(() => button.classList.remove("done"), 1400);
 }
 
+/**
+ * An info button's note. The button opens it by itself on a tap or a key; hovering is added here.
+ * @param {HTMLElement} button
+ */
+function noteOf(button) {
+  return document.getElementById(button.getAttribute("popovertarget") ?? "");
+}
+
+document.addEventListener("pointerover", (event) => {
+  const button = closest(event, ".info");
+  if (!button || event.pointerType !== "mouse") return;
+  const note = noteOf(button);
+  if (note && !note.matches(":popover-open")) note.showPopover({ source: button });
+});
+
+document.addEventListener("pointerout", (event) => {
+  if (event.pointerType !== "mouse") return;
+  const from = closest(event, ".info, .note");
+  if (!from) return;
+  const note = from.matches(".note") ? from : noteOf(from);
+  const to = event.relatedTarget instanceof Element ? event.relatedTarget : null;
+  const entered = to?.closest(".info, .note");
+  const stays = entered instanceof HTMLElement &&
+    (entered === note || noteOf(entered) === note);
+  if (note?.matches(":popover-open") && !stays) note.hidePopover();
+});
+
 document.addEventListener("click", (event) => {
+  // A mouse has already opened the note by hovering, so its click mustn't close it
+  if (
+    closest(event, ".info") && event instanceof PointerEvent && event.pointerType === "mouse"
+  ) {
+    event.preventDefault();
+  }
   if (closest(event, "[data-mode]")) toggleTheme();
   const copyButton = closest(event, "[data-copy]");
   if (copyButton) copyPermalink(copyButton);

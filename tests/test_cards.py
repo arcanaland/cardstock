@@ -83,7 +83,7 @@ def test_a_minor_links_its_rank_in_the_other_suits(site: Path) -> None:
 def test_other_decks_show_the_same_card_not_the_same_number(site: Path) -> None:
     strength = page(site, "/major/08/").split('<section class="others">')[1]
     assert re.findall(r'<a href="([^"]+)"', strength) == ["/marseille/#major_arcana.11"]
-    assert "popover" in strength
+    assert "Strength is VIII in the Rider-Waite-Smith tradition but XI in the" in strength
     fool = page(site, "/major/00/").split('<section class="others">')[1]
     assert 'href="/marseille/#major_arcana.00"' in fool
     assert "popover" not in fool
@@ -103,8 +103,11 @@ def test_the_lightbox_shows_the_text_written_for_the_card(site: Path) -> None:
     justice = template(page(site, "/marseille/"), "major_arcana.08")
     assert "Light of major_arcana.11." in justice
     assert 'href="/major/11/"' in justice
-    assert "Text originally from" in justice
-    assert "Text originally from" not in template(page(site, "/rws/"), "major_arcana.08")
+    note = (
+        "Justice is XI in the Rider-Waite-Smith tradition but VIII in the Marseille tradition."
+    )
+    assert note in justice
+    assert "tradition" not in template(page(site, "/rws/"), "major_arcana.08")
 
 
 def test_a_deck_page_links_each_name_to_its_card(site: Path) -> None:
