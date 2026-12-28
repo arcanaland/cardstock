@@ -1,5 +1,9 @@
 {% extends "base.html" %}
 {% import "macros.html" as m with context %}
+{# A column heading that sorts the table (index.js). `order` is set on the column it is sorted by. #}
+{% macro sorter(key, label, cls="", order="") -%}
+<th{% if cls %} class="{{ cls }}"{% endif %}{% if order %} aria-sort="{{ order }}"{% endif %}><button type="button" data-sort="{{ key }}">{{ label }}</button></th>
+{%- endmacro %}
 {% block head %}<script type="module" src="{{ assets }}/static/index.js"></script>{% endblock %}
 {% block body %}
 {% include "swirl.html" %}
@@ -25,17 +29,17 @@
   {% endif %}
   {% if rest %}
   <section class="ixsec ixrest">
-    <label class="ixsort">{{ copy.string("index-sort") }} <select data-ixsort>
-      {%- for s in sorts %}<option value="{{ s }}">{{ copy.label("index-sort-" ~ s) }}</option>{% endfor -%}
-    </select></label>
     <table class="ixtable"><thead><tr>
-      <th class="c-cov"><span class="sr">{{ copy.string("index-colours-column") }}</span></th><th>Title</th><th class="c-art">Artist</th>
-      <th class="c-yr">Year</th><th class="c-tr">Tradition</th><th class="c-n">Cards</th></tr></thead>
+      <th class="c-cov"><span class="sr">{{ copy.string("index-colours-column") }}</span></th>{{ sorter("title", "Title", order="ascending") }}
+      {{ sorter("artist", "Artist", "c-art") }}
+      {{ sorter("year", "Year", "c-yr") }}
+      {{ sorter("tradition", "Tradition", "c-tr") }}
+      {{ sorter("cards", "Cards", "c-n") }}</tr></thead>
       {% for key, group in groups %}
       <tbody class="ixbox">
         <tr class="ixgroup"><th colspan="6" scope="rowgroup">{{ copy.string(key) }}<span class="n">{{ group|length }}</span></th></tr>
       {% for it in group %}
-        <tr class="ixi" data-tradition="{{ it.tradition if it.deck.pattern else '' }}" data-title="{{ it.deck.name }}" data-year="{{ it.year or '' }}" data-cards="{{ it.deck.cards|length }}">
+        <tr class="ixi" data-tradition="{{ it.tradition if it.deck.pattern else '' }}" data-title="{{ it.deck.name }}" data-artist="{{ it.deck.artist or '' }}" data-year="{{ it.year or '' }}" data-cards="{{ it.deck.cards|length }}">
           <td class="c-cov"><span class="cov" style="background:{{ it.gradient }}"></span></td>
           <td class="c-t"><a class="t" href="{{ it.url }}">{{ it.deck.name }}</a><span class="sub">{{ it.deck.artist or "" }}</span></td>
           <td class="c-art">{{ it.deck.artist or "" }}</td>

@@ -56,8 +56,6 @@ FEATURED = (
 # The most stripes in a palette in the index's table (120px wide)
 ROW_STRIPES = 40
 
-SORTS = ("tradition", "title", "cards", "oldest", "newest")
-
 
 def icon(name: str, size: int) -> Markup:
     """A Lucide icon as inline SVG."""
@@ -409,11 +407,7 @@ class Site:
 
         rest = sorted(
             (it for it in items if it.deck.uuid not in FEATURED),
-            key=lambda it: (
-                it.tradition == NO_TRADITION,
-                it.tradition.casefold(),
-                it.deck.name.casefold(),
-            ),
+            key=lambda it: it.deck.name.casefold(),
         )
 
         groups = (
@@ -427,7 +421,6 @@ class Site:
             "gallery": gallery,
             "rest": rest,
             "groups": [(key, group) for key, group in groups if group],
-            "sorts": SORTS,
         }
 
     def deck(self, deck: Deck) -> dict[str, object]:

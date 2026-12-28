@@ -68,6 +68,18 @@ def test_the_table_groups_decks_by_whether_they_have_art(export: Path, tmp_path:
     assert f"/id/{bare}/" in palette
 
 
+def test_the_table_sorts_by_its_headings(export: Path, tmp_path: Path) -> None:
+    html = (build(export, tmp_path, None) / "index.html").read_text()
+    head, body = html.split('<table class="ixtable">')[1].split("</thead>")
+    keys = re.findall(r'<button type="button" data-sort="(\w+)">', head)
+    assert keys == ["title", "artist", "year", "tradition", "cards"]
+    assert re.findall(r'aria-sort="(\w+)"><button type="button" data-sort="(\w+)"', head) == [
+        ("ascending", "title")
+    ]
+    for key in keys:  # index.js reads the row's attribute of the same name
+        assert f" data-{key}=" in body
+
+
 def test_an_empty_group_is_left_out(export: Path, tmp_path: Path) -> None:
     html = (build(export, tmp_path, None) / "index.html").read_text()
     assert html.count('<tbody class="ixbox">') == 1
@@ -257,20 +269,21 @@ def test_icons_are_inlined_and_their_licence_published(export: Path, tmp_path: P
     assert (out / "_" / "static" / "icons" / "lucide" / "LICENSE").is_file()
 
 
-def test_the_table_is_sorted_by_tradition_then_title(export: Path, tmp_path: Path) -> None:
-    pattern = '    { rel = "pattern", target = "land.arcana/pattern/rider-waite-smith" },\n'
-    assert pattern in MANIFEST
-    thoth = "11111111-1111-4111-8111-111111111111"
-    unknown = "22222222-2222-4222-8222-222222222222"
-    for uuid, line in ((thoth, pattern.replace("rider-waite-smith", "thoth")), (unknown, "")):
-        manifest = MANIFEST.replace(UUID, uuid).replace(pattern, line)
+def test_the_table_is_sorted_by_title(export: Path, tmp_path: Path) -> None:
+    name = re.search(r'^name = "(.*)"$', MANIFEST, re.MULTILINE)
+    assert name
+    first = "22222222-2222-4222-8222-222222222222"
+    last = "11111111-1111-4111-8111-111111111111"
+    for uuid, title in ((last, "zebra"), (first, "Aardvark")):
+        manifest = MANIFEST.replace(UUID, uuid).replace(name[0], f'name = "{title}"', 1)
         make_record(export, uuid, manifest)
-    out = build(export, tmp_path, None)
-    html = (out / "index.html").read_text()
-    places = [html.index(f"/id/{uuid}/") for uuid in (thoth, UUID, unknown)]
+    html = (build(export, tmp_path, None) / "index.html").read_text()
+    places = [html.index(f"/id/{uuid}/") for uuid in (first, UUID, last)]
     assert places == sorted(places)
-    assert '<option value="tradition">Tradition</option>' in html
-    deck = (out / "id" / UUID / "index.html").read_text()
+
+
+def test_the_deck_page_names_the_tradition(export: Path, tmp_path: Path) -> None:
+    deck = (build(export, tmp_path, None) / "id" / UUID / "index.html").read_text()
     assert "<dt>Tradition</dt><dd>Waite-Smith</dd>" in deck
     assert "<dt>Pattern</dt>" not in deck
 

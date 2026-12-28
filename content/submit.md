@@ -2,9 +2,13 @@
 title: Submit
 ---
 
-> **Note**: The current process to submit a tarot deck to the database is fairly involved and technical. We hope in the future to improve this process to allow for easier submission.
+This database is made from tarot decks that I personally own. If you are a tarot deck creator and would like to send me a copy of your deck to scan, please send an email to [adam@arcana.land](mailto:adam@arcana.land).
 
-The easiest way to create a tarot deck in Arcana Land's [Tarot Deck Format](https://github.com/arcanaland/specifications/releases/download/deck%2Fv2.0-rc.2/deck-v2.0-rc.2.pdf) is to manually create a deck in the free desktop application [Tarot Canvas](https://docs.arcana.land/tarot-canvas/) for Mac and Linux (Windows coming soon!). Once created in the app, you can export it to a `.tarotdeck` file that can be used in the next step.
+Otherwise, if you have scans of a tarot deck and are comfortable with Git and command-line tools, please refer to the following section.
+
+## Manual Submission
+
+The most straightforward way to create a tarot deck in Arcana Land's [Tarot Deck Format](https://github.com/arcanaland/specifications/releases/download/deck%2Fv2.0-rc.2/deck-v2.0-rc.2.pdf) is to create a deck in the free desktop application [Tarot Canvas](https://docs.arcana.land/tarot-canvas/) for Mac and Linux (Windows coming soon!). Once created in the app, you can export it to a `.tarotdeck` file that can be used in the next step.
 
 The actual database is a git repository that is currently hosted on GitHub at [arcanaland/tuckbox](https://github.com/arcanaland/tuckbox). To add your `.tarotdeck` to the database, clone the repository and follow the instructions in its README to submit a pull request. 
 
