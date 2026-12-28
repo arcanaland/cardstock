@@ -25,7 +25,7 @@
 {%- endmacro %}
 
 {% macro keywords(text) -%}
-{% for word in text.keywords %}{{ word }}{% if not loop.last %}&nbsp;<span class="joiner">{{ copy.string("keyword-joiner") }}</span> {% endif %}{% endfor %}
+{% for word in text.keywords %}<span class="word">{{ word }}</span>{% if not loop.last %}<span class="joiner"> </span>{% endif %}{% endfor %}
 {%- endmacro %}
 
 {% macro prose(entry) -%}

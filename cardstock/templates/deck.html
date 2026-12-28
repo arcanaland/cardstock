@@ -57,7 +57,7 @@
   <p class="keywords">{{ m.keywords(t.text) }}</p>
   {% for key in ("light", "shadow") %}{{ m.row(t.text.row(key)) }}{% endfor %}
   <p class="byline">{{ copy.string("meanings-by") }}{% if t.note %} {{ m.info("note-" ~ t.key, t.note) }}{% endif %}</p>
-  <a class="get primary" href="{{ t.url }}"><span>{{ copy.string("full-commentaries") }}</span>{{ icon("external-link", 16) }}</a>
+  <a class="get primary" href="{{ t.url }}">{{ copy.string("full-commentaries") }}</a>
 </template>
 {% endfor %}
 {% endif %}

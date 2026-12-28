@@ -879,13 +879,82 @@ dialog.lb.shown:not(.moving) .lbtext {
     transition: opacity .2s ease-out;
   }
 }
+.lbhead {
+  display: none;
+}
+.lbtext .keywords {
+  font-size: 17.5px;
+  margin-bottom: 24px;
+  padding-top: 6px;
+  text-align: center;
+}
+.lbtext .row {
+  font-size: 15px;
+  line-height: 1.5;
+}
 @media (min-width:901px) {
   dialog.lb.with-text[open] {
     grid-template-columns: 48px auto 320px 48px;
     column-gap: 20px;
   }
+  /* The text runs from the card's top edge to its bottom one, where the credit and the button
+     are. It can go on past the card, beside the caption, before it has to scroll */
+  dialog.lb.with-text {
+    --card: min(calc(100dvh - 120px),calc((100vw - 560px) / var(--ar)));
+  }
   .with-text #lb-field {
-    height: min(calc(100dvh - 164px),calc((100vw - 560px) / var(--ar)));
+    height: var(--card);
+  }
+  /* The card's name heads the text, as on its own page, and leaves the caption to the credit */
+  .with-text figcaption :is(#lb-num, #lb-title) {
+    display: none;
+  }
+  .lbhead {
+    display: block;
+    margin-bottom: 14px;
+  }
+  .lbtext .keywords {
+    text-align: left;
+  }
+  dialog.lb .lbhead h1 {
+    font-size: 30px;
+  }
+  .with-text figure {
+    align-self: start;
+  }
+  .with-text .lbtext {
+    display: flex;
+    flex-direction: column;
+    align-self: start;
+    min-height: calc(var(--card) + 4px);
+    max-height: calc(100dvh - 64px);
+    padding: 0 4px 4px;
+  }
+  .lbtext > * {
+    flex-shrink: 0;
+  }
+  .lbtext .byline {
+    margin-top: auto;
+  }
+  .lbtext .get {
+    margin-bottom: 0;
+  }
+}
+/* Beside a very tall card, the text is as large as on the card's own page */
+@media (min-width:1100px) and (min-height:900px) {
+  dialog.lb.with-text[open] {
+    grid-template-columns: 48px auto 360px 48px;
+  }
+  dialog.lb.with-text {
+    --card: min(calc(100dvh - 120px),calc((100vw - 600px) / var(--ar)));
+  }
+  .lbtext .keywords {
+    font-size: 20px;
+    margin-bottom: 28px;
+  }
+  .lbtext .row {
+    font-size: 17px;
+    line-height: 1.6;
   }
 }
 @media (max-width:900px) {
@@ -941,25 +1010,23 @@ dialog.lb.shown:not(.moving) .lbtext {
 
 /* ---- meanings: the card pages, and the lightbox's text ---- */
 .keywords {
-  font: 400 21px/1.35 var(--title-font);
-  margin: 0 0 18px;
+  font: 600 20px/1.4 var(--ui-font);
+  margin: 0 0 28px;
 }
+.word {
+  white-space: nowrap;
+}
+/* A diamond drawn on the space between two keywords. Where a line wraps, the space goes, and the
+   diamond with it */
 .joiner {
-  color: var(--muted);
-  font-size: .6em;
-  vertical-align: .15em;
-  margin-inline: .5em;
-}
-.lbtext .keywords {
-  font-size: 18px;
+  word-spacing: 1.2em;
+  background: var(--muted);
+  mask: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 2 2'%3E%3Cpath d='M1 0 2 1 1 2 0 1z'/%3E%3C/svg%3E")
+    center / 6px 6px no-repeat;
 }
 .row {
   margin: 0 0 18px;
   font: 17px/1.6 var(--caption-font);
-}
-.lbtext .row {
-  font-size: 15px;
-  line-height: 1.5;
 }
 .row h2,
 .group > h2 {

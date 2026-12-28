@@ -25,7 +25,7 @@ STRINGS = {
     "incident involving The Tower card.",
     # The card pages
     "nav-meanings": "Meanings",
-    "meanings-by": "Meanings by [Mark McElroy](https://www.markmcelroy.com/).",
+    "meanings-by": "Meanings by [Mark McElroy](https://www.markmcelroy.com/)",
     "commentary-by": "Commentary by Arthur E. Waite",
     "full-commentaries": "Full Commentaries",
     "other-decks-heading": "Other Decks",
@@ -35,7 +35,6 @@ STRINGS = {
     "reseated": "{card} is {source_number} in the {source_pattern} tradition "
     "but {deck_number} in the {deck_pattern} tradition.",
     # Everything from here to the index is from Tarot Canvas
-    "keyword-joiner": "⬦",
     "theme": "Theme",
     "light": "Light",
     "shadow": "Shadow",

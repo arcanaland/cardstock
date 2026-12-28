@@ -45,6 +45,18 @@ let flight = null;
 let closing = false;
 
 /**
+ * A copy of the card's number and name, to head its meanings. The stylesheet shows this or the
+ * caption's, depending on whether the meanings are beside the card or under it.
+ */
+function heading() {
+  const copy = document.createElement("div");
+  copy.className = "lbhead";
+  copy.append(number.cloneNode(true), title.cloneNode(true));
+  for (const element of all("[id]", copy)) element.removeAttribute("id");
+  return copy;
+}
+
+/**
  * Fill the dialog with a card. The page's own image shows at once, as it's cached. The largest
  * one replaces it when it is decoded and the card is at rest, so neither can stall the flight.
  * @param {HTMLElement} tile
@@ -72,7 +84,7 @@ function show(tile) {
 
   // A variant has its card's meanings
   const meanings = texts.get(tile.dataset.card?.split(":")[0]);
-  text?.replaceChildren(...(meanings ? [meanings.content.cloneNode(true)] : []));
+  text?.replaceChildren(heading(), ...(meanings ? [meanings.content.cloneNode(true)] : []));
   text?.scrollTo(0, 0);
   dialog.scrollTo(0, 0);
 
