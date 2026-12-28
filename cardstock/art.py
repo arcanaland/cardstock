@@ -10,8 +10,8 @@ from cardstock.arcana import Artwork, Deck, Rights, read_artwork
 
 IMAGE_SUFFIXES = {".png", ".jpg", ".jpeg", ".webp", ".avif"}
 _ROOT = re.compile(r"h[1-9][0-9]*")
-# Temporary, for testing: reference-decks keeps this deck out of index.json, so its release is
-# named here. An index.json entry wins over it.
+
+# Temporary for testing (famous last words)
 _UNINDEXED = {
     "land.arcana/deck/rider-waite-smith": (
         "https://github.com/arcanaland/reference-decks/releases/download/"
@@ -38,6 +38,10 @@ class Join:
     refused: dict[str, str] = field(default_factory=dict)  # deck uuid -> why not
 
 
+# Dir where the live assets files are
+ASSETS = "/_"
+
+
 def _image_roots(package: Path) -> list[Path]:
     roots = [p for p in package.iterdir() if p.is_dir() and _ROOT.fullmatch(p.name)]
     return sorted(roots, key=lambda p: int(p.name[1:]))
@@ -59,7 +63,7 @@ def _thumbnail_root(roots: list[Path]) -> Path:
 
 def _thumbnail_url(slug: str, image: Path, root: Path) -> str:
     path = image.relative_to(root).with_suffix(thumbnails.SUFFIX)
-    return f"/art/{slug}/thumbnails/{path.as_posix()}"
+    return f"{ASSETS}/art/{slug}/thumbnails/{path.as_posix()}"
 
 
 def _releases(reference: Path) -> dict[str, str]:
@@ -122,7 +126,7 @@ def join(decks: list[Deck], reference: Path | None) -> Join:
             slug=slug,
             small=small,
             large={
-                key: f"/art/{slug}/{p.relative_to(pkg.path).as_posix()}"
+                key: f"{ASSETS}/art/{slug}/{p.relative_to(pkg.path).as_posix()}"
                 for key, p in _images(largest).items()
             },
             thumbnails={small[key]: p for key, p in sources.items()},

@@ -8,7 +8,7 @@ import pytest
 from cardstock.arcana import PackageError
 from cardstock.inputs import read_export
 from cardstock.render import SiteError
-from tests.conftest import UUID, make_artwork, make_names, make_record
+from tests.conftest import UUID, make_names, make_record
 from tests.test_render import build
 
 OLD = "11111111-1111-4111-8111-111111111111"
@@ -91,7 +91,6 @@ def test_two_decks_cannot_share_a_name(export: Path) -> None:
 
 
 def test_every_root_directory_must_be_reserved(export: Path, tmp_path: Path) -> None:
-    make_names(export, reserved=["about", "static", "submit"])
-    build(export, tmp_path, None)
-    with pytest.raises(SiteError, match="art"):
-        build(export, tmp_path, make_artwork(tmp_path / "ref"))
+    make_names(export, reserved=["about"])
+    with pytest.raises(SiteError, match="submit"):
+        build(export, tmp_path, None)

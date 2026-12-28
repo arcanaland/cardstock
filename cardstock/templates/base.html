@@ -4,11 +4,11 @@
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width,initial-scale=1">
 <title>{% if title %}{{ title }} | {% endif %}Arcana Land</title>
-<link rel="icon" type="image/svg+xml" href="/static/favicon.svg">
-{% for sheet in look_css %}<link rel="stylesheet" href="/look/{{ sheet }}">
-{% endfor %}<link rel="stylesheet" href="/static/site.css">
+<link rel="icon" type="image/svg+xml" href="{{ assets }}/static/favicon.svg">
+{% for sheet in look_css %}<link rel="stylesheet" href="{{ assets }}/look/{{ sheet }}">
+{% endfor %}<link rel="stylesheet" href="{{ assets }}/static/site.css">
 <script>try{const t=localStorage.getItem("theme");if(t)document.documentElement.dataset.theme=t}catch{}</script>
-<script type="module" src="/static/site.js"></script>
+<script type="module" src="{{ assets }}/static/site.js"></script>
 {% block head %}{% endblock %}
 </head>
 <body>
