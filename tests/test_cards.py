@@ -1,0 +1,240 @@
+"""The card pages, and the meanings in the lightbox."""
+
+import re
+from pathlib import Path
+
+import pytest
+
+from cardstock.arcana import CANONICAL_CARDS, PackageError, seat
+from cardstock.art import join
+from cardstock.commentary import read_commentaries
+from cardstock.content import Content
+from cardstock.inputs import read_export
+from cardstock.render import RWS, Look, Site, SiteError, card_url
+from tests.conftest import SURROGATE, UUID, make_esoterica, make_full_deck, make_names
+
+RWS_PATTERN = "land.arcana/pattern/rider-waite-smith"
+MARSEILLE = "11111111-1111-4111-8111-111111111111"
+ODD = "22222222-2222-4222-8222-222222222222"
+
+
+@pytest.fixture(scope="module")
+def site(tmp_path_factory: pytest.TempPathFactory) -> Path:
+    """Built once: three decks with art, one of them of a pattern nobody knows."""
+    tmp = tmp_path_factory.mktemp("cards")
+    export, reference = tmp / "export", tmp / "ref"
+    make_full_deck(export, reference, RWS, "rws", "rider-waite-smith")
+    make_full_deck(export, reference, MARSEILLE, "marseille", "tarot-de-marseille")
+    make_full_deck(export, reference, ODD, "odd", "nobody-knows")
+    decks = {RWS: "rws", MARSEILLE: "marseille", ODD: "odd"}
+    make_names(export, decks=decks, names={name: uuid for uuid, name in decks.items()})
+    e = read_export(export)
+    commentaries = read_commentaries(make_esoterica(tmp / "esoterica"))
+    out = tmp / "site"
+    joined = join(list(e.decks), reference)
+    Site(e, joined, Content(None), Look(None), commentaries).write(out)
+    return out
+
+
+def page(site: Path, path: str) -> str:
+    return (site / path.strip("/") / "index.html").read_text()
+
+
+def template(html: str, key: str) -> str:
+    return html.split(f'<template data-text="{key}">')[1].split("</template>")[0]
+
+
+def test_every_card_has_a_page_at_its_id(site: Path) -> None:
+    assert card_url("major_arcana.00") == "/major/00/"
+    assert card_url("minor_arcana.wands.ace") == "/minor/wands/ace/"
+    for key in CANONICAL_CARDS:
+        assert f"Light of {key}." in page(site, card_url(key))
+
+
+def test_a_page_shows_both_sources_apart(site: Path) -> None:
+    mcelroy, waite = page(site, "/minor/cups/queen/").split('<section class="waite">')
+    assert "Meanings by" in mcelroy
+    assert "First of" not in mcelroy
+    assert "<p>First of minor_arcana.cups.queen.</p><p>Second.</p>" in waite
+    assert "<h2>A Potential Future (Reversed)</h2><p>Turned.</p>" in waite
+    assert "The Printed Heading" in mcelroy
+    assert "For the Cups" in mcelroy
+    assert "Water things." in mcelroy
+    assert "Never shown." not in mcelroy + waite
+
+
+def test_previous_and_next_stop_at_the_ends(site: Path) -> None:
+    first, last = page(site, "/major/00/"), page(site, "/minor/pentacles/king/")
+    assert 'rel="prev"' not in first
+    assert 'rel="next" href="/major/01/"' in first
+    assert 'rel="next"' not in last
+    assert 'rel="next" href="/minor/wands/ace/"' in page(site, "/major/21/")
+
+
+def test_a_minor_links_its_rank_in_the_other_suits(site: Path) -> None:
+    ranks = page(site, "/minor/cups/queen/").split('<nav class="cardnav">')[1].split("<ul>")[1]
+    assert re.findall(r'href="([^"]+)"', ranks.split("</ul>")[0]) == [
+        "/minor/wands/queen/",
+        "/minor/swords/queen/",
+        "/minor/pentacles/queen/",
+    ]
+
+
+def test_other_decks_show_the_same_card_not_the_same_number(site: Path) -> None:
+    strength = page(site, "/major/08/").split('<section class="others">')[1]
+    assert re.findall(r'<a href="([^"]+)"', strength) == ["/marseille/#major_arcana.11"]
+    assert "Strength is VIII in the Rider-Waite-Smith tradition but XI in the" in strength
+    fool = page(site, "/major/00/").split('<section class="others">')[1]
+    assert 'href="/marseille/#major_arcana.00"' in fool
+    assert "popover" not in fool
+
+
+def test_other_decks_open_in_a_lightbox(site: Path) -> None:
+    html = page(site, "/major/08/")
+    assert html.count('<dialog id="lb"') == 1
+    assert "lightbox.js" in html
+    tile = html.split('<section class="others">')[1]
+    assert 'data-card="major_arcana.11"' in tile
+    assert 'data-meta="By A. Artist"' in tile
+    assert "<template" not in html
+
+
+def names_on(site: Path, path: str) -> str:
+    html = page(site, path)
+    if '<section class="names">' not in html:
+        return ""
+    return html.split('<section class="names">')[1].split("</section>")[0]
+
+
+def test_a_page_lists_what_other_decks_call_the_card(tmp_path: Path) -> None:
+    export, reference = tmp_path / "export", tmp_path / "ref"
+    make_full_deck(export, reference, RWS, "rws", "rider-waite-smith")
+    make_full_deck(export, reference, MARSEILLE, "marseille", "tarot-de-marseille")
+    make_full_deck(export, reference, ODD, "odd", "thoth")
+    edit = {
+        MARSEILLE: """
+[cards."major_arcana.01"]
+name = "the Magus"
+[cards."major_arcana.11"]
+name = "La Force"
+[cards."major_arcana.16"]
+name = "THE TOWER"
+""",
+        ODD: """
+[suits.cups]
+name = "Honey Pots"
+[cards."major_arcana.01"]
+name = "The Magus"
+[cards."major_arcana.02:juno"]
+name = "Juno"
+[cards."major_arcana.11"]
+name = "la force"
+[cards."minor_arcana.cups.two"]
+name = "Love"
+""",
+    }
+    for uuid, lines in edit.items():
+        manifest = export / "records" / uuid[:2] / uuid / "deck.toml"
+        manifest.write_text(manifest.read_text() + lines)
+    variant = export / "records" / ODD[:2] / ODD / "surrogate/major_arcana/02.juno.toml"
+    variant.write_text(SURROGATE)
+    e = read_export(export)
+    out = tmp_path / "site"
+    commentaries = read_commentaries(make_esoterica(tmp_path / "esoterica"))
+    # Without art, as names need none
+    Site(e, join(list(e.decks), None), Content(None), Look(None), commentaries).write(out)
+
+    strength = names_on(out, "/major/08/")
+    assert re.findall(r"<b>([^<]+)</b>", strength) == ["La Force"]  # one name, however written
+    assert f'href="/id/{MARSEILLE}/#major_arcana.11"' in strength
+    assert f'href="/id/{ODD}/#major_arcana.11"' in strength
+    assert "<b>The Magus</b>" in names_on(out, "/major/01/")
+    juno = names_on(out, "/major/02/")
+    assert f'<b>Juno</b> <span><a href="/id/{ODD}/#major_arcana.02:juno">' in juno
+    assert "(alt)" in juno
+    assert "<b>Love</b>" in names_on(out, "/minor/cups/two/")
+    assert names_on(out, "/minor/cups/three/") == ""  # only the suit's name differs
+    assert names_on(out, "/major/16/") == ""  # only the capitals differ
+
+
+def test_the_lightbox_shows_the_text_written_for_the_card(site: Path) -> None:
+    justice = template(page(site, "/marseille/"), "major_arcana.08")
+    assert "Light of major_arcana.11." in justice
+    assert 'href="/major/11/"' in justice
+    note = (
+        "Justice is XI in the Rider-Waite-Smith tradition but VIII in the Marseille tradition."
+    )
+    assert note in justice
+    assert "tradition" not in template(page(site, "/rws/"), "major_arcana.08")
+
+
+def test_a_deck_page_links_each_name_to_its_card(site: Path) -> None:
+    def caption(html: str, key: str) -> str:
+        return html.split(f'<figure class="card" id="{key}">')[1].split("</figure>")[0]
+
+    marseille = page(site, "/marseille/")
+    assert '<a href="/major/11/">' in caption(marseille, "major_arcana.08")
+    assert '<a href="/minor/cups/ace/">' in caption(marseille, "minor_arcana.cups.ace")
+    assert "<a " not in caption(page(site, "/odd/"), "major_arcana.08")
+
+
+def test_an_unknown_pattern_gets_no_meanings(site: Path) -> None:
+    html = page(site, "/odd/")
+    assert '<dialog id="lb"' in html
+    assert "<template" not in html
+    assert "with-text" not in html
+
+
+def test_the_nav_links_meanings_to_the_deck_the_pages_show(site: Path) -> None:
+    current = '<a href="/rws/" aria-current="page">Meanings</a>'
+    assert current in page(site, "/rws/")
+    assert current in page(site, "/major/00/")
+    assert '<a href="/rws/">Meanings</a>' in page(site, "/marseille/")
+
+
+def test_a_shortened_card_path_redirects(site: Path) -> None:
+    lines = (site / "_redirects").read_text().splitlines()
+    assert "/major /rws/ 302" in lines
+    assert "/minor/cups /rws/ 302" in lines
+
+
+def test_without_commentaries_there_are_no_card_pages(export: Path, tmp_path: Path) -> None:
+    e = read_export(export)
+    out = tmp_path / "site"
+    Site(e, join(list(e.decks), None), Content(None), Look(None)).write(out)
+    assert not (out / "major").exists()
+    assert "Meanings" not in (out / "index.html").read_text()
+
+
+def test_card_pages_need_the_deck_they_show(export: Path, tmp_path: Path) -> None:
+    commentaries = read_commentaries(make_esoterica(tmp_path / "esoterica"))
+    e = read_export(export)
+    assert UUID != RWS
+    with pytest.raises(SiteError, match=RWS):
+        Site(e, join(list(e.decks), None), Content(None), Look(None), commentaries)
+
+
+def test_a_source_must_allow_redistribution(tmp_path: Path) -> None:
+    with pytest.raises(PackageError, match="redistribution"):
+        read_commentaries(make_esoterica(tmp_path, redistribution="none"))
+
+
+def test_a_source_must_have_every_card(tmp_path: Path) -> None:
+    path = make_esoterica(tmp_path) / "waite.toml"
+    path.write_text(path.read_text().replace('text = "First of major_arcana.03', 'x_t = "'))
+    with pytest.raises(PackageError, match=r"major_arcana\.03 has no text"):
+        read_commentaries(tmp_path)
+
+
+def test_both_sources_are_needed(tmp_path: Path) -> None:
+    (make_esoterica(tmp_path) / "waite.toml").unlink()
+    with pytest.raises(PackageError, match="waite"):
+        read_commentaries(tmp_path)
+
+
+def test_seat() -> None:
+    thoth = "land.arcana/pattern/thoth"
+    assert seat("major_arcana.08", thoth, RWS_PATTERN) == "major_arcana.11"
+    assert seat("minor_arcana.cups.king", thoth, RWS_PATTERN) == "minor_arcana.cups.king"
+    assert seat("major_arcana.08", None, RWS_PATTERN) == "major_arcana.08"
+    assert seat("major_arcana.08", "x.example/pattern/y", RWS_PATTERN) is None

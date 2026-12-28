@@ -1,6 +1,6 @@
-// The card lightbox, on the pages of decks with art.
+// The card lightbox, on the pages of decks with art and on the card pages (Other Decks).
 //
-// Clicking a card opens it large in a modal <dialog>. Left and right step through the deck's
+// Clicking a card opens it large in a modal <dialog>. Left and right step through the page's
 // cards. Esc, the backdrop or the close button shrink it back into whichever card is showing.
 //
 // The card itself moves: the dialog opens at once, with its field transformed to sit exactly over
@@ -12,10 +12,24 @@ const dialog = need("#lb", HTMLDialogElement);
 const field = need("#lb-field", HTMLElement);
 const number = need("#lb-num", HTMLElement);
 const title = need("#lb-title", HTMLElement);
-const deckName = need(".hero h1", HTMLElement).textContent;
+const meta = need("#lb-meta", HTMLElement);
+const pageMeta = meta.textContent;
+const pageTitle = need("h1", HTMLElement).textContent;
+
+/** Where a card's meanings go, on a site that has them. */
+const text = document.querySelector("#lb-text");
+
+/**
+ * Each card's meanings, by its key.
+ * @type {Map<string | undefined, HTMLTemplateElement>}
+ */
+const texts = new Map();
+for (const template of document.querySelectorAll("template")) {
+  texts.set(template.dataset.text, template);
+}
 
 /** The cards with art, in page order. */
-const tiles = all(".cards [data-card]");
+const tiles = all("[data-card]");
 
 /**
  * The position in `tiles` of the card showing, or null when the lightbox is closed.
@@ -29,6 +43,18 @@ let current = null;
  */
 let flight = null;
 let closing = false;
+
+/**
+ * A copy of the card's number and name, to head its meanings. The stylesheet shows this or the
+ * caption's, depending on whether the meanings are beside the card or under it.
+ */
+function heading() {
+  const copy = document.createElement("div");
+  copy.className = "lbhead";
+  copy.append(number.cloneNode(true), title.cloneNode(true));
+  for (const element of all("[id]", copy)) element.removeAttribute("id");
+  return copy;
+}
 
 /**
  * Fill the dialog with a card. The page's own image shows at once, as it's cached. The largest
@@ -45,13 +71,22 @@ function show(tile) {
   const colours = all("i", tile).map((band) => band.cloneNode());
   field.replaceChildren(...colours, image);
   number.textContent = num;
-  title.textContent = name || deckName;
+  title.textContent = name || pageTitle;
+  meta.textContent = tile.dataset.meta ?? pageMeta;
+  // Cards from different decks have different proportions
+  dialog.style.setProperty("--ar", getComputedStyle(tile).getPropertyValue("--ar"));
   if (name && suffix) {
     const alt = document.createElement("span");
     alt.className = "alt";
     alt.textContent = suffix;
     title.append(" ", alt);
   }
+
+  // A variant has its card's meanings
+  const meanings = texts.get(tile.dataset.card?.split(":")[0]);
+  text?.replaceChildren(heading(), ...(meanings ? [meanings.content.cloneNode(true)] : []));
+  text?.scrollTo(0, 0);
+  dialog.scrollTo(0, 0);
 
   if (large && large !== small) sharpen(image, large);
 }
@@ -143,7 +178,7 @@ function closeLightbox() {
 }
 
 document.addEventListener("click", (event) => {
-  const tile = closest(event, ".cards [data-card]");
+  const tile = closest(event, "[data-card]");
   if (tile) openLightbox(tile);
 });
 

@@ -12,6 +12,7 @@ from cyclopts import App, Parameter
 
 from cardstock.arcana import PackageError
 from cardstock.art import join
+from cardstock.commentary import read_commentaries
 from cardstock.content import CONTENT, Content
 from cardstock.inputs import read_export
 from cardstock.render import Look, Site, SiteError
@@ -25,6 +26,10 @@ Input = Annotated[
     Path, Parameter(help="Export directory: tuckbox's records/, names.json and a SOURCE file")
 ]
 Art = Annotated[Path | None, Parameter(help="A reference-decks checkout, for artwork")]
+Esoterica = Annotated[
+    Path | None,
+    Parameter(help="Directory of the McElroy and Waite .toml files, for the card pages"),
+]
 CopyDir = Annotated[Path, Parameter(help="Directory of about.md and submit.md")]
 LookDir = Annotated[
     Path | None, Parameter(help="The shared look (web's look/): fonts, colours, the footer")
@@ -36,11 +41,16 @@ def _build(
     art: Path | None,
     copy: Path,
     look: Path | None,
+    esoterica: Path | None,
     out: Path,
     strict: bool = False,
 ) -> int:
     if art is not None and not art.is_dir():
         print(f"error: --art {art}: not a directory", file=sys.stderr)
+        return 1
+
+    if esoterica is not None and not esoterica.is_dir():
+        print(f"error: --esoterica {esoterica}: not a directory", file=sys.stderr)
         return 1
 
     if not copy.is_dir():
@@ -57,6 +67,7 @@ def _build(
         print("warning: no --look, so no fonts, colours or footer", file=sys.stderr)
     try:
         export = read_export(input)
+        commentaries = None if esoterica is None else read_commentaries(esoterica)
     except PackageError as e:
         print(f"error: {e}", file=sys.stderr)
         return 1
@@ -69,8 +80,8 @@ def _build(
         print(f"warning: {problem}", file=sys.stderr)
 
     joined = join(list(export.decks), art)
-    site = Site(export, joined, Content(copy), Look(look))
     try:
+        site = Site(export, joined, Content(copy), Look(look), commentaries)
         pages = site.write(out, CACHE)
     except SiteError as e:
         print(f"error: {e}", file=sys.stderr)
@@ -100,13 +111,14 @@ def build(
     art: Art = None,
     copy: CopyDir = CONTENT,
     look: LookDir = None,
+    esoterica: Esoterica = None,
     out: Path = Path("_site"),
     strict: Annotated[
         bool, Parameter(help="Fail without names.json, or if a page shows a placeholder")
     ] = False,
 ) -> int:
     """Render the export into a static site."""
-    return _build(input, art, copy, look, out, strict)
+    return _build(input, art, copy, look, esoterica, out, strict)
 
 
 def _stamp(directory: Path) -> tuple[tuple[str, float], ...]:
@@ -123,6 +135,7 @@ def serve(
     art: Art = None,
     copy: CopyDir = CONTENT,
     look: LookDir = None,
+    esoterica: Esoterica = None,
     port: int = 8000,
 ) -> int:
     """Build into a temporary directory and serve it locally."""
@@ -132,7 +145,7 @@ def serve(
 
         def rebuild() -> bool:
             out = root / str(current["n"] + 1)
-            if _build(input, art, copy, look, out):
+            if _build(input, art, copy, look, esoterica, out):
                 return False
             current["n"] += 1
             return True

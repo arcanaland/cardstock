@@ -287,6 +287,13 @@ figure.card figcaption {
   margin-top: 7px;
   text-align: center;
 }
+figure.card figcaption a {
+  text-decoration: none;
+}
+figure.card figcaption a:hover {
+  text-decoration: underline;
+  text-underline-offset: 3px;
+}
 .num {
   display: block;
   font: 600 10.5px var(--ui-font);
@@ -785,6 +792,7 @@ dialog.lb figure {
   height: min(calc(100dvh - 164px),calc((100vw - 200px) / var(--ar)));
   width: auto;
   max-width: 100%;
+  margin-inline: auto;
 }
 #lb-field img {
   opacity: 1;
@@ -852,6 +860,405 @@ dialog.lb :focus-visible {
   }
   dialog.lb figcaption {
     padding: 0 52px;
+  }
+}
+/* A card's meanings: beside the card where there's room, otherwise under it */
+.lbtext {
+  align-self: center;
+  overflow-y: auto;
+  overscroll-behavior: contain;
+  max-height: calc(100dvh - 100px);
+  padding: 4px;
+  opacity: 0;
+}
+dialog.lb.shown:not(.moving) .lbtext {
+  opacity: 1;
+}
+@media (prefers-reduced-motion:no-preference) {
+  .lbtext {
+    transition: opacity .2s ease-out;
+  }
+}
+.lbhead {
+  display: none;
+}
+.lbtext .keywords {
+  font-size: 17.5px;
+  margin-bottom: 24px;
+  padding-top: 6px;
+  text-align: center;
+}
+.lbtext .row {
+  font-size: 15px;
+  line-height: 1.5;
+}
+@media (min-width:901px) {
+  dialog.lb.with-text[open] {
+    grid-template-columns: 48px auto 320px 48px;
+    column-gap: 20px;
+  }
+  /* The text runs from the card's top edge to its bottom one, where the credit and the button
+     are. It can go on past the card, beside the caption, before it has to scroll */
+  dialog.lb.with-text {
+    --card: min(calc(100dvh - 120px),calc((100vw - 560px) / var(--ar)));
+  }
+  .with-text #lb-field {
+    height: var(--card);
+  }
+  /* The card's name heads the text, as on its own page, and leaves the caption to the credit */
+  .with-text figcaption :is(#lb-num, #lb-title) {
+    display: none;
+  }
+  .lbhead {
+    display: block;
+    margin-bottom: 14px;
+  }
+  .lbtext .keywords {
+    text-align: left;
+  }
+  dialog.lb .lbhead h1 {
+    font-size: 30px;
+  }
+  .with-text figure {
+    align-self: start;
+  }
+  .with-text .lbtext {
+    display: flex;
+    flex-direction: column;
+    align-self: start;
+    min-height: calc(var(--card) + 4px);
+    max-height: calc(100dvh - 64px);
+    padding: 0 4px 4px;
+  }
+  .lbtext > * {
+    flex-shrink: 0;
+  }
+  .lbtext .byline {
+    margin-top: auto;
+  }
+  .lbtext .get {
+    margin-bottom: 0;
+  }
+}
+/* Beside a very tall card, the text is as large as on the card's own page */
+@media (min-width:1100px) and (min-height:900px) {
+  dialog.lb.with-text[open] {
+    grid-template-columns: 48px auto 360px 48px;
+  }
+  dialog.lb.with-text {
+    --card: min(calc(100dvh - 120px),calc((100vw - 600px) / var(--ar)));
+  }
+  .lbtext .keywords {
+    font-size: 20px;
+    margin-bottom: 28px;
+  }
+  .lbtext .row {
+    font-size: 17px;
+    line-height: 1.6;
+  }
+}
+@media (max-width:900px) {
+  /* The dialog scrolls here, and its panel would scroll away with the card */
+  dialog.lb.with-text.shown:not(.moving) {
+    border-radius: 10px;
+    background: var(--bg);
+    box-shadow: 0 20px 60px rgba(0,0,0,.35);
+  }
+  dialog.lb.with-text.shown:not(.moving)::before {
+    visibility: hidden;
+  }
+  /* The close button stays in reach: its cell is as tall as everything that scrolls */
+  .with-text .lbx {
+    position: sticky;
+    inset: 0;
+    grid-area: 1 / 1 / 3 / -1;
+    place-self: start end;
+    z-index: 2;
+  }
+  .with-text .lbnav.prev {
+    grid-area: 1 / 1;
+  }
+  .with-text figure {
+    grid-area: 1 / 2;
+  }
+  .with-text .lbnav.next {
+    grid-area: 1 / 3;
+  }
+  .with-text .lbtext {
+    grid-column: 1 / -1;
+    grid-row: 2;
+    max-height: none;
+    max-width: 60ch;
+    margin-inline: auto;
+  }
+}
+@media (max-width:600px) {
+  .with-text figure,
+  .with-text .lbnav.prev,
+  .with-text .lbnav.next {
+    grid-area: 1 / 1;
+  }
+  .with-text .lbnav {
+    position: static;
+    align-self: end;
+    z-index: 1;
+  }
+  .with-text .lbnav.next {
+    justify-self: end;
+  }
+}
+
+/* ---- meanings: the card pages, and the lightbox's text ---- */
+.keywords {
+  font: 600 20px/1.4 var(--ui-font);
+  margin: 0 0 28px;
+}
+.word {
+  white-space: nowrap;
+}
+/* A diamond drawn on the space between two keywords. Where a line wraps, the space goes, and the
+   diamond with it */
+.joiner {
+  word-spacing: 1.2em;
+  background: var(--muted);
+  mask: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 2 2'%3E%3Cpath d='M1 0 2 1 1 2 0 1z'/%3E%3C/svg%3E")
+    center / 6px 6px no-repeat;
+}
+.row {
+  margin: 0 0 18px;
+  font: 17px/1.6 var(--caption-font);
+}
+.row h2,
+.group > h2 {
+  font: 600 13.5px var(--ui-font);
+  color: var(--muted);
+  margin: 0 0 3px;
+}
+.row p {
+  margin: 0 0 12px;
+  white-space: pre-line;
+}
+.row p:last-child {
+  margin-bottom: 0;
+}
+.row ul {
+  margin: 0;
+  padding-left: 1.2em;
+}
+.row blockquote {
+  margin: 0 0 0 16px;
+  font-style: italic;
+}
+.byline {
+  color: var(--muted);
+  font-size: 13.5px;
+  margin: 18px 0;
+}
+.byline a {
+  color: inherit;
+}
+.info {
+  display: inline-grid;
+  place-items: center;
+  width: 24px;
+  height: 24px;
+  padding: 0;
+  border: 0;
+  background: none;
+  color: var(--muted);
+  vertical-align: middle;
+  cursor: pointer;
+}
+.info:hover {
+  color: var(--fg);
+}
+/* Beside its button, which is its anchor, on whichever side has room. It touches the button, so
+   the pointer can move onto it */
+.note {
+  inset: auto;
+  margin: 0;
+  position-area: top;
+  position-try-fallbacks: flip-block;
+  width: max-content;
+  max-width: min(340px,calc(100vw - 32px));
+  padding: 14px 16px;
+  border: 1px solid var(--rule);
+  border-radius: 8px;
+  background: var(--bg);
+  color: var(--fg);
+  font: 14px/1.5 var(--ui-font);
+  box-shadow: 0 8px 24px var(--edge);
+}
+
+.cardpage {
+  display: grid;
+  grid-template-columns: minmax(0,360px) minmax(0,680px);
+  gap: 32px 56px;
+  align-items: start;
+  padding-block: 40px;
+}
+.cardpage .art {
+  font-size: 12.5px;
+}
+/* The art stays in view beside the text, in a window tall enough for the whole card */
+@media (min-height:720px) {
+  .cardpage .art {
+    position: sticky;
+    top: 72px;
+  }
+}
+.cardpage .art > img,
+.cardpage .art > .field {
+  display: block;
+  width: auto;
+  max-width: 100%;
+  margin-bottom: 14px;
+  border-radius: 8px;
+  box-shadow: 0 1px 2px var(--edge),0 0 0 1px var(--edge);
+}
+.cardpage .art > .field {
+  display: flex;
+  height: 480px;
+}
+.cardpage h1 {
+  font: 400 clamp(32px,6cqi,48px)/1.05 var(--title-font);
+  margin: 0;
+}
+.crumbs {
+  margin: 8px 0 22px;
+  color: var(--muted);
+}
+.crumbs svg {
+  vertical-align: -2px;
+}
+.crumbs a {
+  color: inherit;
+}
+.fold {
+  border-top: 1px solid var(--rule);
+}
+.fold + :not(.fold) {
+  border-top: 1px solid var(--rule);
+  padding-top: 14px;
+  margin-top: 0;
+}
+.fold summary {
+  display: flex;
+  align-items: center;
+  gap: 6px;
+  padding: 10px 0;
+  list-style: none;
+  cursor: pointer;
+  font: 600 14.5px var(--ui-font);
+}
+.fold summary::-webkit-details-marker {
+  display: none;
+}
+.fold[open] > summary svg {
+  rotate: 90deg;
+}
+.fold .count {
+  font-weight: 400;
+  color: var(--muted);
+}
+.fold > div {
+  padding: 4px 0 6px 22px;
+}
+.fold dl.f {
+  margin-bottom: 14px;
+}
+.group > h2 {
+  color: var(--fg);
+  margin-bottom: 8px;
+}
+.cardpage .source {
+  font: 400 26px/1.2 var(--title-font);
+  margin: 40px 0 14px;
+}
+.cardnav {
+  margin-top: 40px;
+  padding: 16px 0;
+  border-block: 1px solid var(--rule);
+}
+.cardnav div {
+  display: flex;
+  justify-content: space-between;
+  gap: 16px;
+}
+.cardnav div a {
+  display: flex;
+  align-items: center;
+  gap: 4px;
+}
+.cardnav .next {
+  margin-left: auto;
+}
+.cardnav ul {
+  display: flex;
+  flex-wrap: wrap;
+  justify-content: center;
+  gap: 6px 20px;
+  list-style: none;
+  margin: 14px 0 0;
+  padding: 0;
+}
+.names ul {
+  list-style: none;
+  margin: 0;
+  padding: 0;
+}
+.names li {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: baseline;
+  gap: 0 14px;
+  padding: 7px 0;
+  border-bottom: 1px solid var(--rule);
+}
+.names li:last-child {
+  border-bottom: 0;
+}
+.names b {
+  font: 400 17px/1.4 var(--caption-font);
+}
+.names span,
+.names a {
+  color: var(--muted);
+}
+.names a:hover {
+  color: var(--fg);
+}
+.others ul {
+  display: grid;
+  grid-template-columns: repeat(auto-fill,minmax(130px,1fr));
+  gap: 20px;
+  list-style: none;
+  margin: 0;
+  padding: 0;
+}
+.others li {
+  font: 14px/1.3 var(--caption-font);
+}
+.others .field {
+  width: auto;
+  height: 200px;
+  margin-bottom: 8px;
+}
+.others .as {
+  display: block;
+  color: var(--muted);
+}
+@container (max-width:760px) {
+  .cardpage {
+    grid-template-columns: minmax(0,1fr);
+    padding-block: 24px;
+  }
+  .cardpage .art {
+    position: static;
+  }
+  .cardpage .art > img {
+    width: 280px;
+    margin-inline: auto;
   }
 }
 @media (prefers-reduced-motion:reduce) {

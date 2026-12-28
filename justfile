@@ -44,10 +44,15 @@ fetch-tuckbox-release tag:
     mv "$work/$name" inputs/tuckbox/
     echo {{tag}} > inputs/tuckbox/SOURCE
 
-# Render inputs/tuckbox/ into _site/
+# Copy the McElroy and Waite texts into inputs/esoterica/ (default: from the sibling checkout)
+fetch-esoterica repo="../esoterica":
+    rm -rf inputs/esoterica && mkdir -p inputs/esoterica
+    cp {{repo}}/sources/mcelroy/dist/mcelroy-*.toml {{repo}}/sources/waite/dist/waite-*.toml inputs/esoterica/
+
+# Render inputs/ into _site/
 build art="../reference-decks" look="../web/look":
-    uv run --frozen cardstock build --input inputs/tuckbox --art {{art}} --look {{look}} --out _site
+    uv run --frozen cardstock build --input inputs/tuckbox --esoterica inputs/esoterica --art {{art}} --look {{look}} --out _site
 
 # Build and serve on 127.0.0.1, rebuilding when the copy changes
 serve port="8000" art="../reference-decks" look="../web/look":
-    uv run --frozen cardstock serve --input inputs/tuckbox --art {{art}} --look {{look}} --port {{port}}
+    uv run --frozen cardstock serve --input inputs/tuckbox --esoterica inputs/esoterica --art {{art}} --look {{look}} --port {{port}}

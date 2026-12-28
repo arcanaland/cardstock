@@ -5,6 +5,7 @@ import pytest
 from markupsafe import Markup
 
 import cardstock
+from cardstock.commentary import ADVICE, CORRESPONDENCES, DIVINATION, ROWS
 from cardstock.content import CONTENT, TAG, Content, description, inline, markdown
 from cardstock.strings import STRINGS
 
@@ -82,7 +83,14 @@ def test_strings_lists_exactly_the_strings_the_site_uses() -> None:
     templates = "".join(p.read_text() for p in (package / "templates").glob("*.html"))
     used = set(re.findall(r"""copy\.(?:string|label)\(["']([\w-]+)["']\)""", templates))
     # The keys that are not written out in a template
-    used |= {"index-group-art", "index-group-palette"}
+    used |= {"index-group-art", "index-group-palette", "nav-meanings", "reseated"}
+    used |= {"reversed.text", "reversed_label"}
+    used |= {*ROWS, *ADVICE, *DIVINATION, *CORRESPONDENCES} - {"text"}  # it has no label
+    used |= {f"family.{f}" for f in ("advice", "symbols", "divination", "correspondences")}
+    used |= {"family.groups", "group.suits", "group.ranks", "group.all"}
+    used |= {"group.classes.pip", "group.classes.court"}
+    used |= {"group.arcana.major", "group.arcana.minor"}
+    used |= {key for key in STRINGS if key.startswith("pattern.")}
     assert used == set(STRINGS)
 
 
