@@ -77,7 +77,7 @@ def test_strict_refuses_a_note_anywhere_in_a_page(
 @pytest.mark.parametrize(
     ("key", "page"),
     [
-        ("index-rest-heading", "index.html"),  # text
+        ("index-sort", "index.html"),  # text
         ("copy-permalink", "test-deck/index.html"),  # an attribute
         ("not-found-text", "404.html"),
     ],

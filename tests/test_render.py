@@ -61,7 +61,7 @@ def test_the_table_groups_decks_by_whether_they_have_art(export: Path, tmp_path:
     make_record(export, bare, manifest)
     html = (build(export, tmp_path, make_artwork(tmp_path / "ref")) / "index.html").read_text()
     _, art, palette = html.split('<tbody class="ixbox">')
-    assert "ixgroup" not in art  # decks with art need no heading
+    assert "Full Artwork" in art
     assert f"/id/{UUID}/" in art
     assert f"/id/{bare}/" not in art
     assert "Colors Only" in palette
@@ -72,6 +72,7 @@ def test_an_empty_group_is_left_out(export: Path, tmp_path: Path) -> None:
     html = (build(export, tmp_path, None) / "index.html").read_text()
     assert html.count('<tbody class="ixbox">') == 1
     assert "Colors Only" in html
+    assert "Full Artwork" not in html
 
 
 def test_deck_page_with_art_has_images_and_a_lightbox(export: Path, tmp_path: Path) -> None:

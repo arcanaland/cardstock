@@ -25,6 +25,8 @@ const byTitle = byText("title");
 const byTradition = byText("tradition");
 /** @type {Comparator} */
 const byYear = (a, b) => Number(a.dataset.year) - Number(b.dataset.year);
+/** @type {Comparator} */
+const byCards = (a, b) => Number(a.dataset.cards) - Number(b.dataset.cards);
 
 /**
  * The options of the sort menu. The names are SORTS in render.py.
@@ -35,6 +37,7 @@ const SORTS = {
   title: byTitle,
   oldest: missingLast("year", (a, b) => byYear(a, b) || byTitle(a, b)),
   newest: missingLast("year", (a, b) => byYear(b, a) || byTitle(a, b)),
+  cards: (a, b) => byCards(b, a) || byTitle(a, b), // most first
 };
 
 /** @param {string} name */

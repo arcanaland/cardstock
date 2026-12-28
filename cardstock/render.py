@@ -56,7 +56,7 @@ FEATURED = (
 # The most stripes in a palette in the index's table (120px wide)
 ROW_STRIPES = 40
 
-SORTS = ("tradition", "title", "oldest", "newest")
+SORTS = ("tradition", "title", "cards", "oldest", "newest")
 
 
 def icon(name: str, size: int) -> Markup:
@@ -417,7 +417,7 @@ class Site:
         )
 
         groups = (
-            (None, [it for it in rest if it.art]),
+            ("index-group-art", [it for it in rest if it.art]),
             ("index-group-palette", [it for it in rest if not it.art]),
         )
 
