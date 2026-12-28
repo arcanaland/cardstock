@@ -15,8 +15,8 @@ def decks(export: Path) -> list[Deck]:
 def test_full_redistribution_shows_art(decks: list[Deck], tmp_path: Path) -> None:
     j = join(decks, make_artwork(tmp_path / "ref"))
     art = j.art[UUID]
-    assert art.small == {"major_arcana.00": "/art/open/thumbnails/major_arcana/00.webp"}
-    assert art.large == {"major_arcana.00": "/art/open/h900/major_arcana/00.jpg"}
+    assert art.small == {"major_arcana.00": "/_/art/open/thumbnails/major_arcana/00.webp"}
+    assert art.large == {"major_arcana.00": "/_/art/open/h900/major_arcana/00.jpg"}
     # h100 would need scaling up, so the thumbnail is made from the next root
     (source,) = art.thumbnails.values()
     assert source == tmp_path / "ref/open/h900/major_arcana/00.jpg"

@@ -1,3 +1,4 @@
+import re
 from pathlib import Path
 
 import pytest
@@ -32,7 +33,7 @@ def test_pages_and_paths(export: Path, tmp_path: Path) -> None:
     ):
         assert (out / page).is_file(), page
     for asset in ("site.css", "favicon.svg", "dom.js", "site.js", "index.js", "lightbox.js"):
-        assert (out / "static" / asset).is_file(), asset
+        assert (out / "_" / "static" / asset).is_file(), asset
 
 
 def test_the_header_links_about_before_submit(export: Path, tmp_path: Path) -> None:
@@ -77,11 +78,11 @@ def test_deck_page_with_art_has_images_and_a_lightbox(export: Path, tmp_path: Pa
     out = build(export, tmp_path, make_artwork(tmp_path / "ref"))
     html = (out / "id" / UUID / "index.html").read_text()
     assert '<dialog id="lb"' in html
-    assert 'data-large="/art/open/h900/major_arcana/00.jpg"' in html
-    assert 'src="/art/open/thumbnails/major_arcana/00.webp"' in html
-    assert (out / "art/open/thumbnails/major_arcana/00.webp").is_file()
-    assert not (out / "art/open/h100").exists()
-    assert (out / "art/open/h900/major_arcana/00.jpg").is_file()
+    assert 'data-large="/_/art/open/h900/major_arcana/00.jpg"' in html
+    assert 'src="/_/art/open/thumbnails/major_arcana/00.webp"' in html
+    assert (out / "_/art/open/thumbnails/major_arcana/00.webp").is_file()
+    assert not (out / "_/art/open/h100").exists()
+    assert (out / "_/art/open/h900/major_arcana/00.jpg").is_file()
     assert "By A. Artist" in html  # the package's attribution, not the record's
 
 
@@ -91,7 +92,7 @@ def test_deck_page_without_art_has_palettes_only(export: Path, tmp_path: Path) -
     assert "<dialog" not in html
     assert "<img" not in html
     assert "background:#f8e450" in html
-    assert not (out / "art").exists()
+    assert not (out / "_" / "art").exists()
 
 
 def test_an_extra_card_has_its_own_row(export: Path, tmp_path: Path) -> None:
@@ -181,8 +182,8 @@ def test_a_variant_follows_its_card(export: Path, tmp_path: Path) -> None:
     assert ids[:3] == ["major_arcana.00", "major_arcana.00:el_foolio", "major_arcana.01"]
     assert '<dt>Variant</dt><dd><a href="#major_arcana.00:el_foolio">El Foolio</a></dd>' in html
     assert "<dt>Cards</dt><dd>78</dd>" in html
-    assert 'data-large="/art/open/h900/major_arcana/00.el_foolio.jpg"' in html
-    assert (out / "art/open/thumbnails/major_arcana/00.el_foolio.webp").is_file()
+    assert 'data-large="/_/art/open/h900/major_arcana/00.el_foolio.jpg"' in html
+    assert (out / "_/art/open/thumbnails/major_arcana/00.el_foolio.webp").is_file()
     # The deck's colors are its cards' colors: a variant doesn't count twice
     pool = '<div class="pool bleed" style="'
     assert html.split(pool)[1].split('"')[0] == before.split(pool)[1].split('"')[0]
@@ -196,17 +197,17 @@ def test_a_missing_page_renders_a_placeholder(export: Path, tmp_path: Path) -> N
 def test_the_shared_look_is_linked_and_copied(export: Path, tmp_path: Path, look: Path) -> None:
     out = build(export, tmp_path, None, look)
     html = (out / "index.html").read_text()
-    links = [line for line in html.splitlines() if 'href="/look/' in line]
+    links = [line for line in html.splitlines() if 'href="/_/look/' in line]
     assert [line.split('"')[3] for line in links] == [
-        "/look/fonts.css",
-        "/look/tokens.css",
-        "/look/footer.css",
-        "/look/swirl.css",
+        "/_/look/fonts.css",
+        "/_/look/tokens.css",
+        "/_/look/footer.css",
+        "/_/look/swirl.css",
     ]
     assert '<footer class="net">shared footer</footer>' in html
     assert "fonts.googleapis.com" not in html
-    assert (out / "look/fonts/forum/forum.woff2").is_file()
-    assert not (out / "look/zensical.css").exists()
+    assert (out / "_/look/fonts/forum/forum.woff2").is_file()
+    assert not (out / "_/look/zensical.css").exists()
 
 
 def test_the_swirl_heads_the_index_and_the_prose_pages(
@@ -217,13 +218,13 @@ def test_the_swirl_heads_the_index_and_the_prose_pages(
     for page in ("index.html", "about/index.html", "submit/index.html"):
         html = (out / page).read_text()
         assert band in html, page
-        assert 'src="/look/swirl.js"' in html, page
+        assert 'src="/_/look/swirl.js"' in html, page
         assert 'class="pool bleed"' not in html, page
     # A deck's page keeps its own colors
     deck = (out / "id" / UUID / "index.html").read_text()
     assert band not in deck
     assert 'class="pool bleed"' in deck
-    assert (out / "look/swirl.js").is_file()
+    assert (out / "_/look/swirl.js").is_file()
 
 
 def test_without_the_look_there_is_no_swirl(export: Path, tmp_path: Path) -> None:
@@ -250,7 +251,7 @@ def test_icons_are_inlined_and_their_licence_published(export: Path, tmp_path: P
     html = (out / "index.html").read_text()
     for name in ("sun", "moon", "menu"):
         assert f'class="lucide lucide-{name}"' in html, name
-    assert (out / "static" / "icons" / "lucide" / "LICENSE").is_file()
+    assert (out / "_" / "static" / "icons" / "lucide" / "LICENSE").is_file()
 
 
 def test_the_table_is_sorted_by_tradition_then_title(export: Path, tmp_path: Path) -> None:
@@ -344,7 +345,7 @@ def test_a_renamed_suit_is_followed_by_its_canonical_name(export: Path, tmp_path
 def test_there_is_a_page_for_missing_paths(export: Path, tmp_path: Path) -> None:
     html = (build(export, tmp_path, None) / "404.html").read_text()
     assert '<a class="logo" href="https://arcana.land/">' in html
-    assert 'href="/static/site.css"' in html  # absolute: it's served at any path
+    assert 'href="/_/static/site.css"' in html  # absolute: it's served at any path
 
 
 @pytest.mark.parametrize("with_art", [True, False])
@@ -362,3 +363,15 @@ def test_no_control_is_disabled(
     html = (out / "id" / UUID / "index.html").read_text()
     assert ("Unavailable for purchase" in html) is not buy
     assert ('class="get primary" href="https://www.example.com/buy"' in html) is buy
+
+
+def test_every_file_a_page_loads_is_an_asset_that_exists(
+    export: Path, tmp_path: Path, look: Path
+) -> None:
+    out = build(export, tmp_path, make_artwork(tmp_path / "ref"), look)
+    loaded = re.compile(r'(?:src|data-large|<link[^>]* href)="(/[^"]*)"')
+    for page in out.rglob("*.html"):
+        for url in loaded.findall(page.read_text()):
+            assert url.startswith("/_/"), f"{page}: {url}"
+            assert (out / url.lstrip("/")).is_file(), f"{page}: {url}"
+    assert {p.name for p in out.iterdir() if p.is_dir()} == {"_", "about", "id", "submit"}

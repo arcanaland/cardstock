@@ -38,6 +38,10 @@ class Join:
     refused: dict[str, str] = field(default_factory=dict)  # deck uuid -> why not
 
 
+# Where the files that pages load live. No deck can be named "_", so it needs no reserving.
+ASSETS = "/_"
+
+
 def _image_roots(package: Path) -> list[Path]:
     roots = [p for p in package.iterdir() if p.is_dir() and _ROOT.fullmatch(p.name)]
     return sorted(roots, key=lambda p: int(p.name[1:]))
@@ -59,7 +63,7 @@ def _thumbnail_root(roots: list[Path]) -> Path:
 
 def _thumbnail_url(slug: str, image: Path, root: Path) -> str:
     path = image.relative_to(root).with_suffix(thumbnails.SUFFIX)
-    return f"/art/{slug}/thumbnails/{path.as_posix()}"
+    return f"{ASSETS}/art/{slug}/thumbnails/{path.as_posix()}"
 
 
 def _releases(reference: Path) -> dict[str, str]:
@@ -122,7 +126,7 @@ def join(decks: list[Deck], reference: Path | None) -> Join:
             slug=slug,
             small=small,
             large={
-                key: f"/art/{slug}/{p.relative_to(pkg.path).as_posix()}"
+                key: f"{ASSETS}/art/{slug}/{p.relative_to(pkg.path).as_posix()}"
                 for key, p in _images(largest).items()
             },
             thumbnails={small[key]: p for key, p in sources.items()},

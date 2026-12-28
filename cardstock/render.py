@@ -14,7 +14,7 @@ from markupsafe import Markup
 
 from cardstock import thumbnails
 from cardstock.arcana import Card, Deck, Rights
-from cardstock.art import IMAGE_SUFFIXES, Art, Join
+from cardstock.art import ASSETS, IMAGE_SUFFIXES, Art, Join
 from cardstock.color import Band, compress, gradient, pooled
 from cardstock.content import Content
 from cardstock.inputs import Export
@@ -85,21 +85,21 @@ class Look:
             and (directory / SWIRL_JS).is_file()
         )
 
-    def copy_into(self, out: Path) -> None:
+    def copy_into(self, assets: Path) -> None:
         """The stylesheets this site links, the fonts they load, and the swirl; nothing else."""
         if self.directory is None:
             return
 
-        (out / "look").mkdir(parents=True)
+        (assets / "look").mkdir(parents=True)
 
         for name in self.css:
-            shutil.copy2(self.directory / name, out / "look" / name)
+            shutil.copy2(self.directory / name, assets / "look" / name)
 
         if self.swirl:
-            shutil.copy2(self.directory / SWIRL_JS, out / "look" / SWIRL_JS)
+            shutil.copy2(self.directory / SWIRL_JS, assets / "look" / SWIRL_JS)
 
         if (self.directory / "fonts").is_dir():
-            shutil.copytree(self.directory / "fonts", out / "look" / "fonts")
+            shutil.copytree(self.directory / "fonts", assets / "look" / "fonts")
 
 
 @dataclass(frozen=True)
@@ -269,6 +269,7 @@ class Site:
             lstrip_blocks=True,
         )
         self.common: dict[str, object] = {
+            "assets": ASSETS,
             "nav": NAV,
             "footer": look.footer,
             "look_css": look.css,
@@ -322,13 +323,14 @@ class Site:
                 )
             )
 
-        shutil.copytree(Path(str(files("cardstock") / "static")), out / "static")
-        self.look.copy_into(out)
+        assets = out / ASSETS.lstrip("/")
+        shutil.copytree(Path(str(files("cardstock") / "static")), assets / "static")
+        self.look.copy_into(assets)
 
         for art in self.joined.art.values():
             shutil.copytree(
                 art.root,
-                out / "art" / art.slug / art.root.name,
+                assets / "art" / art.slug / art.root.name,
                 ignore=lambda d, names: [
                     n
                     for n in names
@@ -356,6 +358,7 @@ class Site:
             return
 
         ours = {p.name for p in out.iterdir() if p.is_dir()} - set(names.decks.values())
+        ours.discard(ASSETS.lstrip("/"))
         if loose := sorted(ours - names.reserved):
             raise SiteError(f"names.json doesn't reserve {', '.join(loose)}")
 
