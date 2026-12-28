@@ -5,7 +5,7 @@ import pytest
 from markupsafe import Markup
 
 import cardstock
-from cardstock.content import CONTENT, TAG, Content, inline, markdown
+from cardstock.content import CONTENT, TAG, Content, description, inline, markdown
 from cardstock.render import SORTS
 from cardstock.strings import STRINGS
 
@@ -23,6 +23,28 @@ def test_inline_escapes_and_links() -> None:
     assert inline("<b> & [x](https://e.x)") == (
         '&lt;b&gt; &amp; <a href="https://e.x" rel="noopener">x</a>'
     )
+
+
+def test_a_backslash_keeps_a_character_as_it_is() -> None:
+    assert inline(r"\*:･ﾟ✧\*:･ﾟ✧") == "*:･ﾟ✧*:･ﾟ✧"
+    assert inline(r"`a\*b`") == r"<code>a\*b</code>"
+    assert inline(r"[`a` \*b](https://e.x/a\_b)") == (
+        '<a href="https://e.x/a_b" rel="noopener"><code>a</code> *b</a>'
+    )
+
+
+def test_a_link_goes_only_somewhere_safe() -> None:
+    for url in ("javascript:alert`1`", "JavaScript:alert", "data:text/html,x"):
+        assert "<a" not in inline(f"[x]({url})")
+
+
+def test_a_description_has_paragraphs_and_lists_but_no_headings_or_slots() -> None:
+    assert description("One\nline.\n\n- a\n- *b*\n") == (
+        "<p>One line.</p>\n<ul><li>a</li><li><em>b</em></li></ul>"
+    )
+    assert description("# Big\n\n{{ slot }}") == "<p># Big</p>\n<p>{{ slot }}</p>"
+    assert description("<script>") == "<p>&lt;script&gt;</p>"
+    assert description("") == ""
 
 
 def test_tagged_notes_are_placeholders_and_comments_vanish() -> None:

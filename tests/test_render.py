@@ -152,13 +152,15 @@ def test_the_description_and_website_are_shown(export: Path, tmp_path: Path) -> 
     assert "<dt>Website</dt>" not in html
     manifest = MANIFEST.replace(
         "links = [",
-        'description = "Cats & dogs."\n'
+        'description = "Cats & *dogs*.\\n\\nAnd birds."\n'
         'links = [{ rel = "homepage", url = "https://www.deck.example/tarot" }, ',
     )
     make_record(export, manifest=manifest)
     html = (build(export, tmp_path, None) / page).read_text()
     sidebar = html.split('<aside class="side">')[1]
-    assert sidebar.lstrip().startswith('<p class="about">Cats &amp; dogs.</p>')
+    assert sidebar.lstrip().startswith(
+        '<div class="about"><p>Cats &amp; <em>dogs</em>.</p>\n<p>And birds.</p></div>'
+    )
     website = '<a href="https://www.deck.example/tarot" rel="noopener">deck.example</a>'
     assert f"<dt>Website</dt><dd>{website}</dd>" in html
 

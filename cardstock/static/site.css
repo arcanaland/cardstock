@@ -307,6 +307,23 @@ figure.card figcaption {
   hyphens: auto;
   overflow-wrap: break-word;
 }
+.side .about > * {
+  margin: 0 0 12px;
+}
+.side .about > :last-child {
+  margin-bottom: 0;
+}
+.side .about :is(ul, ol) {
+  padding-left: 1.3em;
+}
+.side .about blockquote {
+  padding-left: 16px;
+  border-left: 2px solid var(--rule);
+  color: var(--muted);
+}
+.side .about blockquote p {
+  margin: 0;
+}
 .side h2 {
   font: 600 13.5px var(--ui-font);
   color: var(--fg);

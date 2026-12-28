@@ -16,7 +16,7 @@ from cardstock import thumbnails
 from cardstock.arcana import Card, Deck, Rights
 from cardstock.art import ASSETS, IMAGE_SUFFIXES, Art, Join
 from cardstock.color import Band, compress, gradient, pooled
-from cardstock.content import Content
+from cardstock.content import Content, description
 from cardstock.inputs import Export
 
 SITE = "https://decks.arcana.land"
@@ -445,6 +445,7 @@ class Site:
             "current": "index",
             "title": deck.name,
             "deck": deck,
+            "description": description(deck.description or ""),
             "aspect": deck.aspect_ratio or DEFAULT_ASPECT,
             "row": gradient(bands(deck.cards)),
             "sections": sections,
