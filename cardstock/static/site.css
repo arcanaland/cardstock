@@ -502,23 +502,6 @@ dl.f dd {
 .ixsec {
   padding-bottom: 40px;
 }
-.ixsort {
-  display: flex;
-  justify-content: flex-end;
-  margin-bottom: 12px;
-  align-items: center;
-  gap: 7px;
-  color: var(--muted);
-  font-size: 13.5px;
-}
-.ixsort select {
-  font: 13.5px var(--ui-font);
-  color: var(--fg);
-  background: var(--bg);
-  border: 1px solid var(--rule);
-  border-radius: 6px;
-  padding: 3px 6px;
-}
 /* the featured decks */
 .gallery {
   list-style: none;
@@ -616,6 +599,44 @@ dl.f dd {
   color: var(--muted);
   padding: 0 12px 8px 0;
   border-bottom: 1px solid var(--rule);
+}
+/* The arrow keeps its place while hidden, so sorting never moves a column */
+.ixtable th button {
+  display: inline-flex;
+  gap: 4px;
+  padding: 4px 0;
+  border: 0;
+  background: none;
+  font: inherit;
+  color: inherit;
+  white-space: nowrap;
+  cursor: pointer;
+}
+.ixtable th button::after {
+  content: "↑" / "";
+  opacity: 0;
+}
+/* numbers go highest first on the first press */
+.ixtable :is(.c-yr, .c-n) button::after,
+.ixtable [aria-sort="descending"] button::after {
+  content: "↓" / "";
+}
+.ixtable [aria-sort="ascending"] button::after {
+  content: "↑" / "";
+}
+/* right-aligned: the arrow goes before, so the label stays over the numbers */
+.ixtable .c-n button {
+  flex-direction: row-reverse;
+}
+.ixtable th button:is(:hover, :focus-visible)::after {
+  opacity: .5;
+}
+.ixtable th button:hover,
+.ixtable [aria-sort] button {
+  color: var(--fg);
+}
+.ixtable th[aria-sort] button::after {
+  opacity: 1;
 }
 .ixtable td {
   padding: 10px 12px 10px 0;

@@ -6,7 +6,6 @@ from markupsafe import Markup
 
 import cardstock
 from cardstock.content import CONTENT, TAG, Content, description, inline, markdown
-from cardstock.render import SORTS
 from cardstock.strings import STRINGS
 
 
@@ -83,7 +82,7 @@ def test_strings_lists_exactly_the_strings_the_site_uses() -> None:
     templates = "".join(p.read_text() for p in (package / "templates").glob("*.html"))
     used = set(re.findall(r"""copy\.(?:string|label)\(["']([\w-]+)["']\)""", templates))
     # The keys that are not written out in a template
-    used |= {f"index-sort-{s}" for s in SORTS} | {"index-group-art", "index-group-palette"}
+    used |= {"index-group-art", "index-group-palette"}
     assert used == set(STRINGS)
 
 

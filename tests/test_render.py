@@ -68,6 +68,18 @@ def test_the_table_groups_decks_by_whether_they_have_art(export: Path, tmp_path:
     assert f"/id/{bare}/" in palette
 
 
+def test_the_table_sorts_by_its_headings(export: Path, tmp_path: Path) -> None:
+    html = (build(export, tmp_path, None) / "index.html").read_text()
+    head, body = html.split('<table class="ixtable">')[1].split("</thead>")
+    keys = re.findall(r'<button type="button" data-sort="(\w+)">', head)
+    assert keys == ["title", "artist", "year", "tradition", "cards"]
+    assert re.findall(r'aria-sort="(\w+)"><button type="button" data-sort="(\w+)"', head) == [
+        ("ascending", "tradition")
+    ]
+    for key in keys:  # index.js reads the row's attribute of the same name
+        assert f" data-{key}=" in body
+
+
 def test_an_empty_group_is_left_out(export: Path, tmp_path: Path) -> None:
     html = (build(export, tmp_path, None) / "index.html").read_text()
     assert html.count('<tbody class="ixbox">') == 1
@@ -269,7 +281,6 @@ def test_the_table_is_sorted_by_tradition_then_title(export: Path, tmp_path: Pat
     html = (out / "index.html").read_text()
     places = [html.index(f"/id/{uuid}/") for uuid in (thoth, UUID, unknown)]
     assert places == sorted(places)
-    assert '<option value="tradition">Tradition</option>' in html
     deck = (out / "id" / UUID / "index.html").read_text()
     assert "<dt>Tradition</dt><dd>Waite-Smith</dd>" in deck
     assert "<dt>Pattern</dt>" not in deck
