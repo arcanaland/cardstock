@@ -680,6 +680,7 @@ class Site:
             for s in deck.sections
         ]
         backs = [tile(c, art) for c in deck.backs]
+        tiles = [t for _, _, section in sections for t in section] + backs
         rated = [c for c in with_variants(deck.cards) if c.rating]
         rights = art.rights if art else deck.rights
         permalink = f"{SITE}/id/{deck.uuid}"
@@ -711,7 +712,8 @@ class Site:
             "permalink_path": f"/id/{deck.uuid}/",
             "permalink_short": f"/id/{deck.uuid[:8]}…",
             "product_ids": [Row(PRODUCT_IDS.get(k, k.upper()), v) for k, v in deck.product_ids],
-            "lightbox_meta": art.rights.attribution if art else None,
-            "meanings": self.meanings(deck) if art else [],
+            "lightbox": any(t.small or t.bands for t in tiles),
+            "lightbox_meta": rights.attribution,
+            "meanings": self.meanings(deck),
             "card_urls": self.card_urls(deck),
         }

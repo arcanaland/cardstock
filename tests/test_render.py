@@ -99,11 +99,16 @@ def test_deck_page_with_art_has_images_and_a_lightbox(export: Path, tmp_path: Pa
     assert "By A. Artist" in html  # the package's attribution, not the record's
 
 
-def test_deck_page_without_art_has_palettes_only(export: Path, tmp_path: Path) -> None:
+def test_deck_page_without_art_opens_its_palettes(export: Path, tmp_path: Path) -> None:
     out = build(export, tmp_path, None)
     html = (out / "id" / UUID / "index.html").read_text()
-    assert "<dialog" not in html
+    assert '<dialog id="lb"' in html
     assert "<img" not in html
+    assert "data-small" not in html
+    fool = html.split('id="major_arcana.00">')[1].split("</figure>")[0]
+    assert '<button class="field" type="button" data-card="major_arcana.00"' in fool
+    assert 'data-hex="#f8e450"' in fool
+    assert 'title="#' not in html
     assert "background:#f8e450" in html
     assert not (out / "_" / "art").exists()
 
