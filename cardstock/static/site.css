@@ -1017,10 +1017,11 @@ dialog.lb.shown:not(.moving) .lbtext {
   white-space: nowrap;
 }
 /* A diamond drawn on the space between two keywords. Where a line wraps, the space goes, and the
-   diamond with it */
+   diamond with it. The color is a tile the mask's size, not the whole box: on an inline, WebKit
+   leaves whatever is outside the mask's tile unmasked */
 .joiner {
   word-spacing: 1.2em;
-  background: var(--muted);
+  background: linear-gradient(var(--muted) 0 0) center / 6px 6px no-repeat;
   mask: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 2 2'%3E%3Cpath d='M1 0 2 1 1 2 0 1z'/%3E%3C/svg%3E")
     center / 6px 6px no-repeat;
 }
