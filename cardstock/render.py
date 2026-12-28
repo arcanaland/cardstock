@@ -407,11 +407,7 @@ class Site:
 
         rest = sorted(
             (it for it in items if it.deck.uuid not in FEATURED),
-            key=lambda it: (
-                it.tradition == NO_TRADITION,
-                it.tradition.casefold(),
-                it.deck.name.casefold(),
-            ),
+            key=lambda it: it.deck.name.casefold(),
         )
 
         groups = (
