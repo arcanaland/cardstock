@@ -650,11 +650,14 @@ class Site:
         # The deck's own page has the copyright line too
         rights = replace(art.rights, copyright=None) if art else None
         credit = attribution(rights, True) if rights else []
+        shown = tile(next(c for c in rws.cards if c.key == key), art)
 
         return {
             "current": "meanings",
             "title": names[key],
-            "tile": tile(next(c for c in rws.cards if c.key == key), art),
+            "tile": shown,
+            "size": art.large_size(key) if art and shown.large is not None else None,
+            "placeholder": gradient(list(shown.bands), "180deg") if shown.bands else None,
             "aspect": rws.aspect_ratio or DEFAULT_ASPECT,
             "attribution": credit,
             "section": section,

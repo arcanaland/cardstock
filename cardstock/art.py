@@ -5,6 +5,8 @@ import re
 from dataclasses import dataclass, field
 from pathlib import Path
 
+from PIL import Image
+
 from cardstock import thumbnails
 from cardstock.arcana import Artwork, Deck, Rights, read_artwork
 
@@ -30,6 +32,12 @@ class Art:
     root: Path  # the largest root, copied into the site
     rights: Rights
     download: str | None  # a released package's URL
+
+    def large_size(self, key: str) -> tuple[int, int]:
+        """The width and height of a card's large image."""
+        path = self.large[key].removeprefix(f"{ASSETS}/art/{self.slug}/")
+        with Image.open(self.root.parent / path) as image:
+            return image.size
 
 
 @dataclass
