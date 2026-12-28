@@ -51,6 +51,12 @@ def test_every_card_has_a_page_at_its_id(site: Path) -> None:
         assert f"Light of {key}." in page(site, card_url(key))
 
 
+def test_the_art_has_its_size_and_colors_before_it_loads(site: Path) -> None:
+    art = page(site, "/minor/wands/nine/").split('<div class="art">')[1].split(">")[0]
+    assert 'width="6" height="10"' in art
+    assert 'style="background:linear-gradient(180deg,' in art
+
+
 def test_a_page_shows_both_sources_apart(site: Path) -> None:
     mcelroy, waite = page(site, "/minor/cups/queen/").split('<section class="waite">')
     assert "Meanings by" in mcelroy

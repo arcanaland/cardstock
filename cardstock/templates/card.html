@@ -13,7 +13,7 @@
 {% block body %}
 <main class="wrap cardpage" style="--ar:{{ aspect }}">
   <div class="art">
-    {% if tile.large %}<img src="{{ tile.large }}" alt="{{ title }}">
+    {% if tile.large %}<img src="{{ tile.large }}" alt="{{ title }}" width="{{ size[0] }}" height="{{ size[1] }}"{% if placeholder %} style="background:{{ placeholder }}"{% endif %}>
     {% else %}{{ m.field(tile, "span") }}{% endif %}
     {% if attribution %}{{ m.dl(attribution) }}{% endif %}
   </div>

@@ -1152,6 +1152,11 @@ dialog.lb.shown:not(.moving) .lbtext {
   display: flex;
   height: 480px;
 }
+/* With the width and height attributes, this holds the card's place until it loads */
+.cardpage .art > img {
+  width: 100%;
+  height: auto;
+}
 .cardpage h1 {
   font: 400 clamp(32px,6cqi,48px)/1.05 var(--title-font);
   margin: 0;
