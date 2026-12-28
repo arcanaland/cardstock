@@ -25,7 +25,7 @@ STRINGS = {
     "incident involving The Tower card.",
     # The card pages
     "nav-meanings": "Meanings",
-    "meanings-by": "Meanings by [Mark McElroy](https://www.markmcelroy.com/)",
+    "meanings-by": "Meanings by [Mark McElroy](https://www.markmcelroy.com/).",
     "commentary-by": "Commentary by Arthur E. Waite",
     "full-commentaries": "Full commentaries",
     "other-decks-heading": "Other Decks",
