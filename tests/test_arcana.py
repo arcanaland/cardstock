@@ -4,7 +4,7 @@ import pytest
 
 from cardstock.arcana import PackageError, load_record, read_artwork
 from cardstock.inputs import read_export
-from tests.conftest import MANIFEST, OPEN, UUID, make_record
+from tests.conftest import MANIFEST, OPEN, SURROGATE, UUID, make_record
 
 
 def test_load_record_reads_names_palettes_and_rights(export: Path) -> None:
@@ -63,6 +63,40 @@ def test_a_deck_without_an_identifier_is_refused(tmp_path: Path) -> None:
     with pytest.raises(PackageError, match=UUID):
         load_record(record)
     assert read_artwork(record) is None
+
+
+def test_a_variant_belongs_to_its_card(tmp_path: Path) -> None:
+    entries = """
+[cards."major_arcana.00:el_foolio"]
+name = "El Foolio"
+
+[cards."major_arcana.00:plain"]
+unnumbered = true
+"""
+    record = make_record(tmp_path, manifest=MANIFEST + entries)
+    for key in ("el_foolio", "plain"):
+        (record / f"surrogate/major_arcana/00.{key}.toml").write_text(
+            SURROGATE.replace("#f8e450", "#ff0000")
+        )
+    deck = load_record(record)
+    assert len(deck.cards) == 78
+    fool = deck.cards[0]
+    assert fool.swatches[0].hex == "#f8e450"
+    assert [(v.key, v.name, v.number) for v in fool.variants] == [
+        ("major_arcana.00:el_foolio", "El Foolio", "0"),
+        ("major_arcana.00:plain", "The Fool", ""),
+    ]
+    assert fool.variants[0].swatches[0].hex == "#ff0000"
+
+
+def test_a_default_variant_is_not_repeated(tmp_path: Path) -> None:
+    entry = '[cards."major_arcana.01"]\ndefault_variant = "a"\n'
+    record = make_record(tmp_path, manifest=MANIFEST + entry)
+    for key in ("a", "b"):
+        (record / f"surrogate/major_arcana/01.{key}.toml").write_text(SURROGATE)
+    magician = load_record(record).cards[1]
+    assert magician.swatches
+    assert [v.key for v in magician.variants] == ["major_arcana.01:b"]
 
 
 def test_a_french_template_does_not_take_english_ranks(tmp_path: Path) -> None:

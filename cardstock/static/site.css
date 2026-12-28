@@ -300,6 +300,13 @@ figure.card figcaption {
   font-size: 13.5px;
   padding-top: 8px;
 }
+.side .about {
+  font: 16px/1.5 var(--caption-font);
+  margin: 0 0 32px;
+  text-align: justify;
+  hyphens: auto;
+  overflow-wrap: break-word;
+}
 .side h2 {
   font: 600 13.5px var(--ui-font);
   color: var(--fg);
