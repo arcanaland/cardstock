@@ -659,8 +659,14 @@ dl.f dd {
   padding-right: 0;
 }
 .ixtable td.c-tr,
-.ixtable td.c-art {
+.ixtable td.c-art,
+.ixtable td.c-n {
   color: var(--muted);
+}
+/* a deck that does not have the usual 78 cards */
+.ixtable td.c-n.odd {
+  color: var(--fg);
+  font-weight: 600;
 }
 .ixtable .sub {
   display: none;

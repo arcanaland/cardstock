@@ -33,4 +33,5 @@ STRINGS = {
     "index-sort-title": "Title",
     "index-sort-oldest": "Year (oldest first)",
     "index-sort-newest": "Year (newest first)",
+    "index-sort-cards": "Cards",
 }
