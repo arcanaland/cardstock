@@ -142,6 +142,21 @@ class CardLink:
 
 
 @dataclass(frozen=True)
+class NamedBy:
+    """A deck that uses one of a card's other names."""
+
+    url: str
+    deck: str
+    alt: bool  # only for a variant of the card
+
+
+@dataclass(frozen=True)
+class OtherName:
+    name: str
+    decks: tuple[NamedBy, ...]
+
+
+@dataclass(frozen=True)
 class OtherDeck:
     """A card in another deck, on the card's page."""
 
@@ -167,6 +182,16 @@ def card_url(key: str) -> str:
     """major_arcana.00 -> /major/00/"""
     arcana, _, rest = key.partition("_arcana.")
     return f"/{arcana}/{rest.replace('.', '/')}/"
+
+
+def _suit_name(key: str, deck: Deck) -> str:
+    """A minor's plain name in a deck, such as Ace of Honey Pots. "" for a major."""
+    arcana, _, rest = key.partition(".")
+    if arcana == "major_arcana":
+        return ""
+    suit, rank = rest.split(".")
+    title = next((s.title for s in deck.sections if s.key == suit), None)
+    return f"{rank} of {title or suit}"
 
 
 def numeral(number: str) -> str:
@@ -551,6 +576,29 @@ class Site:
             out.append(Meaning(card.key, card_url(written_at), source.cards[written_at], note))
         return out
 
+    def other_names(self, key: str, rws: Deck) -> list[OtherName]:
+        """What other decks call a card, with or without art. The most used names come first."""
+        ours = next(c.name for c in rws.cards if c.key == key).casefold()
+        found: dict[str, tuple[str, list[NamedBy]]] = {}
+        for deck in sorted(self.export.decks, key=lambda d: d.name.casefold()):
+            at = seat(key, rws.pattern, deck.pattern)
+            card = next((c for c in deck.cards if c.key == at), None)
+            if card is None:
+                continue
+            for shown in (card, *card.variants):
+                name = shown.name.casefold()
+                if name in ("", ours, _suit_name(card.key, deck).casefold()):
+                    continue
+                spelling, decks = found.get(name, (shown.name, []))
+                if spelling[0].islower():  # The Magus, if any deck writes it so
+                    spelling = shown.name
+                if all(d.deck != deck.name for d in decks):
+                    url = f"{self.deck_url(deck)}#{shown.key}"
+                    decks.append(NamedBy(url, deck.name, shown is not card))
+                found[name] = (spelling, decks)
+        names = [OtherName(spelling, tuple(decks)) for spelling, decks in found.values()]
+        return sorted(names, key=lambda n: (all(d.alt for d in n.decks), -len(n.decks)))
+
     def other_decks(self, key: str, rws: Deck) -> list[OtherDeck]:
         """The same card in every other deck with art."""
         out = []
@@ -618,7 +666,9 @@ class Site:
             "prev": link(CANONICAL_CARDS[at - 1]) if at else None,
             "next": link(CANONICAL_CARDS[at + 1]) if at + 1 < len(CANONICAL_CARDS) else None,
             "same_rank": same_rank,
+            "names": self.other_names(key, rws),
             "others": self.other_decks(key, rws),
+            "variant_suffix": VARIANT_SUFFIX,
             "canonical": f"{SITE}{card_url(key)}",
             "site": SITE,
         }

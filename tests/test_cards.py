@@ -11,7 +11,7 @@ from cardstock.commentary import read_commentaries
 from cardstock.content import Content
 from cardstock.inputs import read_export
 from cardstock.render import RWS, Look, Site, SiteError, card_url
-from tests.conftest import UUID, make_esoterica, make_full_deck, make_names
+from tests.conftest import SURROGATE, UUID, make_esoterica, make_full_deck, make_names
 
 RWS_PATTERN = "land.arcana/pattern/rider-waite-smith"
 MARSEILLE = "11111111-1111-4111-8111-111111111111"
@@ -97,6 +97,64 @@ def test_other_decks_open_in_a_lightbox(site: Path) -> None:
     assert 'data-card="major_arcana.11"' in tile
     assert 'data-meta="By A. Artist"' in tile
     assert "<template" not in html
+
+
+def names_on(site: Path, path: str) -> str:
+    html = page(site, path)
+    if '<section class="names">' not in html:
+        return ""
+    return html.split('<section class="names">')[1].split("</section>")[0]
+
+
+def test_a_page_lists_what_other_decks_call_the_card(tmp_path: Path) -> None:
+    export, reference = tmp_path / "export", tmp_path / "ref"
+    make_full_deck(export, reference, RWS, "rws", "rider-waite-smith")
+    make_full_deck(export, reference, MARSEILLE, "marseille", "tarot-de-marseille")
+    make_full_deck(export, reference, ODD, "odd", "thoth")
+    edit = {
+        MARSEILLE: """
+[cards."major_arcana.01"]
+name = "the Magus"
+[cards."major_arcana.11"]
+name = "La Force"
+[cards."major_arcana.16"]
+name = "THE TOWER"
+""",
+        ODD: """
+[suits.cups]
+name = "Honey Pots"
+[cards."major_arcana.01"]
+name = "The Magus"
+[cards."major_arcana.02:juno"]
+name = "Juno"
+[cards."major_arcana.11"]
+name = "la force"
+[cards."minor_arcana.cups.two"]
+name = "Love"
+""",
+    }
+    for uuid, lines in edit.items():
+        manifest = export / "records" / uuid[:2] / uuid / "deck.toml"
+        manifest.write_text(manifest.read_text() + lines)
+    variant = export / "records" / ODD[:2] / ODD / "surrogate/major_arcana/02.juno.toml"
+    variant.write_text(SURROGATE)
+    e = read_export(export)
+    out = tmp_path / "site"
+    commentaries = read_commentaries(make_esoterica(tmp_path / "esoterica"))
+    # Without art, as names need none
+    Site(e, join(list(e.decks), None), Content(None), Look(None), commentaries).write(out)
+
+    strength = names_on(out, "/major/08/")
+    assert re.findall(r"<b>([^<]+)</b>", strength) == ["La Force"]  # one name, however written
+    assert f'href="/id/{MARSEILLE}/#major_arcana.11"' in strength
+    assert f'href="/id/{ODD}/#major_arcana.11"' in strength
+    assert "<b>The Magus</b>" in names_on(out, "/major/01/")
+    juno = names_on(out, "/major/02/")
+    assert f'<b>Juno</b> <span><a href="/id/{ODD}/#major_arcana.02:juno">' in juno
+    assert "(alt)" in juno
+    assert "<b>Love</b>" in names_on(out, "/minor/cups/two/")
+    assert names_on(out, "/minor/cups/three/") == ""  # only the suit's name differs
+    assert names_on(out, "/major/16/") == ""  # only the capitals differ
 
 
 def test_the_lightbox_shows_the_text_written_for_the_card(site: Path) -> None:

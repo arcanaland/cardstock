@@ -30,6 +30,15 @@
       {{ m.passages(waite, waite_groups, section.title or "") }}
     </section>
 
+    {% if names %}
+    <section class="names">
+      <h2 class="source">{{ copy.string("also-known-as-heading") }}</h2>
+      <ul>{% for n in names %}
+        <li><b>{{ n.name }}</b> <span>{% for d in n.decks %}<a href="{{ d.url }}">{{ d.deck }}</a>{% if d.alt %} {{ variant_suffix }}{% endif %}{% if not loop.last %}, {% endif %}{% endfor %}</span></li>
+      {% endfor %}</ul>
+    </section>
+    {% endif %}
+
     <nav class="cardnav">
       <div>
         {% if prev %}<a rel="prev" href="{{ prev.url }}" aria-label="{{ copy.label("lightbox-prev") }}: {{ prev.name }}">{{ icon("chevron-left", 16) }}{{ prev.name }}</a>{% endif %}

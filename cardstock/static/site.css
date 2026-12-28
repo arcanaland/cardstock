@@ -1202,6 +1202,32 @@ dialog.lb.shown:not(.moving) .lbtext {
   margin: 14px 0 0;
   padding: 0;
 }
+.names ul {
+  list-style: none;
+  margin: 0;
+  padding: 0;
+}
+.names li {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: baseline;
+  gap: 0 14px;
+  padding: 7px 0;
+  border-bottom: 1px solid var(--rule);
+}
+.names li:last-child {
+  border-bottom: 0;
+}
+.names b {
+  font: 400 17px/1.4 var(--caption-font);
+}
+.names span,
+.names a {
+  color: var(--muted);
+}
+.names a:hover {
+  color: var(--fg);
+}
 .others ul {
   display: grid;
   grid-template-columns: repeat(auto-fill,minmax(130px,1fr));

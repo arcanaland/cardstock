@@ -28,6 +28,7 @@ STRINGS = {
     "meanings-by": "Meanings by [Mark McElroy](https://www.markmcelroy.com/)",
     "commentary-by": "Commentary by Arthur E. Waite",
     "full-commentaries": "Full Commentaries",
+    "also-known-as-heading": "Also known as",
     "other-decks-heading": "Other Decks",
     "major-arcana": "Major Arcana",
     "minor-arcana": "Minor Arcana",
