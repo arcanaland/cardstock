@@ -84,7 +84,7 @@ def look(tmp_path: Path) -> Path:
     d = tmp_path / "look"
     (d / "fonts" / "forum").mkdir(parents=True)
     (d / "fonts" / "forum" / "forum.woff2").write_bytes(b"wOF2")
-    for name in ("fonts.css", "tokens.css", "footer.css", "zensical.css"):
+    for name in ("fonts.css", "tokens.css", "footer.css", "swirl.css", "zensical.css"):
         (d / name).write_text(f"/* {name} */")
     (d / "footer.html").write_text('<footer class="net">shared footer</footer>')
     (d / "swirl.js").write_text("")
