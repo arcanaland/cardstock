@@ -20,7 +20,7 @@
     {% endif %}
     </div>
     <aside class="side">
-      {% if deck.description %}<p class="about">{{ deck.description }}</p>{% endif %}
+      {% if description %}<div class="about">{{ description }}</div>{% endif %}
 
       <h2 class="sr">{{ copy.string("get-heading") }}</h2>
       {% if download %}<a class="get primary" href="{{ download }}" download>{{ icon("download", 16) }}<span>{{ copy.string("download-button") }}</span></a><p class="getmeta">{{ copy.string("download-note") }}</p>{% endif %}

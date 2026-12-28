@@ -18,6 +18,10 @@ _MARK = re.compile(rf"<!--[\s\S]*?-->|<{TAG}>([\s\S]*?)</{TAG}>")
 # A paragraph of its own that the build fills in, e.g. {{ database-download }}
 _SLOT = re.compile(r"\{\{\s*([\w-]+)\s*\}\}")
 NO_SLOTS: Mapping[str, Markup] = MappingProxyType({})
+# A backslash escape (the first group) or a code span (the second)
+_LITERAL = re.compile(r"\\([\\`*_\[\]().#+-])|`([^`]+)`")
+# Where a link may go. Descriptions come from contributed records, so never javascript:
+_SAFE_URL = re.compile(r"https?://|mailto:|/|#", re.IGNORECASE)
 _FRONTMATTER = re.compile(r"\A---\n([\s\S]*?)\n---\n")
 
 
@@ -44,13 +48,15 @@ class _Stash:
         self.parts.append(html)
         return f"\0{len(self.parts) - 1}\0"
 
-    def code(self, m: re.Match[str]) -> str:
-        return self.keep(f"<code>{m.group(1)}</code>")
+    def literal(self, m: re.Match[str]) -> str:
+        return self.keep(m.group(1) or f"<code>{m.group(2)}</code>")
 
     def link(self, m: re.Match[str]) -> str:
-        text, url = m.group(1), m.group(2)
+        text, url = self.restore(_emph(m.group(1))), self.restore(m.group(2))
+        if not _SAFE_URL.match(url):
+            return m.group(0)
         rel = ' rel="noopener"' if re.match(r"https?:", url) else ""
-        return self.keep(f'<a href="{url}"{rel}>{_emph(text)}</a>')
+        return self.keep(f'<a href="{url}"{rel}>{text}</a>')
 
     def restore(self, t: str) -> str:
         return re.sub(r"\0(\d+)\0", lambda m: self.parts[int(m.group(1))], t)
@@ -66,7 +72,7 @@ def inline(src: str, notes: list[str] | None = None) -> Markup:
                 out.append(str(_noted(part.strip(), notes)))
             continue
         stash = _Stash()
-        t = re.sub(r"`([^`]+)`", stash.code, str(escape(part)))
+        t = _LITERAL.sub(stash.literal, str(escape(part)))
         t = re.sub(r"\[([^\]]+)\]\(([^)\s]+)\)", stash.link, t)
         out.append(stash.restore(_emph(t)))
 
@@ -86,6 +92,29 @@ def _list(block: str, marker: str, tag: str, notes: list[str] | None) -> str | N
             items[-1] += " " + line.strip()
 
     return f"<{tag}>" + "".join(f"<li>{inline(x, notes)}</li>" for x in items) + f"</{tag}>"
+
+
+def _block(block: str, notes: list[str] | None = None) -> str:
+    """A list, a quote or a paragraph."""
+    lst = _list(block, r"^\s*[-*]\s+", "ul", notes)
+    if lst is None:
+        lst = _list(block, r"^\s*\d+[.)]\s+", "ol", notes)
+    if lst is not None:
+        return lst
+    if block.startswith(">"):
+        quote = re.sub(r"^>\s?", "", block, flags=re.MULTILINE).replace("\n", " ")
+        return f"<blockquote><p>{inline(quote, notes)}</p></blockquote>"
+    p = str(inline(block.replace("\n", " "), notes)).strip()
+    return f"<p>{p}</p>" if p else ""
+
+
+def _blocks(src: str) -> list[str]:
+    return [b.strip() for b in re.split(r"\n\s*\n", src) if b.strip()]
+
+
+def description(src: str) -> Markup:
+    """A deck's description. No headings, which would read as the page's own, and no slots."""
+    return Markup("\n".join(filter(None, map(_block, _blocks(src.replace("\r", ""))))))
 
 
 @dataclass(frozen=True)
@@ -108,9 +137,7 @@ def markdown(
         src = src[m.end() :]
     src = re.sub(r"^(#{1,6} .*)$", r"\n\1\n", src, flags=re.MULTILINE)
     html = []
-    for block in (b.strip() for b in re.split(r"\n\s*\n", src)):
-        if not block:
-            continue
+    for block in _blocks(src):
         slot = _SLOT.fullmatch(block)
         if slot:
             key = slot.group(1)
@@ -121,19 +148,8 @@ def markdown(
             n = min(3, max(2, len(h.group(1))))
             html.append(f"<h{n}>{inline(h.group(2), notes)}</h{n}>")
             continue
-        lst = _list(block, r"^\s*[-*]\s+", "ul", notes)
-        if lst is None:
-            lst = _list(block, r"^\s*\d+[.)]\s+", "ol", notes)
-        if lst is not None:
-            html.append(lst)
-            continue
-        if block.startswith(">"):
-            quote = re.sub(r"^>\s?", "", block, flags=re.MULTILINE).replace("\n", " ")
-            html.append(f"<blockquote><p>{inline(quote, notes)}</p></blockquote>")
-            continue
-        p = str(inline(block.replace("\n", " "), notes)).strip()
-        if p:
-            html.append(f"<p>{p}</p>")
+        if made := _block(block, notes):
+            html.append(made)
     title = inline(meta["title"], notes).striptags() if "title" in meta else None
     return Prose(title, Markup("\n".join(html)))
 
