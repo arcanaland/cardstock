@@ -13,9 +13,10 @@ from jinja2 import Environment, PackageLoader, StrictUndefined, select_autoescap
 from markupsafe import Markup
 
 from cardstock import thumbnails
-from cardstock.arcana import Card, Deck, Rights
+from cardstock.arcana import CANONICAL_CARDS, SUITS, Card, Deck, Rights, seat
 from cardstock.art import ASSETS, IMAGE_SUFFIXES, Art, Join
 from cardstock.color import Band, compress, gradient, pooled
+from cardstock.commentary import REVERSED, Commentaries, Text
 from cardstock.content import Content, description
 from cardstock.inputs import Export
 
@@ -30,7 +31,7 @@ DEFAULT_ASPECT = 0.58
 # Icons from Lucide (lucide.dev).
 ICONS = files("cardstock") / "static" / "icons" / "lucide"
 
-NAV = (("index", "/", "Decks"), ("about", "/about/", "About"), ("submit", "/submit/", "Submit"))
+PROSE = (("about", "/about/", "About"), ("submit", "/submit/", "Submit"))
 TRADITIONS = {
     "rider-waite-smith": "Waite-Smith",
     "thoth": "Thoth",
@@ -47,9 +48,12 @@ VARIANT_SUFFIX = "(alt)"
 # The index's fanned cards: the Fool left, the World right, the Magician in front (last, on top)
 FAN = (("l", "major_arcana.00"), ("r", "major_arcana.21"), ("m", "major_arcana.01"))
 
+# The deck both commentaries are written for, which the card pages show
+RWS = "8c5dff9f-aa7b-4e6f-9eb8-0d59abce32e9"
+
 # The decks at the top of the index
 FEATURED = (
-    "8c5dff9f-aa7b-4e6f-9eb8-0d59abce32e9",  # Rider-Waite-Smith Tarot
+    RWS,
     "2025e2c1-7b25-4d39-875f-de592825eb47",  # CBD Tarot de Marseille
     "a66a83f2-cf27-4308-ba57-8c13890e4885",  # Aquatic Tarot
 )
@@ -129,6 +133,40 @@ class Item:
     gradient: str
     art: Art | None
     fan: tuple[tuple[str, Tile], ...]
+
+
+@dataclass(frozen=True)
+class CardLink:
+    url: str
+    name: str
+
+
+@dataclass(frozen=True)
+class OtherDeck:
+    """A card in another deck, on the card's page."""
+
+    url: str
+    deck: str
+    tile: Tile
+    aspect: float
+    credit: str | None  # for the art
+    note: Markup | None  # why its number isn't the page's, when it isn't
+
+
+@dataclass(frozen=True)
+class Meaning:
+    """What the lightbox shows beside a card."""
+
+    key: str
+    url: str
+    text: Text
+    note: Markup | None  # where the text is from, when that's another card's id
+
+
+def card_url(key: str) -> str:
+    """major_arcana.00 -> /major/00/"""
+    arcana, _, rest = key.partition("_arcana.")
+    return f"/{arcana}/{rest.replace('.', '/')}/"
 
 
 def numeral(number: str) -> str:
@@ -260,11 +298,25 @@ class SiteError(Exception):
 
 
 class Site:
-    def __init__(self, export: Export, joined: Join, copy: Content, look: Look) -> None:
+    def __init__(
+        self,
+        export: Export,
+        joined: Join,
+        copy: Content,
+        look: Look,
+        commentaries: Commentaries | None = None,
+    ) -> None:
         self.export = export
         self.joined = joined
         self.copy = copy
         self.look = look
+        self.commentaries = commentaries
+        self.rws = next((d for d in export.decks if d.uuid == RWS), None)
+        if commentaries is not None:
+            if self.rws is None:
+                raise SiteError(f"no deck {RWS}, which the card pages show")
+            if gone := set(CANONICAL_CARDS) - {c.key for c in self.rws.cards}:
+                raise SiteError(f"{self.rws.name} has no {', '.join(sorted(gone))}")
         # page -> the keys and files whose placeholders it shows, as of the last write
         self.unwritten: dict[str, list[str]] = {}
         self.env = Environment(
@@ -276,13 +328,28 @@ class Site:
         )
         self.common: dict[str, object] = {
             "assets": ASSETS,
-            "nav": NAV,
+            "nav": self._nav(),
             "footer": look.footer,
             "look_css": look.css,
             "swirl": look.swirl,
             "copy": copy,
             "icon": icon,
+            "label": self.label,
         }
+
+    def _nav(self) -> list[tuple[str, str, str]]:
+        meanings = []
+        if self.commentaries is not None and self.rws is not None:
+            label = self.copy.label("nav-meanings")
+            meanings = [("meanings", self.deck_url(self.rws), label)]
+        return [("index", "/", "Decks"), *meanings, *PROSE]
+
+    def label(self, key: str) -> str:
+        """An entry's label. A reversed one without its own is made from its upright's."""
+        if key.startswith(REVERSED) and not self.copy.has(key):
+            upright = self.copy.label(key.removeprefix(REVERSED))
+            return self.copy.label("reversed_label").format(label=upright)
+        return self.copy.label(key)
 
     def deck_url(self, deck: Deck) -> str:
         """A deck's page: /<name>/, or its permanent path when the export has no names."""
@@ -313,11 +380,18 @@ class Site:
                 )
             )
 
+        if self.commentaries is not None and self.rws is not None:
+            for key in CANONICAL_CARDS:
+                context = self.card(key, self.rws, self.commentaries)
+                pages.append(
+                    self._page(out, f"{card_url(key)}index.html", "card.html", **context)
+                )
+
         slots = {"database-download": self.database_download()}
 
         for name in ("about", "submit"):
             prose = self.copy.page(name, slots)
-            label = next(label for key, _, label in NAV if key == name)
+            label = next(label for key, _, label in PROSE if key == name)
             pages.append(
                 self._page(
                     out,
@@ -369,6 +443,11 @@ class Site:
             raise SiteError(f"names.json doesn't reserve {', '.join(loose)}")
 
         lines = [f"{path} {page} 301\n" for path, page in names.redirects().items()]
+        if self.commentaries is not None and self.rws is not None:
+            # A card's path, cut short. Not permanent, as these could be pages one day
+            page = self.deck_url(self.rws)
+            short = ("/major", "/minor", *(f"/minor/{suit}" for suit in SUITS))
+            lines += [f"{path} {page} 302\n" for path in short]
         (out / "_redirects").write_text("".join(lines))
 
     def _page(self, out: Path, path: str, template: str, **context: object) -> Path:
@@ -431,6 +510,114 @@ class Site:
             "groups": [(key, group) for key, group in groups if group],
         }
 
+    def _pattern(self, identifier: str | None) -> str:
+        key = f"pattern.{identifier}"
+        return self.copy.label(key) if self.copy.has(key) else identifier or ""
+
+    def card_urls(self, deck: Deck) -> dict[str, str]:
+        """The page of each of a deck's cards that has one."""
+        if self.commentaries is None or self.rws is None:
+            return {}
+        keys = (c.key for c in deck.cards if c.key in CANONICAL_CARDS)
+        seats = ((key, seat(key, deck.pattern, self.rws.pattern)) for key in keys)
+        return {key: card_url(at) for key, at in seats if at is not None}
+
+    def meanings(self, deck: Deck) -> list[Meaning]:
+        """The text for each of a deck's cards, for its lightbox."""
+        if self.commentaries is None:
+            return []
+        source = self.commentaries.mcelroy
+        names = {c.key: c.name for c in deck.cards}
+        out = []
+        for card in deck.cards:
+            if card.key not in source.cards:  # a card beyond the 78
+                continue
+            written_at = seat(card.key, deck.pattern, source.pattern)
+            if written_at is None:
+                continue
+            note = None
+            if written_at != card.key:
+                note = self.copy.string("reseated").format(
+                    card=names.get(written_at) or written_at,
+                    card_id=Markup("<code>{}</code>").format(written_at),
+                    deck_pattern=self._pattern(deck.pattern),
+                    source_pattern=self._pattern(source.pattern),
+                )
+            out.append(Meaning(card.key, card_url(written_at), source.cards[written_at], note))
+        return out
+
+    def other_decks(self, key: str, rws: Deck) -> list[OtherDeck]:
+        """The same card in every other deck with art."""
+        out = []
+        for deck in sorted(self.export.decks, key=lambda d: d.name.casefold()):
+            art = self.joined.art.get(deck.uuid)
+            if art is None or deck.uuid == rws.uuid:
+                continue
+            at = seat(key, rws.pattern, deck.pattern)
+            card = next((c for c in deck.cards if c.key == at), None)
+            if card is None:
+                continue
+            shown = tile(card, art)
+            if shown.small is None:
+                continue
+            note = None
+            if at != key:
+                note = self.copy.string("art-reseated").format(
+                    card=card.name,
+                    number=shown.numeral,
+                    deck_pattern=self._pattern(deck.pattern),
+                    source_pattern=self._pattern(rws.pattern),
+                )
+            out.append(
+                OtherDeck(
+                    url=f"{self.deck_url(deck)}#{card.key}",
+                    deck=deck.name,
+                    tile=shown,
+                    aspect=deck.aspect_ratio or DEFAULT_ASPECT,
+                    credit=art.rights.attribution,
+                    note=note,
+                )
+            )
+        return out
+
+    def card(self, key: str, rws: Deck, commentaries: Commentaries) -> dict[str, object]:
+        names = {c.key: c.name for c in rws.cards}
+        section = next(s for s in rws.sections if any(c.key == key for c in s.cards))
+        art = self.joined.art.get(rws.uuid)
+        mcelroy, waite = commentaries.mcelroy, commentaries.waite
+
+        def link(other: str) -> CardLink:
+            return CardLink(card_url(other), names[other])
+
+        at = CANONICAL_CARDS.index(key)
+        rank = key.rsplit(".", 1)[1]
+        same_rank = [
+            link(f"minor_arcana.{suit}.{rank}")
+            for suit in SUITS
+            if section.key in SUITS and suit != section.key
+        ]
+        text = mcelroy.cards[key]
+
+        return {
+            "current": "meanings",
+            "title": names[key],
+            "tile": tile(next(c for c in rws.cards if c.key == key), art),
+            "aspect": rws.aspect_ratio or DEFAULT_ASPECT,
+            "attribution": attribution(art.rights, True) if art else [],
+            "section": section,
+            "section_url": f"{self.deck_url(rws)}#{section.key}",
+            "text": text,
+            "groups": mcelroy.groups_of(key),
+            "waite": waite.cards[key],
+            "waite_groups": waite.groups_of(key),
+            "prev": link(CANONICAL_CARDS[at - 1]) if at else None,
+            "next": link(CANONICAL_CARDS[at + 1]) if at + 1 < len(CANONICAL_CARDS) else None,
+            "same_rank": same_rank,
+            "others": self.other_decks(key, rws),
+            "canonical": f"{SITE}{card_url(key)}",
+            "site": SITE,
+        }
+
     def deck(self, deck: Deck) -> dict[str, object]:
         art = self.joined.art.get(deck.uuid)
         sections = [
@@ -443,7 +630,7 @@ class Site:
         permalink = f"{SITE}/id/{deck.uuid}"
 
         return {
-            "current": "index",
+            "current": "meanings" if self.commentaries and deck.uuid == RWS else "index",
             "title": deck.name,
             "deck": deck,
             "description": description(deck.description or ""),
@@ -470,4 +657,6 @@ class Site:
             "permalink_short": f"/id/{deck.uuid[:8]}…",
             "product_ids": [Row(PRODUCT_IDS.get(k, k.upper()), v) for k, v in deck.product_ids],
             "lightbox_meta": art.rights.attribution if art else None,
+            "meanings": self.meanings(deck) if art else [],
+            "card_urls": self.card_urls(deck),
         }

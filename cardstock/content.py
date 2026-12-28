@@ -178,6 +178,9 @@ class Content:
             self._unwritten.add(key)
         return Markup(str(html).strip())
 
+    def has(self, key: str) -> bool:
+        return key in self._strings
+
     def label(self, key: str) -> str:
         """A short string as plain text, for an attribute (aria-label, title, placeholder)."""
         return self.string(key).striptags()

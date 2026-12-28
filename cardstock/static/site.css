@@ -287,6 +287,13 @@ figure.card figcaption {
   margin-top: 7px;
   text-align: center;
 }
+figure.card figcaption a {
+  text-decoration: none;
+}
+figure.card figcaption a:hover {
+  text-decoration: underline;
+  text-underline-offset: 3px;
+}
 .num {
   display: block;
   font: 600 10.5px var(--ui-font);
@@ -852,6 +859,279 @@ dialog.lb :focus-visible {
   }
   dialog.lb figcaption {
     padding: 0 52px;
+  }
+}
+/* A card's meanings: beside the card where there's room, otherwise under it */
+.lbtext {
+  align-self: center;
+  overflow-y: auto;
+  overscroll-behavior: contain;
+  max-height: calc(100dvh - 100px);
+  padding: 4px;
+  opacity: 0;
+}
+dialog.lb.shown:not(.moving) .lbtext {
+  opacity: 1;
+}
+@media (prefers-reduced-motion:no-preference) {
+  .lbtext {
+    transition: opacity .2s ease-out;
+  }
+}
+@media (min-width:901px) {
+  dialog.lb.with-text[open] {
+    grid-template-columns: 48px auto 320px 48px;
+    column-gap: 20px;
+  }
+  .with-text #lb-field {
+    height: min(calc(100dvh - 164px),calc((100vw - 560px) / var(--ar)));
+  }
+}
+@media (max-width:900px) {
+  /* The dialog scrolls here, and its panel would scroll away with the card */
+  dialog.lb.with-text.shown:not(.moving) {
+    border-radius: 10px;
+    background: var(--bg);
+  }
+  .with-text .lbtext {
+    grid-column: 1 / -1;
+    grid-row: 2;
+    max-height: none;
+    max-width: 60ch;
+    margin-inline: auto;
+  }
+}
+@media (max-width:600px) {
+  .with-text figure,
+  .with-text .lbnav {
+    grid-area: 1 / 1;
+  }
+  .with-text .lbnav {
+    position: static;
+    align-self: end;
+    z-index: 1;
+  }
+  .with-text .lbnav.next {
+    justify-self: end;
+  }
+}
+
+/* ---- meanings: the card pages, and the lightbox's text ---- */
+.keywords {
+  font: 400 21px/1.35 var(--title-font);
+  margin: 0 0 18px;
+}
+.joiner {
+  color: var(--muted);
+  font-size: .6em;
+  vertical-align: .15em;
+  margin-inline: .5em;
+}
+.lbtext .keywords {
+  font-size: 18px;
+}
+.row {
+  margin: 0 0 18px;
+  font: 17px/1.6 var(--caption-font);
+}
+.lbtext .row {
+  font-size: 15px;
+  line-height: 1.5;
+}
+.row h2,
+.group > h2 {
+  font: 600 13.5px var(--ui-font);
+  color: var(--muted);
+  margin: 0 0 3px;
+}
+.row p {
+  margin: 0 0 12px;
+  white-space: pre-line;
+}
+.row p:last-child {
+  margin-bottom: 0;
+}
+.row ul {
+  margin: 0;
+  padding-left: 1.2em;
+}
+.row blockquote {
+  margin: 0 0 0 16px;
+  font-style: italic;
+}
+.byline {
+  color: var(--muted);
+  font-size: 13.5px;
+  margin: 18px 0;
+}
+.byline a {
+  color: inherit;
+}
+.info {
+  display: inline-grid;
+  place-items: center;
+  width: 24px;
+  height: 24px;
+  padding: 0;
+  border: 0;
+  background: none;
+  color: var(--muted);
+  vertical-align: middle;
+  cursor: pointer;
+}
+.info:hover {
+  color: var(--fg);
+}
+.note {
+  max-width: min(340px,calc(100vw - 32px));
+  padding: 14px 16px;
+  border: 1px solid var(--rule);
+  border-radius: 8px;
+  background: var(--bg);
+  color: var(--fg);
+  font: 14px/1.5 var(--ui-font);
+  box-shadow: 0 8px 24px var(--edge);
+}
+
+.cardpage {
+  display: grid;
+  grid-template-columns: minmax(0,360px) minmax(0,680px);
+  gap: 32px 56px;
+  align-items: start;
+  padding-block: 40px;
+}
+.cardpage .art {
+  position: sticky;
+  top: 72px;
+  font-size: 12.5px;
+}
+.cardpage .art > img,
+.cardpage .art > .field {
+  display: block;
+  width: auto;
+  max-width: 100%;
+  max-height: calc(100dvh - 210px);
+  margin-bottom: 14px;
+  border-radius: 8px;
+  box-shadow: 0 1px 2px var(--edge),0 0 0 1px var(--edge);
+}
+.cardpage .art > .field {
+  display: flex;
+  height: 480px;
+}
+.cardpage h1 {
+  font: 400 clamp(32px,6cqi,48px)/1.05 var(--title-font);
+  margin: 0;
+}
+.crumbs {
+  margin: 8px 0 22px;
+  color: var(--muted);
+}
+.crumbs svg {
+  vertical-align: -2px;
+}
+.crumbs a {
+  color: inherit;
+}
+.fold {
+  border-top: 1px solid var(--rule);
+}
+.fold + :not(.fold) {
+  border-top: 1px solid var(--rule);
+  padding-top: 14px;
+  margin-top: 0;
+}
+.fold summary {
+  display: flex;
+  align-items: center;
+  gap: 6px;
+  padding: 10px 0;
+  list-style: none;
+  cursor: pointer;
+  font: 600 14.5px var(--ui-font);
+}
+.fold summary::-webkit-details-marker {
+  display: none;
+}
+.fold[open] > summary svg {
+  rotate: 90deg;
+}
+.fold .count {
+  font-weight: 400;
+  color: var(--muted);
+}
+.fold > div {
+  padding: 4px 0 6px 22px;
+}
+.fold dl.f {
+  margin-bottom: 14px;
+}
+.group > h2 {
+  color: var(--fg);
+  margin-bottom: 8px;
+}
+.cardpage .source {
+  font: 400 26px/1.2 var(--title-font);
+  margin: 40px 0 14px;
+}
+.cardnav {
+  margin-top: 40px;
+  padding: 16px 0;
+  border-block: 1px solid var(--rule);
+}
+.cardnav div {
+  display: flex;
+  justify-content: space-between;
+  gap: 16px;
+}
+.cardnav div a {
+  display: flex;
+  align-items: center;
+  gap: 4px;
+}
+.cardnav .next {
+  margin-left: auto;
+}
+.cardnav ul {
+  display: flex;
+  flex-wrap: wrap;
+  justify-content: center;
+  gap: 6px 20px;
+  list-style: none;
+  margin: 14px 0 0;
+  padding: 0;
+}
+.others ul {
+  display: grid;
+  grid-template-columns: repeat(auto-fill,minmax(130px,1fr));
+  gap: 20px;
+  list-style: none;
+  margin: 0;
+  padding: 0;
+}
+.others li {
+  font: 14px/1.3 var(--caption-font);
+}
+.others .field {
+  width: auto;
+  height: 200px;
+  margin-bottom: 8px;
+}
+.others .as {
+  display: block;
+  color: var(--muted);
+}
+@container (max-width:760px) {
+  .cardpage {
+    grid-template-columns: minmax(0,1fr);
+    padding-block: 24px;
+  }
+  .cardpage .art {
+    position: static;
+  }
+  .cardpage .art > img {
+    max-height: 62dvh;
+    margin-inline: auto;
   }
 }
 @media (prefers-reduced-motion:reduce) {

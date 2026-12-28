@@ -1,8 +1,8 @@
-{% macro field(t, tag="div", cls="field") -%}
+{% macro field(t, tag="div", cls="field", meta=none) -%}
 {%- set art = t.small is not none -%}
 {%- if art and tag == "div" %}{% set tag = "button" %}{% endif -%}
 <{{ tag }} class="{{ cls }}{% if not t.bands %} empty{% endif %}"
-  {%- if tag == "button" %} type="button" data-card="{{ t.key }}" data-small="{{ t.small }}" data-large="{{ t.large or t.small }}" data-name="{{ t.name }}" data-num="{{ t.numeral }}"{% if t.suffix %} data-suffix="{{ t.suffix }}"{% endif %} aria-label="{{ copy.label('lightbox-open') }}: {{ t.name or t.numeral }}{% if t.suffix %} {{ t.suffix }}{% endif %}"{% endif %}>
+  {%- if tag == "button" %} type="button" data-card="{{ t.key }}" data-small="{{ t.small }}" data-large="{{ t.large or t.small }}" data-name="{{ t.name }}" data-num="{{ t.numeral }}"{% if t.suffix %} data-suffix="{{ t.suffix }}"{% endif %}{% if meta %} data-meta="{{ meta }}"{% endif %} aria-label="{{ copy.label('lightbox-open') }}: {{ t.name or t.numeral }}{% if t.suffix %} {{ t.suffix }}{% endif %}"{% endif %}>
   {%- for b in t.bands %}<i style="background:{{ b.hex }};flex:{{ '%.4f' % b.weight }} 1 0"{% if not art %} title="{{ b.hex }}"{% endif %}></i>{% endfor -%}
   {%- if not t.bands %}{{ t.name }}{% endif -%}
   {%- if art %}<img src="{{ t.small }}" alt="" loading="lazy" decoding="async" onload="this.classList.add('in')">{% endif -%}
@@ -13,13 +13,75 @@
 {{ t.name }}{% if t.name and t.suffix %} <span class="alt">{{ t.suffix }}</span>{% endif %}
 {%- endmacro %}
 
-{% macro card(t, above=false) -%}
+{% macro card(t, above=false, url=none) -%}
 <figure class="card" id="{{ t.key }}">
-{%- if above %}<span class="num above">{{ t.numeral or '\u00a0' }}</span>{{ field(t) }}<figcaption>{{ name(t) }}</figcaption>
-{%- else %}{{ field(t) }}<figcaption><span class="num">{{ t.numeral }}</span>{{ name(t) }}</figcaption>{% endif -%}
+{%- if above %}<span class="num above">{{ t.numeral or '\u00a0' }}</span>{{ field(t) }}<figcaption>{% if url %}<a href="{{ url }}">{{ name(t) }}</a>{% else %}{{ name(t) }}{% endif %}</figcaption>
+{%- else %}{{ field(t) }}<figcaption><span class="num">{{ t.numeral }}</span>{% if url %}<a href="{{ url }}">{{ name(t) }}</a>{% else %}{{ name(t) }}{% endif %}</figcaption>{% endif -%}
 </figure>
 {%- endmacro %}
 
 {% macro dl(rows) -%}
 <dl class="f">{% for r in rows %}<dt>{{ r.label }}</dt><dd>{{ r.value }}</dd>{% endfor %}</dl>
+{%- endmacro %}
+
+{% macro keywords(text) -%}
+{% for word in text.keywords %}{{ word }}{% if not loop.last %}&nbsp;<span class="joiner">{{ copy.string("keyword-joiner") }}</span> {% endif %}{% endfor %}
+{%- endmacro %}
+
+{% macro prose(entry) -%}
+{% for p in entry.paragraphs %}<p>{{ p }}</p>{% endfor %}
+{%- endmacro %}
+
+{# One passage under its label. A card's main text has none #}
+{% macro row(entry) -%}
+<section class="row">
+{%- if entry.key != "text" %}<h2>{{ label(entry.key) }}</h2>{% endif -%}
+{%- if entry.key.endswith("questions") %}<ul>{% for q in entry.items %}<li>{{ q }}</li>{% endfor %}</ul>
+{%- elif entry.key.endswith("affirmation") %}<blockquote>{{ prose(entry) }}</blockquote>
+{%- else %}{{ prose(entry) }}{% endif -%}
+</section>
+{%- endmacro %}
+
+{% macro correspondences(entries) -%}
+<dl class="f">{% for e in entries %}<dt>{{ label(e.key) }}</dt><dd>{{ e.items | join(", ") }}</dd>{% endfor %}</dl>
+{%- endmacro %}
+
+{% macro fold(key, count) -%}
+<details class="fold"><summary>{{ icon("chevron-right", 16) }}{{ copy.string(key) }} <span class="count">{{ count }}</span></summary><div>{{ caller() }}</div></details>
+{%- endmacro %}
+
+{# Everything a source says of a card after its keywords. `suit` is the deck's word for it #}
+{% macro passages(text, groups, suit) -%}
+{% for e in text.rows %}{{ row(e) }}
+{% endfor %}
+{% if text.advice %}{% call fold("family.advice", text.advice | length) %}{% for e in text.advice %}{{ row(e) }}{% endfor %}{% endcall %}{% endif %}
+{% if text.symbols %}{% call fold("family.symbols", text.symbols | length) %}{% for e in text.symbols %}<section class="row">{% if e.heading %}<h2>{{ e.heading }}</h2>{% endif %}{{ prose(e) }}</section>{% endfor %}{% endcall %}{% endif %}
+{% if text.divination %}{% call fold("family.divination", text.divination | length) %}{% for e in text.divination %}{{ row(e) }}{% endfor %}{% endcall %}{% endif %}
+{% if text.correspondences %}{% call fold("family.correspondences", text.correspondences | length) %}{{ correspondences(text.correspondences) }}{% endcall %}{% endif %}
+{% if groups %}{% call fold("family.groups", groups | length) %}{% for key, group in groups %}
+<section class="group"><h2>{{ group_label(key, suit) }}</h2>
+{% for e in group.rows %}{{ row(e) }}{% endfor %}
+{% if group.correspondences %}{{ correspondences(group.correspondences) }}{% endif %}
+</section>{% endfor %}{% endcall %}{% endif %}
+{%- endmacro %}
+
+{% macro group_label(key, suit) -%}
+{% set family = key.split(".")[0] %}{{ copy.label("group." ~ (family if family in ("suits", "ranks") else key)).replace("{suit}", suit) }}
+{%- endmacro %}
+
+{# A button that opens a note, as a tooltip can't be reached on a phone #}
+{% macro info(id, note) -%}
+<button class="info" type="button" popovertarget="{{ id }}" aria-label="{{ note | striptags }}">{{ icon("info", 16) }}</button><span class="note" id="{{ id }}" popover>{{ note }}</span>
+{%- endmacro %}
+
+{# What lightbox.js opens cards in. A tile can have a credit of its own, in data-meta #}
+{% macro lightbox(aspect, meta=none, with_text=false) -%}
+<dialog id="lb" class="lb{% if with_text %} with-text{% endif %}" closedby="any" aria-labelledby="lb-title" style="--ar:{{ aspect }}">
+  <button class="lbx" type="button" data-lb="close" aria-label="{{ copy.label('lightbox-close') }}" autofocus>{{ icon("x", 20) }}</button>
+  <button class="lbnav prev" type="button" data-lb="prev" aria-label="{{ copy.label('lightbox-prev') }}">{{ icon("chevron-left", 20) }}</button>
+  <figure><div class="field" id="lb-field"></div>
+    <figcaption><span class="num" id="lb-num"></span><h1 id="lb-title"></h1><p class="lbmeta" id="lb-meta">{{ meta or "" }}</p></figcaption></figure>
+  {% if with_text %}<div class="lbtext" id="lb-text"></div>
+  {% endif %}  <button class="lbnav next" type="button" data-lb="next" aria-label="{{ copy.label('lightbox-next') }}">{{ icon("chevron-right", 20) }}</button>
+</dialog>
 {%- endmacro %}

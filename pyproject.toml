@@ -4,7 +4,7 @@ version = "0"
 description = "Static site generator for major.cards and minor.cards"
 requires-python = ">=3.13"
 dependencies = [
-    "arcana-tarot==0.6.1",
+    "arcana-tarot==0.6.2",
     "cyclopts~=5.8",
     "jinja2~=3.1",
     "pillow~=12.0",
@@ -50,13 +50,13 @@ include_external_packages = true
 name = "Each part imports only the parts below it"
 type = "layers"
 containers = ["cardstock"]
-layers = ["cli", "render", "art | content | inputs", "arcana | color | strings | thumbnails"]
+layers = ["cli", "render", "art | commentary | content | inputs", "arcana | color | strings | thumbnails"]
 
 [[tool.importlinter.contracts]]
-name = "Only one module imports libarcana"
+name = "Only two modules import libarcana"
 type = "protected"
 protected_modules = ["arcana_tarot"]
-allowed_importers = ["cardstock.arcana"]
+allowed_importers = ["cardstock.arcana", "cardstock.commentary"]
 
 [[tool.importlinter.contracts]]
 name = "Only the cli knows the terminal"

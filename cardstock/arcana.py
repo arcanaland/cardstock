@@ -6,6 +6,16 @@ from pathlib import Path
 import arcana_tarot as arcana
 
 CANONICAL_MAJORS = frozenset(f"{n:02}" for n in range(22))
+SUITS = ("wands", "cups", "swords", "pentacles")
+RANKS = (
+    *("ace", "two", "three", "four", "five", "six", "seven", "eight", "nine", "ten"),
+    *("page", "knight", "queen", "king"),
+)
+
+CANONICAL_CARDS = (
+    *(f"major_arcana.{n:02}" for n in range(22)),
+    *(f"minor_arcana.{suit}.{rank}" for suit in SUITS for rank in RANKS),
+)
 
 
 class PackageError(Exception):
@@ -237,6 +247,16 @@ def load_record(directory: Path) -> Deck:
         publisher_url=link("publisher"),
         product_ids=tuple((p.scheme_name, p.value) for p in m.product_ids),
     )
+
+
+def seat(key: str, from_pattern: str | None, to_pattern: str | None) -> str | None:
+    """Where a card of one pattern is in another, or None if that isn't known."""
+    found = arcana.seat_card(
+        arcana.card_id.parse(key), from_pattern=from_pattern or "", to_pattern=to_pattern or ""
+    )
+    if found.outcome == arcana.seating_outcome.unknown_pair:
+        return None
+    return found.at.to_canonical()
 
 
 def read_artwork(package: Path) -> Artwork | None:

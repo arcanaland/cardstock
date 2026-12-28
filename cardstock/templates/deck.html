@@ -8,9 +8,9 @@
   <div class="body">
     <div class="cards">
     {% for s, strip, tiles in sections %}
-      <section class="suit"><div class="shead"><h2>{{ s.title or "Major Arcana" }}{% if s.canonical_title %} <span class="canon">({{ s.canonical_title }})</span>{% endif %}</h2></div>
+      <section class="suit" id="{{ s.key }}"><div class="shead"><h2>{{ s.title or "Major Arcana" }}{% if s.canonical_title %} <span class="canon">({{ s.canonical_title }})</span>{% endif %}</h2></div>
         <div class="pool" style="background:{{ strip }}"></div>
-        <div class="grid">{% for t in tiles %}{{ m.card(t, above=(s.key == "major_arcana")) }}{% endfor %}</div>
+        <div class="grid">{% for t in tiles %}{{ m.card(t, above=(s.key == "major_arcana"), url=card_urls.get(t.key.split(":")[0])) }}{% endfor %}</div>
       </section>
     {% endfor %}
     {% if backs %}
@@ -51,12 +51,14 @@
   </div>
 </main>
 {% if art %}
-<dialog id="lb" class="lb" closedby="any" aria-labelledby="lb-title" style="--ar:{{ aspect }}">
-  <button class="lbx" type="button" data-lb="close" aria-label="{{ copy.label('lightbox-close') }}" autofocus>{{ icon("x", 20) }}</button>
-  <button class="lbnav prev" type="button" data-lb="prev" aria-label="{{ copy.label('lightbox-prev') }}">{{ icon("chevron-left", 20) }}</button>
-  <figure><div class="field" id="lb-field"></div>
-    <figcaption><span class="num" id="lb-num"></span><h1 id="lb-title"></h1><p class="lbmeta" id="lb-meta">{{ lightbox_meta or "" }}</p></figcaption></figure>
-  <button class="lbnav next" type="button" data-lb="next" aria-label="{{ copy.label('lightbox-next') }}">{{ icon("chevron-right", 20) }}</button>
-</dialog>
+{{ m.lightbox(aspect, lightbox_meta, with_text=meanings) }}
+{% for t in meanings %}
+<template data-text="{{ t.key }}">
+  <p class="keywords">{{ m.keywords(t.text) }}</p>
+  {% for key in ("light", "shadow") %}{{ m.row(t.text.row(key)) }}{% endfor %}
+  <p class="byline">{{ copy.string("meanings-by") }}{% if t.note %} {{ m.info("note-" ~ t.key, t.note) }}{% endif %}</p>
+  <a class="get primary" href="{{ t.url }}"><span>{{ copy.string("full-commentaries") }}</span>{{ icon("external-link", 16) }}</a>
+</template>
+{% endfor %}
 {% endif %}
 {% endblock %}
