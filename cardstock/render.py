@@ -23,7 +23,8 @@ SITE = "https://decks.arcana.land"
 RELEASES = "https://github.com/arcanaland/tuckbox/releases/download"
 
 # The shared look
-LOOK_CSS = ("fonts.css", "tokens.css", "footer.css")
+LOOK_CSS = ("fonts.css", "tokens.css", "footer.css", "swirl.css")
+SWIRL_JS = "swirl.js"
 DEFAULT_ASPECT = 0.58
 
 # Icons from Lucide (lucide.dev).
@@ -52,8 +53,7 @@ FEATURED = (
     "a66a83f2-cf27-4308-ba57-8c13890e4885",  # Aquatic Tarot
 )
 
-# The most stripes in the index's palettes: its header, and a row of the table (120px wide)
-HEADER_STRIPES = 200
+# The most stripes in a palette in the index's table (120px wide)
 ROW_STRIPES = 40
 
 SORTS = ("tradition", "title", "oldest", "newest")
@@ -79,9 +79,14 @@ class Look:
         self.css = tuple(
             name for name in LOOK_CSS if directory is not None and (directory / name).is_file()
         )
+        self.swirl = (
+            directory is not None
+            and "swirl.css" in self.css
+            and (directory / SWIRL_JS).is_file()
+        )
 
     def copy_into(self, out: Path) -> None:
-        """The stylesheets this site links and the fonts they load; nothing else of the look."""
+        """The stylesheets this site links, the fonts they load, and the swirl; nothing else."""
         if self.directory is None:
             return
 
@@ -89,6 +94,9 @@ class Look:
 
         for name in self.css:
             shutil.copy2(self.directory / name, out / "look" / name)
+
+        if self.swirl:
+            shutil.copy2(self.directory / SWIRL_JS, out / "look" / SWIRL_JS)
 
         if (self.directory / "fonts").is_dir():
             shutil.copytree(self.directory / "fonts", out / "look" / "fonts")
@@ -264,6 +272,7 @@ class Site:
             "nav": NAV,
             "footer": look.footer,
             "look_css": look.css,
+            "swirl": look.swirl,
             "copy": copy,
             "icon": icon,
         }
@@ -409,13 +418,6 @@ class Site:
             ("index-group-palette", [it for it in rest if not it.art]),
         )
 
-        everything = [
-            Band(s.hex, s.weight)
-            for d in self.export.decks
-            for c in d.cards
-            for s in c.swatches
-        ]
-
         return {
             "current": "index",
             "title": None,
@@ -423,7 +425,6 @@ class Site:
             "rest": rest,
             "groups": [(key, group) for key, group in groups if group],
             "sorts": SORTS,
-            "top": gradient(compress(pooled(everything), HEADER_STRIPES)),
         }
 
     def deck(self, deck: Deck) -> dict[str, object]:

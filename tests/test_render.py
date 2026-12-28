@@ -201,12 +201,34 @@ def test_the_shared_look_is_linked_and_copied(export: Path, tmp_path: Path, look
         "/look/fonts.css",
         "/look/tokens.css",
         "/look/footer.css",
+        "/look/swirl.css",
     ]
     assert '<footer class="net">shared footer</footer>' in html
     assert "fonts.googleapis.com" not in html
     assert (out / "look/fonts/forum/forum.woff2").is_file()
     assert not (out / "look/zensical.css").exists()
-    assert not (out / "look/swirl.js").exists()
+
+
+def test_the_swirl_heads_the_index_and_the_prose_pages(
+    export: Path, tmp_path: Path, look: Path
+) -> None:
+    out = build(export, tmp_path, None, look)
+    band = '<div class="band swirl">'
+    for page in ("index.html", "about/index.html", "submit/index.html"):
+        html = (out / page).read_text()
+        assert band in html, page
+        assert 'src="/look/swirl.js"' in html, page
+        assert 'class="pool bleed"' not in html, page
+    # A deck's page keeps its own colors
+    deck = (out / "id" / UUID / "index.html").read_text()
+    assert band not in deck
+    assert 'class="pool bleed"' in deck
+    assert (out / "look/swirl.js").is_file()
+
+
+def test_without_the_look_there_is_no_swirl(export: Path, tmp_path: Path) -> None:
+    out = build(export, tmp_path, None)
+    assert "swirl" not in (out / "index.html").read_text()
 
 
 def test_numerals() -> None:

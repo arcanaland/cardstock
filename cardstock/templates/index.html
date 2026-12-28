@@ -2,7 +2,7 @@
 {% import "macros.html" as m with context %}
 {% block head %}<script type="module" src="/static/index.js"></script>{% endblock %}
 {% block body %}
-<div class="pool bleed" style="background:{{ top }}"></div>
+{% include "swirl.html" %}
 <main class="wrap ix">
   <h1 class="sr">Decks</h1>
   {% if gallery %}
