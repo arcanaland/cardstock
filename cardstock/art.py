@@ -2,7 +2,7 @@
 
 import json
 import re
-from dataclasses import dataclass, field
+from dataclasses import dataclass, field, replace
 from pathlib import Path
 
 from PIL import Image
@@ -25,13 +25,14 @@ _UNINDEXED = {
 @dataclass(frozen=True)
 class Art:
     package: str  # the package's identifier
-    slug: str  # its directory name
+    slug: str  # its directory under /_/art/
     small: dict[str, str]  # card key -> thumbnail URL (the grid and the index)
     large: dict[str, str]  # card key -> URL, from the largest h<N>/ root (the lightbox)
     thumbnails: dict[str, Path]  # thumbnail URL -> the image to make it from
-    root: Path  # the largest root, copied into the site
+    root: Path  # the largest root, copied into the site or linked to
     rights: Rights
     download: str | None  # a released package's URL
+    linked: bool = False  # link to the root instead of copying it
 
     def large_size(self, key: str) -> tuple[int, int]:
         """The width and height of a card's large image."""
@@ -44,6 +45,7 @@ class Art:
 class Join:
     art: dict[str, Art] = field(default_factory=dict)  # deck uuid -> its art
     refused: dict[str, str] = field(default_factory=dict)  # deck uuid -> why not
+    unused: dict[str, str] = field(default_factory=dict)  # library folder -> why not
 
 
 # Dir where the live assets files are
@@ -95,12 +97,41 @@ def packages(reference: Path) -> dict[str, Artwork]:
     return out
 
 
-def join(decks: list[Deck], reference: Path | None) -> Join:
+def _art(pkg: Artwork, roots: list[Path], slug: str) -> Art:
+    largest = roots[-1]
+    source = _thumbnail_root(roots)
+    sources = _images(source)
+    small = {key: _thumbnail_url(slug, p, source) for key, p in sources.items()}
+
+    return Art(
+        package=pkg.identifier,
+        slug=slug,
+        small=small,
+        large={
+            key: f"{ASSETS}/art/{slug}/{p.relative_to(pkg.path).as_posix()}"
+            for key, p in _images(largest).items()
+        },
+        thumbnails={small[key]: p for key, p in sources.items()},
+        root=largest,
+        rights=pkg.rights,
+        download=None,
+    )
+
+
+def join(decks: list[Deck], reference: Path | None, library: Path | None = None) -> Join:
+    """Find each deck's art. `library` is for a site only its owner sees: any terms will do."""
     result = Join()
 
-    if reference is None:
-        return result
+    if reference is not None:
+        _join_reference(result, decks, reference)
 
+    if library is not None:
+        _join_library(result, decks, library)
+
+    return result
+
+
+def _join_reference(result: Join, decks: list[Deck], reference: Path) -> None:
     available, releases = packages(reference), _UNINDEXED | _releases(reference)
 
     for deck in decks:
@@ -124,23 +155,45 @@ def join(decks: list[Deck], reference: Path | None) -> Join:
             result.refused[deck.uuid] = f"{target}: no image root"
             continue
 
-        slug, largest = pkg.path.name, roots[-1]
-        source = _thumbnail_root(roots)
-        sources = _images(source)
-        small = {key: _thumbnail_url(slug, p, source) for key, p in sources.items()}
+        art = _art(pkg, roots, pkg.path.name)
+        result.art[deck.uuid] = replace(art, download=releases.get(target))
 
-        result.art[deck.uuid] = Art(
-            package=target,
-            slug=slug,
-            small=small,
-            large={
-                key: f"{ASSETS}/art/{slug}/{p.relative_to(pkg.path).as_posix()}"
-                for key, p in _images(largest).items()
-            },
-            thumbnails={small[key]: p for key, p in sources.items()},
-            root=largest,
-            rights=pkg.rights,
-            download=releases.get(target),
-        )
 
-    return result
+def _join_library(result: Join, decks: list[Deck], library: Path) -> None:
+    """Add art from a deck library, for the decks that don't have any yet."""
+    by_record = {d.identifier: d for d in decks}
+    by_package = {d.surrogate_for: d for d in decks if d.surrogate_for is not None}
+
+    for manifest in sorted(library.glob("*/deck.toml")):
+        folder = manifest.parent
+        pkg = read_artwork(folder)
+
+        if pkg is None:
+            result.unused[folder.name] = "can't be read, or has no identifier"
+            continue
+
+        roots = _image_roots(folder)
+
+        if not roots:
+            result.unused[folder.name] = "no image root"
+            continue
+
+        named = (by_record[r] for r in pkg.records if r in by_record)
+        deck = next(named, None) or by_package.get(pkg.identifier)
+
+        if deck is None:
+            result.unused[folder.name] = (
+                f"no such record: {', '.join(pkg.records)}"
+                if pkg.records
+                else "names no record"
+            )
+            continue
+
+        if (found := result.art.get(deck.uuid)) is not None:
+            result.unused[folder.name] = f"{deck.name} already has art from {found.package}"
+            continue
+
+        # By UUID, as a folder here can have the name of a reference package, or any other
+        art = _art(pkg, roots, f"library/{deck.uuid}")
+        result.art[deck.uuid] = replace(art, linked=True)
+        result.refused.pop(deck.uuid, None)

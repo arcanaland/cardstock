@@ -107,6 +107,7 @@ class Artwork:
     identifier: str
     redistribution: str
     rights: Rights
+    records: tuple[str, ...]  # the database records it says are of this deck
 
 
 def _rating(ratings: arcana.content_ratings) -> tuple[tuple[str, str], ...]:
@@ -260,13 +261,16 @@ def seat(key: str, from_pattern: str | None, to_pattern: str | None) -> str | No
 
 
 def read_artwork(package: Path) -> Artwork | None:
-    """A deck directory with art (e.g., a reference-decks package)."""
+    """A deck directory with art."""
     try:
         m = arcana.load_deck(package).metadata
     except arcana.deck_error:
         return None
 
-    if m.identifier is None:  # nothing can name it as the deck it's a surrogate for
+    if m.identifier is None:
         return None
 
-    return Artwork(package, m.identifier, m.redistribution.name, _rights(m))
+    # v2.1 feature (emits a warning until new libarcana supports it fully)
+    records = tuple(r.target for r in m.related if r.rel_name == "record")
+
+    return Artwork(package, m.identifier, m.redistribution.name, _rights(m), records)
