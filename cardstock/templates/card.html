@@ -1,13 +1,6 @@
 {% extends "base.html" %}
 {% import "macros.html" as m with context %}
 {% block head %}
-<link rel="canonical" href="{{ canonical }}">
-<meta property="og:type" content="article">
-<meta property="og:url" content="{{ canonical }}">
-<meta property="og:title" content="{{ title }}">
-<meta property="og:description" content="{{ text.keywords | join(", ") }}">
-{% if tile.large %}<meta property="og:image" content="{{ site }}{{ tile.large }}">
-{% endif %}
 {% if others %}<script type="module" src="{{ assets }}/static/lightbox.js"></script>{% endif %}
 {% endblock %}
 {% block body %}

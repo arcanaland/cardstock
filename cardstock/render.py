@@ -10,7 +10,7 @@ from pathlib import Path
 from urllib.parse import urlsplit
 
 from jinja2 import Environment, PackageLoader, StrictUndefined, select_autoescape
-from markupsafe import Markup
+from markupsafe import Markup, escape
 
 from cardstock import thumbnails
 from cardstock.arcana import CANONICAL_CARDS, SUITS, Card, Deck, Rights, seat
@@ -21,6 +21,7 @@ from cardstock.content import Content, description
 from cardstock.inputs import Export
 
 SITE = "https://decks.arcana.land"
+NOT_FOUND = "404.html"
 RELEASES = "https://github.com/arcanaland/tuckbox/releases/download"
 
 # The shared look
@@ -182,6 +183,11 @@ def card_url(key: str) -> str:
     """major_arcana.00 -> /major/00/"""
     arcana, _, rest = key.partition("_arcana.")
     return f"/{arcana}/{rest.replace('.', '/')}/"
+
+
+def canonical_url(path: str) -> str:
+    """The address of a page's file: /major/00/index.html -> https://.../major/00/"""
+    return f"{SITE}/{path.lstrip('/').removesuffix('index.html')}"
 
 
 def _suit_name(key: str, deck: Deck) -> str:
@@ -391,7 +397,7 @@ class Site:
             self._page(out, "index.html", "index.html", **self.index()),
             self._page(
                 out,
-                "404.html",
+                NOT_FOUND,
                 "404.html",
                 current=None,
                 title=self.copy.label("not-found-heading"),
@@ -425,6 +431,7 @@ class Site:
                     current=name,
                     title=prose.title or label,
                     html=prose.html,
+                    summary=self.copy.label("about-description") if name == "about" else None,
                 )
             )
 
@@ -453,8 +460,20 @@ class Site:
             cache,
         )
         self._write_redirects(out)
+        self._write_sitemap(out, pages)
 
         return pages
+
+    def _write_sitemap(self, out: Path, pages: list[Path]) -> None:
+        """The canonical URL of every page but the 404."""
+        paths = [p.relative_to(out).as_posix() for p in pages]
+        urls = [canonical_url(path) for path in paths if path != NOT_FOUND]
+        (out / "sitemap.xml").write_text(
+            '<?xml version="1.0" encoding="UTF-8"?>\n'
+            '<urlset xmlns="http://www.sitemaps.org/schemas/sitemap/0.9">\n'
+            + "".join(f"<url><loc>{escape(url)}</loc></url>\n" for url in urls)
+            + "</urlset>\n"
+        )
 
     def _write_redirects(self, out: Path) -> None:
         """The host's redirects file, once no deck can take a directory the site uses."""
@@ -478,7 +497,15 @@ class Site:
     def _page(self, out: Path, path: str, template: str, **context: object) -> Path:
         target = out / path.lstrip("/")
         target.parent.mkdir(parents=True, exist_ok=True)
-        target.write_text(self.env.get_template(template).render(**self.common, **context))
+        head = {
+            "canonical": None if path == NOT_FOUND else canonical_url(path),
+            "page_title": None,  # when <title> isn't just the page's title
+            "og_type": "website",
+            "summary": None,
+            "image": None,
+        }
+        html = self.env.get_template(template).render(self.common | head | context)
+        target.write_text(html)
         if unwritten := self.copy.take_unwritten():
             self.unwritten[path.lstrip("/")] = unwritten
         return target
@@ -530,6 +557,7 @@ class Site:
         return {
             "current": "index",
             "title": None,
+            "summary": self.copy.label("home-description"),
             "gallery": gallery,
             "rest": rest,
             "groups": [(key, group) for key, group in groups if group],
@@ -655,6 +683,10 @@ class Site:
         return {
             "current": "meanings",
             "title": names[key],
+            "page_title": self.copy.label("card-page-title").format(card=names[key]),
+            "og_type": "article",
+            "summary": ", ".join(text.keywords),
+            "image": f"{SITE}{shown.large}" if shown.large is not None else None,
             "tile": shown,
             "size": art.large_size(key) if art and shown.large is not None else None,
             "placeholder": gradient(list(shown.bands), "180deg") if shown.bands else None,
@@ -672,8 +704,6 @@ class Site:
             "names": self.other_names(key, rws),
             "others": self.other_decks(key, rws),
             "variant_suffix": VARIANT_SUFFIX,
-            "canonical": f"{SITE}{card_url(key)}",
-            "site": SITE,
         }
 
     def deck(self, deck: Deck) -> dict[str, object]:
@@ -687,10 +717,15 @@ class Site:
         rated = [c for c in with_variants(deck.cards) if c.rating]
         rights = art.rights if art else deck.rights
         permalink = f"{SITE}/id/{deck.uuid}"
+        image = next((t.large for t in tiles if t.large is not None), None)
+        is_rws = deck.uuid == RWS
+        summary = self.copy.label("rider-waite-smith-description") if is_rws else None
 
         return {
             "current": "meanings" if self.commentaries and deck.uuid == RWS else "index",
             "title": deck.name,
+            "summary": summary,
+            "image": None if image is None else f"{SITE}{image}",
             "deck": deck,
             "description": description(deck.description or ""),
             "aspect": deck.aspect_ratio or DEFAULT_ASPECT,
