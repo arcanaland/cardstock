@@ -30,6 +30,10 @@ Esoterica = Annotated[
     Path | None,
     Parameter(help="Directory of the McElroy and Waite .toml files, for the card pages"),
 ]
+Library = Annotated[
+    Path | None,
+    Parameter(help="Your own deck library, for artwork. Its decks must name their records"),
+]
 CopyDir = Annotated[Path, Parameter(help="Directory of about.md and submit.md")]
 LookDir = Annotated[
     Path | None, Parameter(help="The shared look (web's look/): fonts, colours, the footer")
@@ -44,6 +48,7 @@ def _build(
     esoterica: Path | None,
     out: Path,
     strict: bool = False,
+    library: Path | None = None,
 ) -> int:
     if art is not None and not art.is_dir():
         print(f"error: --art {art}: not a directory", file=sys.stderr)
@@ -51,6 +56,10 @@ def _build(
 
     if esoterica is not None and not esoterica.is_dir():
         print(f"error: --esoterica {esoterica}: not a directory", file=sys.stderr)
+        return 1
+
+    if library is not None and not library.is_dir():
+        print(f"error: --library {library}: not a directory", file=sys.stderr)
         return 1
 
     if not copy.is_dir():
@@ -79,7 +88,7 @@ def _build(
             return 1
         print(f"warning: {problem}", file=sys.stderr)
 
-    joined = join(list(export.decks), art)
+    joined = join(list(export.decks), art, library)
     try:
         site = Site(export, joined, Content(copy), Look(look), commentaries)
         pages = site.write(out, CACHE)
@@ -94,6 +103,9 @@ def _build(
 
     for uuid, why in joined.refused.items():
         print(f"art: {names[uuid]}: palettes only, {why}")
+
+    for folder, why in joined.unused.items():
+        print(f"library: {folder}: not used, {why}")
 
     print(f"{len(export.decks)} decks, {len(pages)} pages -> {out} (source: {export.source})")
 
@@ -136,16 +148,20 @@ def serve(
     copy: CopyDir = CONTENT,
     look: LookDir = None,
     esoterica: Esoterica = None,
+    library: Library = None,
     port: int = 8000,
 ) -> int:
-    """Build into a temporary directory and serve it locally."""
+    """Build into a temporary directory and serve it locally.
+
+    Only this command takes a library: its art may not be anyone else's to see, so it must
+    never be in a site that could be deployed."""
     with tempfile.TemporaryDirectory(prefix="cardstock-") as tmp:
         root = Path(tmp)
         current = {"n": 0}
 
         def rebuild() -> bool:
             out = root / str(current["n"] + 1)
-            if _build(input, art, copy, look, esoterica, out):
+            if _build(input, art, copy, look, esoterica, out, library=library):
                 return False
             current["n"] += 1
             return True

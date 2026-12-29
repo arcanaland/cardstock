@@ -433,9 +433,14 @@ class Site:
         self.look.copy_into(assets)
 
         for art in self.joined.art.values():
+            target = assets / "art" / art.slug / art.root.name
+            if art.linked:
+                target.parent.mkdir(parents=True, exist_ok=True)
+                target.symlink_to(art.root.resolve(), target_is_directory=True)
+                continue
             shutil.copytree(
                 art.root,
-                assets / "art" / art.slug / art.root.name,
+                target,
                 ignore=lambda d, names: [
                     n
                     for n in names

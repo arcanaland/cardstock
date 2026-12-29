@@ -260,6 +260,15 @@ figure.card {
 .field img.in {
   opacity: 1;
 }
+/* hide the placeholder once the image loads */
+.field:has(img.in) i {
+  visibility: hidden;
+  transition: visibility 0s .5s;
+}
+.field:has(img.in) {
+  box-shadow: none;
+  filter: drop-shadow(0 1px 2px var(--edge));
+}
 button.field {
   width: 100%;
   padding: 0;
@@ -545,6 +554,9 @@ dl.f dd {
   height: 100%;
   box-shadow: 0 1px 3px var(--edge),0 0 0 1px var(--edge),0 6px 18px -8px rgba(0,0,0,.35);
 }
+.fc .field:has(img.in) {
+  filter: drop-shadow(0 1px 2px var(--edge)) drop-shadow(0 4px 7px rgba(0,0,0,.2));
+}
 .fc.l {
   rotate: -8deg;
   translate: -84% 4px;
@@ -796,6 +808,9 @@ dialog.lb figure {
 }
 #lb-field img {
   opacity: 1;
+  transition: none;
+}
+#lb-field i {
   transition: none;
 }
 /* A card with no art: its colors, each with its hex code. The code can be taller than its band */

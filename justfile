@@ -56,3 +56,7 @@ build art="../reference-decks" look="../web/look":
 # Build and serve on 127.0.0.1, rebuilding when the copy changes
 serve port="8000" art="../reference-decks" look="../web/look":
     uv run --frozen cardstock serve --input inputs/tuckbox --esoterica inputs/esoterica --art {{art}} --look {{look}} --port {{port}}
+
+# Serve the site locally with assets from local library
+serve-library port="8000" library=(home_directory() / ".local/share/tarot/decks") art="../reference-decks" look="../web/look":
+    uv run --frozen cardstock serve --library {{library}} --input inputs/tuckbox --esoterica inputs/esoterica --art {{art}} --look {{look}} --port {{port}}

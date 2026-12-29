@@ -92,6 +92,8 @@ function show(tile) {
     image.alt = name && suffix ? `${name} ${suffix}` : name;
     image.decoding = "sync"; // no blank first frame
     image.src = small;
+    if (image.complete) image.classList.add("in"); // mark as done
+    else image.addEventListener("load", () => image.classList.add("in"));
     field.append(image);
     if (large && large !== small) sharpen(image, large);
   }
@@ -126,6 +128,7 @@ function show(tile) {
 async function sharpen(image, src) {
   const larger = new Image();
   larger.alt = image.alt;
+  larger.className = "in";
   larger.src = src;
   try {
     await larger.decode();
