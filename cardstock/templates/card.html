@@ -28,6 +28,7 @@
     <section class="waite">
       <h2 class="source">{{ copy.string("commentary-by") }}</h2>
       {{ m.passages(waite, waite_groups, section.title or "") }}
+      <p class="byline">{{ copy.string("commentary-source") }}</p>
     </section>
 
     {% if names %}

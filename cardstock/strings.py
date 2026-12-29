@@ -25,8 +25,10 @@ STRINGS = {
     "incident involving The Tower card.",
     # The card pages
     "nav-meanings": "Meanings",
-    "meanings-by": "Meanings by [Mark McElroy](https://www.markmcelroy.com/)",
+    "meanings-by": "Meanings by [Mark McElroy](https://www.markmcelroy.com/) (2014)",
     "commentary-by": "Commentary by Arthur E. Waite",
+    "commentary-source": "The Pictorial Key to the Tarot by "
+    "[A. E. Waite](https://en.wikipedia.org/wiki/A._E._Waite) (1910)",
     "full-commentaries": "Full Commentaries",
     "also-known-as-heading": "Alternate Names",
     "other-decks-heading": "Other Decks",

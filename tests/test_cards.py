@@ -63,6 +63,7 @@ def test_a_page_shows_both_sources_apart(site: Path) -> None:
     assert "First of" not in mcelroy
     assert "<p>First of minor_arcana.cups.queen.</p><p>Second.</p>" in waite
     assert "<h2>A Potential Future (Reversed)</h2><p>Turned.</p>" in waite
+    assert "The Pictorial Key to the Tarot by <a" in waite
     assert "The Printed Heading" in mcelroy
     assert "For the Cups" in mcelroy
     assert "Water things." in mcelroy
