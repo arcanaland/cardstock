@@ -85,6 +85,8 @@ def test_strings_lists_exactly_the_strings_the_site_uses() -> None:
     # The keys that are not written out in a template
     used |= {"index-group-art", "index-group-palette", "nav-meanings", "reseated"}
     used |= {"reversed.text", "reversed_label"}
+    used |= {"home-description", "about-description", "rider-waite-smith-description"}
+    used |= {"card-page-title"}
     used |= {*ROWS, *ADVICE, *DIVINATION, *CORRESPONDENCES} - {"text"}  # it has no label
     used |= {f"family.{f}" for f in ("advice", "symbols", "divination", "correspondences")}
     used |= {"family.groups", "group.suits", "group.ranks", "group.all"}

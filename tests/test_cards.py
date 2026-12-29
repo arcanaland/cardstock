@@ -10,7 +10,8 @@ from cardstock.art import join
 from cardstock.commentary import read_commentaries
 from cardstock.content import Content
 from cardstock.inputs import read_export
-from cardstock.render import RWS, Look, Site, SiteError, card_url
+from cardstock.render import RWS, SITE, Look, Site, SiteError, card_url
+from cardstock.strings import STRINGS
 from tests.conftest import SURROGATE, UUID, make_esoterica, make_full_deck, make_names
 
 RWS_PATTERN = "land.arcana/pattern/rider-waite-smith"
@@ -55,6 +56,42 @@ def test_the_art_has_its_size_and_colors_before_it_loads(site: Path) -> None:
     art = page(site, "/minor/wands/nine/").split('<div class="art">')[1].split(">")[0]
     assert 'width="6" height="10"' in art
     assert 'style="background:linear-gradient(180deg,' in art
+
+
+def test_the_sitemap_lists_each_page_by_its_canonical_url(site: Path) -> None:
+    urls = re.findall(r"<loc>([^<]+)</loc>", (site / "sitemap.xml").read_text())
+    assert len(urls) == len(set(urls))
+    assert {f"{SITE}{card_url(key)}" for key in CANONICAL_CARDS} < set(urls)
+    written = {p for p in site.rglob("*.html") if p.name != "404.html"}
+    assert {site / url.removeprefix(f"{SITE}/") / "index.html" for url in urls} == written
+    for url in urls:
+        html = page(site, url.removeprefix(SITE))
+        assert re.findall(r'<link rel="canonical" href="([^"]+)"', html) == [url]
+        assert re.findall(r'<meta property="og:url" content="([^"]+)"', html) == [url]
+
+
+def test_a_card_is_described_by_its_keywords(site: Path) -> None:
+    html = page(site, "/major/16/")
+    assert '<meta name="description" content="one major_arcana.16, two">' in html
+    assert '<meta property="og:description" content="one major_arcana.16, two">' in html
+    assert '<meta property="og:type" content="article">' in html
+
+
+def test_only_the_title_tag_uses_the_card_title_pattern(
+    export: Path, tmp_path: Path, monkeypatch: pytest.MonkeyPatch
+) -> None:
+    monkeypatch.setitem(STRINGS, "card-page-title", "Before {card} After")
+    make_full_deck(export, tmp_path / "ref", RWS, "rws", "rider-waite-smith")
+    manifest = export / "records" / RWS[:2] / RWS / "deck.toml"
+    manifest.write_text(manifest.read_text() + '[cards."major_arcana.16"]\nname = "Tower"\n')
+    e = read_export(export)
+    commentaries = read_commentaries(make_esoterica(tmp_path / "esoterica"))
+    out = tmp_path / "site"
+    Site(e, join(list(e.decks), None), Content(None), Look(None), commentaries).write(out)
+    html = page(out, "/major/16/")
+    assert "<title>Before Tower After | Arcana Land</title>" in html
+    assert "<h1>Tower</h1>" in html
+    assert '<meta property="og:title" content="Tower">' in html
 
 
 def test_a_page_shows_both_sources_apart(site: Path) -> None:

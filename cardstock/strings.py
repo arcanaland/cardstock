@@ -5,6 +5,13 @@ STRINGS = {
     "theme-to-light": "Light mode",
     "theme-to-dark": "Dark mode",
     "menu-label": "Menu",
+    "home-description": "A database of tarot decks that have been preserved and digitized in a "
+    "standardized format. Our goal is to make digital tarot accessible, open and free.",
+    "about-description": "A database of tarot decks in Arcana Land's standardized tarot "
+    "deck format. The data is freely available under the CC0-1.0 license.",
+    "rider-waite-smith-description": "The Rider-Waite-Smith tarot deck, with card meanings "
+    "by Mark McElroy and commentary by Arthur E. Waite from The Pictorial Key to the Tarot.",
+    "card-page-title": "{card} Tarot Card Meaning",
     # The deck page
     "card-back-heading": "Card Back",
     "no-buy-link": "Unavailable for purchase",

@@ -6,7 +6,7 @@ import pytest
 from cardstock.art import join
 from cardstock.content import CONTENT, Content
 from cardstock.inputs import read_export
-from cardstock.render import FEATURED, Look, Site, long_date, numeral
+from cardstock.render import FEATURED, SITE, Look, Site, long_date, numeral
 from tests.conftest import MANIFEST, OPEN, SURROGATE, UUID, make_artwork, make_record
 
 
@@ -382,10 +382,30 @@ def test_a_renamed_suit_is_followed_by_its_canonical_name(export: Path, tmp_path
     assert "<h2>Major Arcana</h2>" in html
 
 
+def test_a_deck_page_has_an_image_only_when_its_art_is_shown(
+    export: Path, tmp_path: Path
+) -> None:
+    path = f"id/{UUID}/index.html"
+    assert "og:image" not in (build(export, tmp_path, None) / path).read_text()
+    out = build(export, tmp_path, make_artwork(tmp_path / "ref"))
+    found = re.findall(r'<meta property="og:image" content="([^"]+)"', (out / path).read_text())
+    assert len(found) == 1
+    assert (out / found[0].removeprefix(f"{SITE}/")).is_file()
+
+
+def test_a_page_with_no_text_for_it_has_no_description(export: Path, tmp_path: Path) -> None:
+    out = build(export, tmp_path, None)
+    for path in ("submit/index.html", f"id/{UUID}/index.html"):
+        assert "description" not in (out / path).read_text().split("</head>")[0]
+    assert '<meta name="description"' in (out / "about/index.html").read_text()
+
+
 def test_there_is_a_page_for_missing_paths(export: Path, tmp_path: Path) -> None:
     html = (build(export, tmp_path, None) / "404.html").read_text()
     assert '<a class="logo" href="https://arcana.land/">' in html
     assert 'href="/_/static/site.css"' in html  # absolute: it's served at any path
+    assert "canonical" not in html
+    assert "og:" not in html
 
 
 @pytest.mark.parametrize("with_art", [True, False])

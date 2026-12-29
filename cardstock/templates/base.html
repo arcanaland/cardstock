@@ -3,7 +3,19 @@
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width,initial-scale=1">
-<title>{% if title %}{{ title }} | {% endif %}Arcana Land</title>
+<title>{% if page_title or title %}{{ page_title or title }} | {% endif %}Arcana Land</title>
+{% if canonical %}
+{% if summary %}<meta name="description" content="{{ summary }}">
+{% endif %}
+<link rel="canonical" href="{{ canonical }}">
+<meta property="og:type" content="{{ og_type }}">
+<meta property="og:url" content="{{ canonical }}">
+<meta property="og:title" content="{{ title or "Arcana Land" }}">
+{% if summary %}<meta property="og:description" content="{{ summary }}">
+{% endif %}
+{% if image %}<meta property="og:image" content="{{ image }}">
+{% endif %}
+{% endif %}
 <link rel="icon" type="image/svg+xml" href="{{ assets }}/static/favicon.svg">
 {% for sheet in look_css %}<link rel="stylesheet" href="{{ assets }}/look/{{ sheet }}">
 {% endfor %}<link rel="stylesheet" href="{{ assets }}/static/site.css">
