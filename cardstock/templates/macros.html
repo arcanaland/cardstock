@@ -21,6 +21,11 @@
 </figure>
 {%- endmacro %}
 
+{# A deck's name for something, then the usual one if that's different #}
+{% macro named(n) -%}
+{% if n.url %}<a href="{{ n.url }}">{% endif %}{{ n.name }}{% if n.standard %}{% if n.name %} {% endif %}<span class="canon">({{ n.standard }})</span>{% endif %}{% if n.url %}</a>{% endif %}
+{%- endmacro %}
+
 {% macro dl(rows) -%}
 <dl class="f">{% for r in rows %}<dt>{{ r.label }}</dt><dd>{{ r.value }}</dd>{% endfor %}</dl>
 {%- endmacro %}

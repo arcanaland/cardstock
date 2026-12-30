@@ -13,7 +13,7 @@ from jinja2 import Environment, PackageLoader, StrictUndefined, select_autoescap
 from markupsafe import Markup, escape
 
 from cardstock import thumbnails
-from cardstock.arcana import CANONICAL_CARDS, SUITS, Card, Deck, Link, Rights, seat
+from cardstock.arcana import CANONICAL_CARDS, RANKS, SUITS, Card, Deck, Link, Rights, seat
 from cardstock.art import ASSETS, IMAGE_SUFFIXES, Art, Join
 from cardstock.color import Band, compress, gradient, pooled
 from cardstock.commentary import REVERSED, Commentaries, Text
@@ -172,6 +172,25 @@ class Meaning:
 
 
 @dataclass(frozen=True)
+class Named:
+    """A name in a roster."""
+
+    name: str  # "" when the deck gives none
+    standard: str | None  # the usual name, when the deck's is another
+    numeral: str = ""
+    url: str | None = None
+
+
+@dataclass(frozen=True)
+class Roster:
+    """What a deck calls its cards, for a page that doesn't show them."""
+
+    majors: tuple[Named, ...]
+    minors: tuple[tuple[str, tuple[Named, ...]], ...]  # each row's string, and its names
+    titled: tuple[tuple[str, tuple[Named, ...]], ...]  # each suit's minors with their own names
+
+
+@dataclass(frozen=True)
 class Video:
     """What a deck's page plays."""
 
@@ -203,6 +222,15 @@ def _suit_name(key: str, deck: Deck) -> str:
 def _bare(name: str) -> str:
     """A card's name for comparing: no case, and no leading "The"."""
     return name.casefold().removeprefix("the ")
+
+
+def _has_own_name(card: Card, rank: str, suit: str) -> bool:
+    """Whether a minor is called more than its rank and suit, in the deck's words for them."""
+    name = card.name.casefold()
+    _, plain_suit, plain_rank = card.key.split(".")
+    if name in ("", f"{plain_rank} of {plain_suit}"):
+        return False
+    return not (rank.casefold() in name and suit.casefold() in name)
 
 
 def numeral(number: str) -> str:
@@ -740,6 +768,61 @@ class Site:
             "variant_suffix": VARIANT_SUFFIX,
         }
 
+    def _major(self, card: Card, deck: Deck, url: str | None) -> Named:
+        """A major's name in a deck, and the usual one if that's different."""
+        usual = {c.key: c.name for c in self.rws.cards} if self.rws is not None else {}
+        at = None
+        if self.rws is not None and card.key in CANONICAL_CARDS:
+            at = seat(card.key, deck.pattern, self.rws.pattern)
+        name, standard = card.name, usual.get(at or "")
+        if standard is not None and at != card.key and name == usual[card.key]:
+            name = ""  # the record has no name, and libarcana's is for another tradition
+        if standard is not None and _bare(name) == _bare(standard):
+            standard = None
+        return Named(name, standard, numeral(card.number), url)
+
+    def _roster(self, deck: Deck) -> Roster:
+        urls = self.card_urls(deck)
+        suits = [s for s in deck.sections if s.key != "major_arcana"]
+        pips = [r for r in deck.ranks if r.key in RANKS[:10]]
+        courts = [r for r in deck.ranks if r not in pips]
+        minors = [("suits", suits), ("courts", courts)]
+        if any(r.canonical_title for r in pips):
+            minors.append(("pips", pips))
+
+        ranks = {r.key: r.title for r in deck.ranks}
+        titled = []
+        for s in suits:
+            suit = s.title or s.key.capitalize()
+            named = [(c, ranks[c.key.rsplit(".", 1)[1]]) for c in s.cards]
+            own = tuple(
+                Named(c.name, rank, url=urls.get(c.key))
+                for c, rank in named
+                if _has_own_name(c, rank, suit)
+            )
+            if own:
+                titled.append((suit, own))
+
+        return Roster(
+            tuple(
+                self._major(c, deck, urls.get(c.key))
+                for s in deck.sections
+                if s.key == "major_arcana"
+                for c in s.cards
+            ),
+            tuple(
+                (
+                    key,
+                    tuple(
+                        Named(g.title or g.key.capitalize(), g.canonical_title) for g in groups
+                    ),
+                )
+                for key, groups in minors
+                if groups
+            ),
+            tuple(titled),
+        )
+
     def _sources(self, deck: Deck, player: bool) -> list[Row]:
         """What the record was made from, and where to see the deck."""
         rows: list[tuple[str, str | Markup | None]] = [
@@ -790,6 +873,7 @@ class Site:
             "description": description(deck.description or ""),
             "aspect": deck.aspect_ratio or DEFAULT_ASPECT,
             "with_cards": with_cards,
+            "roster": None if with_cards else self._roster(deck),
             "video": video,
             "row": gradient(bands(deck.cards)),
             "sections": sections,

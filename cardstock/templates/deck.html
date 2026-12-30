@@ -26,6 +26,24 @@
     {% endif %}
     </div>
     {% endif %}
+    {% if roster %}
+    <div class="cards roster">
+    {% if roster.majors %}
+      <section class="suit"><div class="shead"><h2>{{ copy.string("major-arcana") }}</h2></div>
+        <ul>{% for n in roster.majors %}<li><span class="num">{{ n.numeral }}</span><span>{{ m.named(n) }}</span></li>{% endfor %}</ul>
+      </section>
+    {% endif %}
+    {% if roster.minors %}
+      <section class="suit"><div class="shead"><h2>{{ copy.string("minor-arcana") }}</h2></div>
+        <dl class="f">{% for key, names in roster.minors %}<dt>{{ copy.string(key) }}</dt><dd>{% for n in names %}{{ m.named(n) }}{% if not loop.last %}, {% endif %}{% endfor %}</dd>{% endfor %}</dl>
+        {% for suit, names in roster.titled %}
+        <h3>{{ suit }}</h3>
+        <ul>{% for n in names %}<li>{{ m.named(n) }}</li>{% endfor %}</ul>
+        {% endfor %}
+      </section>
+    {% endif %}
+    </div>
+    {% endif %}
     <aside class="side">
       {% if description %}<div class="about">{{ description }}</div>{% endif %}
 
