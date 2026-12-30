@@ -16,7 +16,7 @@ def copy(tmp_path: Path) -> Path:
     d.mkdir()
     for name in ("about", "submit"):
         (d / f"{name}.md").write_text("Words.\n")
-    (d / "decks.toml").write_text("")
+    (d / "curated.toml").write_text("")
     return d
 
 
@@ -98,30 +98,30 @@ def test_strict_names_the_page_and_the_string(
     assert errors == [f"error: {page}: unwritten text: {key}"]
 
 
-def test_strict_needs_picks(
+def test_strict_needs_curated(
     export: Path, copy: Path, capsys: pytest.CaptureFixture[str]
 ) -> None:
     make_names(export)
-    (copy / "decks.toml").unlink()
+    (copy / "curated.toml").unlink()
     assert run(export, copy) == 1
-    assert "decks.toml: no such file" in capsys.readouterr().err
+    assert "curated.toml: no such file" in capsys.readouterr().err
     assert run(export, copy, strict=False) == 0
 
 
-def test_bad_picks_fail_any_build(
+def test_a_bad_curated_file_fails_any_build(
     export: Path, copy: Path, capsys: pytest.CaptureFixture[str]
 ) -> None:
     make_names(export)
-    (copy / "decks.toml").write_text('featured = ["thoth"]\n')
+    (copy / "curated.toml").write_text('featured = ["thoth"]\n')
     assert run(export, copy, strict=False) == 1
-    assert "decks.toml: 'thoth' is not a deck's UUID" in capsys.readouterr().err
+    assert "curated.toml: 'thoth' is not a deck's UUID" in capsys.readouterr().err
 
 
-def test_a_picked_deck_that_is_not_in_the_export_is_only_a_warning(
+def test_a_curated_deck_that_is_not_in_the_export_is_only_a_warning(
     export: Path, copy: Path, capsys: pytest.CaptureFixture[str]
 ) -> None:
     make_names(export)
     missing = "99999999-9999-4999-8999-999999999999"
-    (copy / "decks.toml").write_text(f'featured = ["{missing}"]\n')
+    (copy / "curated.toml").write_text(f'featured = ["{missing}"]\n')
     assert run(export, copy) == 0
     assert f"no deck {missing}" in capsys.readouterr().err

@@ -1,4 +1,4 @@
-"""The decks and videos a person picked for the site."""
+"""The decks and videos curated for the site."""
 
 import re
 import tomllib
@@ -7,8 +7,8 @@ from dataclasses import dataclass, field
 from pathlib import Path
 
 
-class PicksError(Exception):
-    """A decks.toml that can't be used."""
+class CuratedError(Exception):
+    """A curated.toml that can't be used."""
 
 
 def is_youtube_id(text: str) -> bool:
@@ -38,7 +38,7 @@ class GuestVideo:
 
 
 @dataclass(frozen=True, slots=True)
-class Picks:
+class Curated:
     """Decks are named by UUID. One that the export doesn't have is skipped."""
 
     card_pages: str | None = None  # the deck the card pages show
@@ -56,14 +56,14 @@ class Picks:
         return tuple(dict.fromkeys((*shown, *self.featured, *self.guest_videos)))
 
 
-def read_picks(path: Path) -> Picks:
+def read_curated(path: Path) -> Curated:
     try:
         table = tomllib.loads(path.read_text())
         videos = table.pop("guest_videos", {})
-        return Picks(
+        return Curated(
             featured=tuple(table.pop("featured", ())),
             guest_videos={uuid: GuestVideo(**video) for uuid, video in videos.items()},
             **table,
         )
     except (ValueError, TypeError, AttributeError) as e:
-        raise PicksError(f"{path}: {e}") from e
+        raise CuratedError(f"{path}: {e}") from e

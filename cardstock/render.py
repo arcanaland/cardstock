@@ -18,8 +18,8 @@ from cardstock.art import ASSETS, IMAGE_SUFFIXES, Art, Join
 from cardstock.color import Band, compress, gradient, pooled
 from cardstock.commentary import REVERSED, Commentaries, Text
 from cardstock.content import Content, description
+from cardstock.curated import Curated, is_youtube_id
 from cardstock.inputs import Export
-from cardstock.picks import Picks, is_youtube_id
 
 SITE = "https://decks.arcana.land"
 NOT_FOUND = "404.html"
@@ -358,19 +358,19 @@ class Site:
         joined: Join,
         copy: Content,
         look: Look,
-        picks: Picks,
+        curated: Curated,
         commentaries: Commentaries | None = None,
     ) -> None:
         self.export = export
         self.joined = joined
         self.copy = copy
         self.look = look
-        self.picks = picks
+        self.curated = curated
         self.commentaries = commentaries
-        self.rws = next((d for d in export.decks if d.uuid == picks.card_pages), None)
+        self.rws = next((d for d in export.decks if d.uuid == curated.card_pages), None)
         if commentaries is not None:
             if self.rws is None:
-                raise SiteError(f"no deck {picks.card_pages}, which the card pages show")
+                raise SiteError(f"no deck {curated.card_pages}, which the card pages show")
             if gone := set(CANONICAL_CARDS) - {c.key for c in self.rws.cards}:
                 raise SiteError(f"{self.rws.name} has no {', '.join(sorted(gone))}")
         # page -> the keys and files whose placeholders it shows, as of the last write
@@ -567,10 +567,10 @@ class Site:
     def index(self) -> dict[str, object]:
         items = [self.item(d) for d in self.export.decks]
         by_uuid = {it.deck.uuid: it for it in items}
-        gallery = [by_uuid[uuid] for uuid in self.picks.featured if uuid in by_uuid]
+        gallery = [by_uuid[uuid] for uuid in self.curated.featured if uuid in by_uuid]
 
         rest = sorted(
-            (it for it in items if it.deck.uuid not in self.picks.featured),
+            (it for it in items if it.deck.uuid not in self.curated.featured),
             key=lambda it: it.deck.name.casefold(),
         )
 
@@ -752,7 +752,7 @@ class Site:
         if deck.official_video is not None:
             found = youtube_id(deck.official_video.url)
             return None if found is None else Video(found)
-        guest = self.picks.guest_videos.get(deck.uuid)
+        guest = self.curated.guest_videos.get(deck.uuid)
         if guest is None:
             return None
         creator = _link(guest.channel, guest.creator)
@@ -773,7 +773,7 @@ class Site:
         rights = art.rights if art else deck.rights
         permalink = f"{SITE}/id/{deck.uuid}"
         image = next((t.large for t in tiles if t.large is not None), None)
-        is_rws = deck.uuid == self.picks.card_pages
+        is_rws = deck.uuid == self.curated.card_pages
         summary = self.copy.label("rider-waite-smith-description") if is_rws else None
 
         return {

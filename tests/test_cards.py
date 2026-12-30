@@ -9,15 +9,15 @@ from cardstock.arcana import CANONICAL_CARDS, PackageError, seat
 from cardstock.art import join
 from cardstock.commentary import read_commentaries
 from cardstock.content import Content
+from cardstock.curated import Curated
 from cardstock.inputs import read_export
-from cardstock.picks import Picks
 from cardstock.render import SITE, Look, Site, SiteError, card_url
 from cardstock.strings import STRINGS
 from tests.conftest import SURROGATE, UUID, make_esoterica, make_full_deck, make_names
 
 RWS_PATTERN = "land.arcana/pattern/rider-waite-smith"
 RWS = "8c5dff9f-aa7b-4e6f-9eb8-0d59abce32e9"
-PICKS = Picks(card_pages=RWS)
+CURATED = Curated(card_pages=RWS)
 MARSEILLE = "11111111-1111-4111-8111-111111111111"
 ODD = "22222222-2222-4222-8222-222222222222"
 
@@ -36,7 +36,7 @@ def site(tmp_path_factory: pytest.TempPathFactory) -> Path:
     commentaries = read_commentaries(make_esoterica(tmp / "esoterica"))
     out = tmp / "site"
     joined = join(list(e.decks), reference)
-    Site(e, joined, Content(None), Look(None), PICKS, commentaries).write(out)
+    Site(e, joined, Content(None), Look(None), CURATED, commentaries).write(out)
     return out
 
 
@@ -90,7 +90,7 @@ def test_only_the_title_tag_uses_the_card_title_pattern(
     e = read_export(export)
     commentaries = read_commentaries(make_esoterica(tmp_path / "esoterica"))
     out = tmp_path / "site"
-    Site(e, join(list(e.decks), None), Content(None), Look(None), PICKS, commentaries).write(
+    Site(e, join(list(e.decks), None), Content(None), Look(None), CURATED, commentaries).write(
         out
     )
     html = page(out, "/major/16/")
@@ -191,7 +191,7 @@ name = "Love"
     out = tmp_path / "site"
     commentaries = read_commentaries(make_esoterica(tmp_path / "esoterica"))
     # Without art, as names need none
-    Site(e, join(list(e.decks), None), Content(None), Look(None), PICKS, commentaries).write(
+    Site(e, join(list(e.decks), None), Content(None), Look(None), CURATED, commentaries).write(
         out
     )
 
@@ -252,7 +252,7 @@ def test_a_shortened_card_path_redirects(site: Path) -> None:
 def test_without_commentaries_there_are_no_card_pages(export: Path, tmp_path: Path) -> None:
     e = read_export(export)
     out = tmp_path / "site"
-    Site(e, join(list(e.decks), None), Content(None), Look(None), PICKS).write(out)
+    Site(e, join(list(e.decks), None), Content(None), Look(None), CURATED).write(out)
     assert not (out / "major").exists()
     assert "Meanings" not in (out / "index.html").read_text()
 
@@ -262,7 +262,7 @@ def test_card_pages_need_the_deck_they_show(export: Path, tmp_path: Path) -> Non
     e = read_export(export)
     assert UUID != RWS
     with pytest.raises(SiteError, match=RWS):
-        Site(e, join(list(e.decks), None), Content(None), Look(None), PICKS, commentaries)
+        Site(e, join(list(e.decks), None), Content(None), Look(None), CURATED, commentaries)
 
 
 def test_a_source_must_allow_redistribution(tmp_path: Path) -> None:

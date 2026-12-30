@@ -14,8 +14,8 @@ from cardstock.arcana import PackageError
 from cardstock.art import join
 from cardstock.commentary import read_commentaries
 from cardstock.content import CONTENT, Content
+from cardstock.curated import Curated, CuratedError, read_curated
 from cardstock.inputs import read_export
-from cardstock.picks import Picks, PicksError, read_picks
 from cardstock.render import Look, Site, SiteError
 
 # Thumbnails from earlier builds
@@ -31,7 +31,7 @@ Esoterica = Annotated[
     Path | None,
     Parameter(help="Directory of the McElroy and Waite .toml files, for the card pages"),
 ]
-CopyDir = Annotated[Path, Parameter(help="Directory of about.md, submit.md and decks.toml")]
+CopyDir = Annotated[Path, Parameter(help="Directory of about.md, submit.md and curated.toml")]
 LookDir = Annotated[
     Path | None, Parameter(help="The shared look (web's look/): fonts, colours, the footer")
 ]
@@ -80,29 +80,29 @@ def _build(
             return 1
         print(f"warning: {problem}", file=sys.stderr)
 
-    picks_file = copy / "decks.toml"
-    picks = Picks()
+    curated_file = copy / "curated.toml"
+    curated = Curated()
 
-    if picks_file.is_file():
+    if curated_file.is_file():
         try:
-            picks = read_picks(picks_file)
-        except PicksError as e:
+            curated = read_curated(curated_file)
+        except CuratedError as e:
             print(f"error: {e}", file=sys.stderr)
             return 1
     else:
-        problem = f"{picks_file}: no such file, so no deck is featured"
+        problem = f"{curated_file}: no such file, so no deck is featured"
         if strict:
             print(f"error: {problem}", file=sys.stderr)
             return 1
         print(f"warning: {problem}", file=sys.stderr)
 
-    for uuid in picks.decks:
+    for uuid in curated.decks:
         if not any(d.uuid == uuid for d in export.decks):
-            print(f"warning: {picks_file}: no deck {uuid} in {input}", file=sys.stderr)
+            print(f"warning: {curated_file}: no deck {uuid} in {input}", file=sys.stderr)
 
     joined = join(list(export.decks), art)
     try:
-        site = Site(export, joined, Content(copy), Look(look), picks, commentaries)
+        site = Site(export, joined, Content(copy), Look(look), curated, commentaries)
         pages = site.write(out, CACHE)
     except SiteError as e:
         print(f"error: {e}", file=sys.stderr)

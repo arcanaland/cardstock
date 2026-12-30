@@ -5,8 +5,8 @@ import pytest
 
 from cardstock.art import join
 from cardstock.content import CONTENT, Content
+from cardstock.curated import Curated, GuestVideo
 from cardstock.inputs import read_export
-from cardstock.picks import GuestVideo, Picks
 from cardstock.render import SITE, Look, Site, long_date, numeral, youtube_id
 from tests.conftest import MANIFEST, OPEN, SURROGATE, UUID, make_artwork, make_record
 
@@ -17,11 +17,13 @@ def build(
     art: Path | None,
     look: Path | None = None,
     copy: Path | None = None,
-    picks: Picks | None = None,
+    curated: Curated | None = None,
 ) -> Path:
     e = read_export(export)
     out = tmp_path / "site"
-    Site(e, join(list(e.decks), art), Content(copy), Look(look), picks or Picks()).write(out)
+    Site(e, join(list(e.decks), art), Content(copy), Look(look), curated or Curated()).write(
+        out
+    )
     return out
 
 
@@ -48,8 +50,8 @@ def test_index_features_the_chosen_decks_in_order(export: Path, tmp_path: Path) 
     featured = tuple(f"{n}1111111-1111-4111-8111-111111111111" for n in (3, 1, 2))
     for uuid in featured:
         make_record(export, uuid)
-    picks = Picks(featured=featured)
-    html = (build(export, tmp_path, None, picks=picks) / "index.html").read_text()
+    curated = Curated(featured=featured)
+    html = (build(export, tmp_path, None, curated=curated) / "index.html").read_text()
     gallery, table = html.split('<table class="ixtable">')
     links = [gallery.index(f'<a class="t" href="/id/{uuid}/">') for uuid in featured]
     assert links == sorted(links)
@@ -532,11 +534,11 @@ def test_a_deck_with_palettes_has_a_player_unless_its_art_is_shown(
 
 
 GUEST = GuestVideo("guest-video", "A. <Teacher>", "https://example.com/teacher")
-PICKS = Picks(guest_videos={UUID: GUEST})
+CURATED = Curated(guest_videos={UUID: GUEST})
 
 
 def test_a_guest_video_is_credited(export: Path, tmp_path: Path) -> None:
-    out = build(export, tmp_path, None, picks=PICKS)
+    out = build(export, tmp_path, None, curated=CURATED)
     html = (out / "id" / UUID / "index.html").read_text()
     assert html.count("<iframe") == 1
     assert 'src="https://www.youtube-nocookie.com/embed/guest-video"' in html
@@ -549,13 +551,15 @@ def test_a_guest_video_is_credited(export: Path, tmp_path: Path) -> None:
 @pytest.mark.parametrize("url", [VIDEO, "https://example.com/v"])
 def test_an_official_video_replaces_a_guest_one(export: Path, tmp_path: Path, url: str) -> None:
     make_bare(export, f'{{ rel = "x_official_video", url = "{url}" }}')
-    html = (build(export, tmp_path, None, picks=PICKS) / "id" / UUID / "index.html").read_text()
+    html = (
+        build(export, tmp_path, None, curated=CURATED) / "id" / UUID / "index.html"
+    ).read_text()
     assert "guest-video" not in html
     assert GUEST.channel not in html
 
 
 def test_a_deck_whose_art_is_shown_has_no_guest_video(export: Path, tmp_path: Path) -> None:
-    out = build(export, tmp_path, make_artwork(tmp_path / "ref"), picks=PICKS)
+    out = build(export, tmp_path, make_artwork(tmp_path / "ref"), curated=CURATED)
     html = (out / "id" / UUID / "index.html").read_text()
     assert "<iframe" not in html
     assert GUEST.channel not in html

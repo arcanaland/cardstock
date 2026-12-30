@@ -3,32 +3,32 @@ from pathlib import Path
 import pytest
 
 from cardstock.content import CONTENT
-from cardstock.picks import GuestVideo, Picks, PicksError, read_picks
+from cardstock.curated import Curated, CuratedError, GuestVideo, read_curated
 
 A = "11111111-1111-4111-8111-111111111111"
 B = "22222222-2222-4222-8222-222222222222"
 VIDEO = 'youtube_id = "abcdefghi-1"\ncreator = "A"\nchannel = "https://example.com/a"\n'
 
 
-def read(tmp_path: Path, text: str) -> Picks:
-    path = tmp_path / "decks.toml"
+def read(tmp_path: Path, text: str) -> Curated:
+    path = tmp_path / "curated.toml"
     path.write_text(text)
-    return read_picks(path)
+    return read_curated(path)
 
 
-def test_the_sites_own_picks_are_valid() -> None:
-    picks = read_picks(CONTENT / "decks.toml")
-    assert picks.card_pages is not None
-    assert picks.featured
+def test_the_sites_own_file_is_valid() -> None:
+    curated = read_curated(CONTENT / "curated.toml")
+    assert curated.card_pages is not None
+    assert curated.featured
 
 
-def test_picks(tmp_path: Path) -> None:
+def test_read_curated(tmp_path: Path) -> None:
     text = f'card_pages = "{A}"\nfeatured = ["{B}", "{A}"]\n[guest_videos.{B}]\n{VIDEO}'
-    picks = read(tmp_path, text)
+    curated = read(tmp_path, text)
     guest = GuestVideo("abcdefghi-1", "A", "https://example.com/a")
-    assert picks == Picks(A, (B, A), {B: guest})
-    assert picks.decks == (A, B)
-    assert read(tmp_path, "") == Picks()
+    assert curated == Curated(A, (B, A), {B: guest})
+    assert curated.decks == (A, B)
+    assert read(tmp_path, "") == Curated()
 
 
 @pytest.mark.parametrize(
@@ -49,6 +49,6 @@ def test_picks(tmp_path: Path) -> None:
     ],
 )
 def test_a_mistake_is_named(tmp_path: Path, text: str, problem: str) -> None:
-    with pytest.raises(PicksError, match=r"decks\.toml: ") as e:
+    with pytest.raises(CuratedError, match=r"curated\.toml: ") as e:
         read(tmp_path, text)
     assert problem in str(e.value)
