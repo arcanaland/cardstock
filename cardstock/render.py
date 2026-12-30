@@ -7,13 +7,13 @@ from collections.abc import Iterable
 from dataclasses import dataclass, replace
 from importlib.resources import files
 from pathlib import Path
-from urllib.parse import urlsplit
+from urllib.parse import parse_qs, urlsplit
 
 from jinja2 import Environment, PackageLoader, StrictUndefined, select_autoescape
 from markupsafe import Markup, escape
 
 from cardstock import thumbnails
-from cardstock.arcana import CANONICAL_CARDS, SUITS, Card, Deck, Rights, seat
+from cardstock.arcana import CANONICAL_CARDS, SUITS, Card, Deck, Link, Rights, seat
 from cardstock.art import ASSETS, IMAGE_SUFFIXES, Art, Join
 from cardstock.color import Band, compress, gradient, pooled
 from cardstock.commentary import REVERSED, Commentaries, Text
@@ -39,6 +39,7 @@ TRADITIONS = {
     "tarot-de-marseille": "Marseille",
 }
 NO_TRADITION = "Not recorded"
+YOUTUBE = {"youtube.com", "www.youtube.com", "m.youtube.com"}
 PRODUCT_IDS = {"isbn": "ISBN", "publisher_sku": "Publisher SKU"}
 ROMAN_TENS = ("", "X", "XX", "XXX", "XL", "L", "LX", "LXX", "LXXX", "XC")
 ROMAN_ONES = ("", "I", "II", "III", "IV", "V", "VI", "VII", "VIII", "IX")
@@ -119,7 +120,7 @@ class Tile:
 
 @dataclass(frozen=True)
 class Row:
-    label: str
+    label: str | Markup
     value: str | Markup
 
 
@@ -131,7 +132,7 @@ class Item:
     url: str
     year: str | None
     tradition: str
-    gradient: str
+    gradient: str | None  # None for a deck without palettes
     art: Art | None
     fan: tuple[tuple[str, Tile], ...]
 
@@ -258,6 +259,23 @@ def _link(url: str | None, text: str) -> Markup:
     return Markup("{}").format(text)
 
 
+def youtube_id(url: str) -> str | None:
+    """The ID in a link to a YouTube video, or None for any other link."""
+    parts = urlsplit(url)
+    if parts.scheme not in ("http", "https"):
+        return None
+    found = ""
+    if parts.hostname == "youtu.be":
+        found = parts.path.removeprefix("/")
+    elif parts.hostname in YOUTUBE and parts.path == "/watch":
+        found = parse_qs(parts.query).get("v", [""])[0]
+    return found if re.fullmatch(r"[A-Za-z0-9_-]{11}", found) else None
+
+
+def _titled_link(link: Link | None) -> Markup | None:
+    return None if link is None else _link(link.url, link.title or host(link.url))
+
+
 def card_label(card: Card) -> Markup:
     """The card's name, or its number when it has none, and "(alt)" if its card shares it."""
     name = Markup("{}").format(card.name or card.number)
@@ -266,12 +284,15 @@ def card_label(card: Card) -> Markup:
     return name + Markup(' <span class="alt">{}</span>').format(VARIANT_SUFFIX)
 
 
-def _card_links(cards: list[Card]) -> Markup:
+def _card_links(cards: list[Card], on_page: bool) -> Markup:
+    """The cards' names, each linked to its card if the page shows the cards."""
+    if not on_page:
+        return Markup(", ").join(card_label(c) for c in cards)
     link = Markup('<a href="#{}">{}</a>')
     return Markup(", ").join(link.format(c.key, card_label(c)) for c in cards)
 
 
-def details(deck: Deck) -> list[Row]:
+def details(deck: Deck, with_cards: bool = True) -> list[Row]:
     extras = [c for c in deck.cards if c.extra]
     variants = [v for c in deck.cards for v in c.variants]
     code = Markup("<code>{}</code>")
@@ -286,15 +307,18 @@ def details(deck: Deck) -> list[Row]:
         ("Card size", None if size is None else f"{size[0]:g} × {size[1]:g} mm"),
         ("Aspect ratio", None if aspect is None else f"{aspect:g}"),
         ("Cards", str(deck.card_count)),
-        ("Extra cards" if len(extras) > 1 else "Extra card", _card_links(extras)),
-        ("Variants" if len(variants) > 1 else "Variant", _card_links(variants)),
+        ("Extra cards" if len(extras) > 1 else "Extra card", _card_links(extras, with_cards)),
+        (
+            "Variants" if len(variants) > 1 else "Variant",
+            _card_links(variants, with_cards),
+        ),
         ("Tradition", None if deck.pattern is None else tradition(deck.pattern)),
         ("Language", Markup(", ").join(code.format(tag) for tag in deck.artwork_language)),
     ]
     return [Row(k, v) for k, v in rows if v is not None and v != ""]
 
 
-def attribution(rights: Rights, with_art: bool) -> list[Row]:
+def attribution(rights: Rights, with_art: bool, with_colors: bool = True) -> list[Row]:
     rows = []
     if rights.attribution is not None:
         rows.append(Row("Artwork", rights.attribution))
@@ -309,7 +333,7 @@ def attribution(rights: Rights, with_art: bool) -> list[Row]:
         if rights.rights_status is not None:
             short = re.sub(r"/$", "", re.sub(r"^https?://", "", rights.rights_status))
             rows.append(Row("Rights", _link(rights.rights_status, short)))
-        if rights.license is not None:
+        if with_colors and rights.license is not None:
             rows.append(Row("Palettes", rights.license))
 
     return rows
@@ -534,7 +558,7 @@ class Site:
             self.deck_url(deck),
             year(deck.published_date),
             tradition(deck.pattern),
-            gradient(row),
+            gradient(row) if row else None,
             art,
             fan,
         )
@@ -551,7 +575,11 @@ class Site:
 
         groups = (
             ("index-group-art", [it for it in rest if it.art]),
-            ("index-group-palette", [it for it in rest if not it.art]),
+            ("index-group-palette", [it for it in rest if not it.art and it.deck.has_colors]),
+            (
+                "index-group-metadata",
+                [it for it in rest if not it.art and not it.deck.has_colors],
+            ),
         )
 
         return {
@@ -706,8 +734,22 @@ class Site:
             "variant_suffix": VARIANT_SUFFIX,
         }
 
+    def _sources(self, deck: Deck, player: bool) -> list[Row]:
+        """What the record was made from, and where to see the deck."""
+        rows: list[tuple[str, str | Markup | None]] = [
+            ("described-from", deck.described_from),
+            ("packager", deck.packager if deck.described_from is not None else None),
+            ("official-video", None if player else _titled_link(deck.official_video)),
+            ("card-list", _titled_link(deck.card_list)),
+        ]
+        return [Row(self.copy.string(key), value) for key, value in rows if value is not None]
+
     def deck(self, deck: Deck) -> dict[str, object]:
         art = self.joined.art.get(deck.uuid)
+        with_cards = art is not None or deck.has_colors
+        # A deck whose art is shown gets a link instead
+        video = deck.official_video if art is None else None
+        video_id = None if video is None else youtube_id(video.url)
         sections = [
             (s, gradient(bands(s.cards)), [tile(c, art) for c in with_variants(s.cards)])
             for s in deck.sections
@@ -729,13 +771,15 @@ class Site:
             "deck": deck,
             "description": description(deck.description or ""),
             "aspect": deck.aspect_ratio or DEFAULT_ASPECT,
+            "with_cards": with_cards,
+            "video_id": video_id,
             "row": gradient(bands(deck.cards)),
             "sections": sections,
             "backs": backs,
             "art": art,
             "download": art.download if art else None,
             "buy_host": None if deck.buy is None else host(deck.buy),
-            "details": details(deck),
+            "details": details(deck, with_cards) + self._sources(deck, video_id is not None),
             "rating": [Row(oars_label(k), v) for k, v in deck.rating],
             "rated": [
                 (
@@ -745,7 +789,7 @@ class Site:
                 )
                 for c in rated
             ],
-            "attribution": attribution(rights, art is not None),
+            "attribution": attribution(rights, art is not None, deck.has_colors),
             "permalink": permalink,
             "permalink_path": f"/id/{deck.uuid}/",
             "permalink_short": f"/id/{deck.uuid[:8]}…",

@@ -21,6 +21,11 @@ STRINGS = {
     "buy-button": "Purchase",
     "get-heading": "Obtain tarot deck",
     "copy-permalink": "Copy permalink",
+    "described-from": "Source",
+    "packager": "Packager",
+    "official-video": "Video",
+    "card-list": "Card list",
+    "video-player": "Video of {deck}",
     # The card lightbox, on the deck page
     "lightbox-open": "View card",
     "lightbox-close": "Close card",
@@ -101,5 +106,6 @@ STRINGS = {
     "index-gallery-label": "Featured Decks",
     "index-group-art": "Full Artwork",
     "index-group-palette": "Colors Only",
+    "index-group-metadata": "Metadata Only",
     "index-colours-column": "Colors of the art",
 }

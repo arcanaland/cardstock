@@ -2,11 +2,18 @@
 {% import "macros.html" as m with context %}
 {% block head %}{% if lightbox %}<script type="module" src="{{ assets }}/static/lightbox.js"></script>{% endif %}{% endblock %}
 {% block body %}
-<div class="pool bleed" style="background:{{ row }}"></div>
+{% if with_cards %}<div class="pool bleed" style="background:{{ row }}"></div>
+{% else %}{% include "swirl.html" %}
+{% endif %}
 <div class="wrap hero"><h1>{{ deck.name }}</h1></div>
 <main class="wrap" style="--ar:{{ aspect }}">
-  <div class="body">
+  <div class="body{% if not with_cards %} bare{% endif %}">
+    {% if with_cards or video_id %}
     <div class="cards">
+    {% if video_id %}
+      <div class="video"><iframe src="https://www.youtube-nocookie.com/embed/{{ video_id }}" title="{{ copy.label("video-player").replace("{deck}", deck.name) }}" loading="lazy" allow="encrypted-media; fullscreen; picture-in-picture" referrerpolicy="strict-origin-when-cross-origin"></iframe></div>
+    {% endif %}
+    {% if with_cards %}
     {% for s, strip, tiles in sections %}
       <section class="suit" id="{{ s.key }}"><div class="shead"><h2>{{ s.title or "Major Arcana" }}{% if s.canonical_title %} <span class="canon">({{ s.canonical_title }})</span>{% endif %}</h2></div>
         <div class="pool" style="background:{{ strip }}"></div>
@@ -18,7 +25,9 @@
         <div class="grid">{% for t in backs %}{{ m.card(t) }}{% endfor %}</div>
       </section>
     {% endif %}
+    {% endif %}
     </div>
+    {% endif %}
     <aside class="side">
       {% if description %}<div class="about">{{ description }}</div>{% endif %}
 
@@ -27,13 +36,13 @@
       {% if deck.buy %}<a class="get{% if not download %} primary{% endif %}" href="{{ deck.buy }}" rel="noopener"><span>{{ copy.string("buy-button") }}</span>{{ icon("arrow-up-right", 14) }}</a><p class="getmeta">{{ buy_host }}</p>
       {% else %}<p class="getmeta">{{ copy.string("no-buy-link") }}</p>{% endif %}
 
-      <h2>Deck details</h2>
+      <h2>Details</h2>
       {{ m.dl(details) }}
 
       {% if rating or rated %}
       <h2>Content rating<span class="count">OARS 1.1</span></h2>
       {% if rating %}{{ m.dl(rating) }}{% else %}<p class="exc">{{ copy.string("no-deck-rating") }}</p>{% endif %}
-      {% if rated %}<ul class="exc">{% for key, label, what in rated %}<li><a href="#{{ key }}">{{ label }}</a>: {{ what }}</li>{% endfor %}</ul>{% endif %}
+      {% if rated %}<ul class="exc">{% for key, label, what in rated %}<li>{% if with_cards %}<a href="#{{ key }}">{{ label }}</a>{% else %}{{ label }}{% endif %}: {{ what }}</li>{% endfor %}</ul>{% endif %}
       {% endif %}
 
       {% if attribution %}

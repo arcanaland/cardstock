@@ -1,7 +1,10 @@
 """Wrappers around libarcana."""
 
+import re
+import tomllib
 from dataclasses import dataclass
 from pathlib import Path
+from typing import Any
 
 import arcana_tarot as arcana
 
@@ -65,6 +68,12 @@ class Rights:
 
 
 @dataclass(frozen=True)
+class Link:
+    url: str
+    title: str | None
+
+
+@dataclass(frozen=True)
 class Deck:
     uuid: str
     identifier: str
@@ -88,6 +97,10 @@ class Deck:
     artist_url: str | None
     publisher_url: str | None
     product_ids: tuple[tuple[str, str], ...]
+    described_from: str | None  # what the card list was checked against
+    packager: str | None  # who made the record, without their email address
+    official_video: Link | None  # posted by the deck's publisher or artist
+    card_list: Link | None  # shows or lists every card, posted by anyone
 
     @property
     def cards(self) -> tuple[Card, ...]:
@@ -97,6 +110,11 @@ class Deck:
     def card_count(self) -> int:
         """How many cards come in the deck, variants included."""
         return sum(1 + len(c.variants) for c in self.cards)
+
+    @property
+    def has_colors(self) -> bool:
+        """Whether any card has a palette."""
+        return any(shown.swatches for c in self.cards for shown in (c, *c.variants))
 
 
 @dataclass(frozen=True)
@@ -171,6 +189,17 @@ def _rights(m: arcana.deck_metadata) -> Rights:
     return Rights(m.attribution, m.copyright, m.license, m.rights_status)
 
 
+def _described_from(manifest: dict[str, Any]) -> str | None:
+    """tuckbox's own key, which libarcana has no accessor for."""
+    found = manifest.get("app", {}).get("land.arcana.decks", {}).get("described_from")
+    return found if isinstance(found, str) else None
+
+
+def _without_email(person: str | None) -> str | None:
+    """A. Person <a@example.com> as A. Person"""
+    return re.sub(r"\s*<[^>]*>", "", person or "").strip() or None
+
+
 def load_record(directory: Path) -> Deck:
     """Read one of tuckbox's built records, a deck directory without art."""
     try:
@@ -219,8 +248,15 @@ def load_record(directory: Path) -> Deck:
     def related(rel: str) -> str | None:
         return next((r.target for r in m.related if r.rel_name == rel), None)
 
+    def titled(rel: str) -> Link | None:
+        found = next((found for found in m.links if found.rel_name == rel), None)
+        return None if found is None else Link(found.url, found.title)
+
     def link(rel: str) -> str | None:
-        return next((found.url for found in m.links if found.rel_name == rel), None)
+        found = titled(rel)
+        return None if found is None else found.url
+
+    manifest = tomllib.loads(deck.source_toml())
 
     size = m.card_size_mm
     return Deck(
@@ -233,7 +269,8 @@ def load_record(directory: Path) -> Deck:
         publisher=m.publisher,
         published_date=m.published_date,
         card_size_mm=(size.width, size.height) if size is not None else None,
-        aspect_ratio=m.aspect_ratio,
+        # libarcana gives the format's default when the record has none
+        aspect_ratio=m.aspect_ratio if "aspect_ratio" in manifest["deck"] else None,
         pattern=related("pattern"),
         artwork_language=tuple(m.artwork_language),
         sections=tuple(sections),
@@ -246,6 +283,10 @@ def load_record(directory: Path) -> Deck:
         artist_url=link("artist"),
         publisher_url=link("publisher"),
         product_ids=tuple((p.scheme_name, p.value) for p in m.product_ids),
+        described_from=_described_from(manifest),
+        packager=_without_email(m.packager),
+        official_video=titled("x_official_video"),
+        card_list=titled("x_card_list"),
     )
 
 

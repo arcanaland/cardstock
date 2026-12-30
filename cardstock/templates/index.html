@@ -40,7 +40,7 @@
         <tr class="ixgroup"><th colspan="6" scope="rowgroup">{{ copy.string(key) }}<span class="n">{{ group|length }}</span></th></tr>
       {% for it in group %}
         <tr class="ixi" data-tradition="{{ it.tradition if it.deck.pattern else '' }}" data-title="{{ it.deck.name }}" data-artist="{{ it.deck.artist or '' }}" data-year="{{ it.year or '' }}" data-cards="{{ it.deck.card_count }}">
-          <td class="c-cov"><span class="cov" style="background:{{ it.gradient }}"></span></td>
+          <td class="c-cov">{% if it.gradient %}<span class="cov" style="background:{{ it.gradient }}"></span>{% endif %}</td>
           <td class="c-t"><a class="t" href="{{ it.url }}">{{ it.deck.name }}</a><span class="sub">{{ it.deck.artist or "" }}</span></td>
           <td class="c-art">{{ it.deck.artist or "" }}</td>
           <td class="c-yr">{{ it.year or "" }}</td><td class="c-tr">{{ it.tradition }}</td><td class="c-n{{ ' odd' if it.deck.card_count != 78 }}">{{ it.deck.card_count }}</td>
