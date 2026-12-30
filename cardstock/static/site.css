@@ -206,7 +206,7 @@ html {
   .body {
     grid-template-columns: minmax(0,1fr);
   }
-  /* Without cards, the video is what there is to see, so it goes first */
+  /* Without cards, the video goes first */
   .body.bare .side {
     order: 0;
   }

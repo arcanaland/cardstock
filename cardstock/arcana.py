@@ -98,7 +98,7 @@ class Deck:
     publisher_url: str | None
     product_ids: tuple[tuple[str, str], ...]
     described_from: str | None  # what the card list was checked against
-    packager: str | None  # who made the record, without their email address
+    packager: str | None  # who made the record (email stripped)
     official_video: Link | None  # posted by the deck's publisher or artist
     card_list: Link | None  # shows or lists every card, posted by anyone
 
