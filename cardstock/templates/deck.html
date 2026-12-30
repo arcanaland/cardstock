@@ -8,12 +8,11 @@
 <div class="wrap hero"><h1>{{ deck.name }}</h1></div>
 <main class="wrap" style="--ar:{{ aspect }}">
   <div class="body{% if not with_cards %} bare{% endif %}">
-    {% if with_cards or video_id %}
-    <div class="cards">
     {% if video_id %}
-      <div class="video"><iframe src="https://www.youtube-nocookie.com/embed/{{ video_id }}" title="{{ copy.label("video-player").replace("{deck}", deck.name) }}" loading="lazy" allow="encrypted-media; fullscreen; picture-in-picture" referrerpolicy="strict-origin-when-cross-origin"></iframe></div>
+    <div class="video"><iframe src="https://www.youtube-nocookie.com/embed/{{ video_id }}" title="{{ copy.label("video-player").replace("{deck}", deck.name) }}" loading="lazy" allow="encrypted-media; fullscreen; picture-in-picture" referrerpolicy="strict-origin-when-cross-origin"></iframe></div>
     {% endif %}
     {% if with_cards %}
+    <div class="cards">
     {% for s, strip, tiles in sections %}
       <section class="suit" id="{{ s.key }}"><div class="shead"><h2>{{ s.title or "Major Arcana" }}{% if s.canonical_title %} <span class="canon">({{ s.canonical_title }})</span>{% endif %}</h2></div>
         <div class="pool" style="background:{{ strip }}"></div>
@@ -24,7 +23,6 @@
       <section class="suit"><div class="shead"><h2>{{ copy.string("card-back-heading") }}</h2></div>
         <div class="grid">{% for t in backs %}{{ m.card(t) }}{% endfor %}</div>
       </section>
-    {% endif %}
     {% endif %}
     </div>
     {% endif %}
