@@ -217,6 +217,14 @@ html {
   border-radius: 6px;
   background: var(--ph);
 }
+.video p {
+  margin: 8px 0 0;
+  color: var(--muted);
+  font-size: 13.5px;
+}
+.video p a {
+  color: inherit;
+}
 /* One column: the video, the sidebar, then the cards */
 @container (max-width:860px) {
   .body {

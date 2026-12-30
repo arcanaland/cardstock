@@ -6,7 +6,8 @@ import pytest
 from cardstock.art import join
 from cardstock.content import CONTENT, Content
 from cardstock.inputs import read_export
-from cardstock.render import FEATURED, SITE, Look, Site, long_date, numeral, youtube_id
+from cardstock.picks import GuestVideo, Picks
+from cardstock.render import SITE, Look, Site, long_date, numeral, youtube_id
 from tests.conftest import MANIFEST, OPEN, SURROGATE, UUID, make_artwork, make_record
 
 
@@ -16,10 +17,11 @@ def build(
     art: Path | None,
     look: Path | None = None,
     copy: Path | None = None,
+    picks: Picks | None = None,
 ) -> Path:
     e = read_export(export)
     out = tmp_path / "site"
-    Site(e, join(list(e.decks), art), Content(copy), Look(look)).write(out)
+    Site(e, join(list(e.decks), art), Content(copy), Look(look), picks or Picks()).write(out)
     return out
 
 
@@ -43,15 +45,17 @@ def test_the_header_links_about_before_submit(export: Path, tmp_path: Path) -> N
 
 
 def test_index_features_the_chosen_decks_in_order(export: Path, tmp_path: Path) -> None:
-    for uuid in FEATURED:
+    featured = tuple(f"{n}1111111-1111-4111-8111-111111111111" for n in (3, 1, 2))
+    for uuid in featured:
         make_record(export, uuid)
-    html = (build(export, tmp_path, None) / "index.html").read_text()
+    picks = Picks(featured=featured)
+    html = (build(export, tmp_path, None, picks=picks) / "index.html").read_text()
     gallery, table = html.split('<table class="ixtable">')
-    links = [gallery.index(f'<a class="t" href="/id/{uuid}/">') for uuid in FEATURED]
+    links = [gallery.index(f'<a class="t" href="/id/{uuid}/">') for uuid in featured]
     assert links == sorted(links)
     assert UUID not in gallery
     assert UUID in table
-    assert not any(uuid in table for uuid in FEATURED)
+    assert not any(uuid in table for uuid in featured)
     assert "download" not in gallery  # featured without a released package: no button
 
 
@@ -525,6 +529,36 @@ def test_a_deck_with_palettes_has_a_player_unless_its_art_is_shown(
     assert (f'href="{VIDEO}"' in html) is with_art
     assert html.count("<iframe") == (0 if with_art else 1)
     assert 'id="major_arcana.00"' in html
+
+
+GUEST = GuestVideo("guest-video", "A. <Teacher>", "https://example.com/teacher")
+PICKS = Picks(guest_videos={UUID: GUEST})
+
+
+def test_a_guest_video_is_credited(export: Path, tmp_path: Path) -> None:
+    out = build(export, tmp_path, None, picks=PICKS)
+    html = (out / "id" / UUID / "index.html").read_text()
+    assert html.count("<iframe") == 1
+    assert 'src="https://www.youtube-nocookie.com/embed/guest-video"' in html
+    credit = html.split("</iframe>")[1].split("</div>")[0]
+    link = '<a href="https://example.com/teacher" rel="noopener">A. &lt;Teacher&gt;</a>'
+    assert link in credit
+    assert "<iframe" not in (out / "index.html").read_text()
+
+
+@pytest.mark.parametrize("url", [VIDEO, "https://example.com/v"])
+def test_an_official_video_replaces_a_guest_one(export: Path, tmp_path: Path, url: str) -> None:
+    make_bare(export, f'{{ rel = "x_official_video", url = "{url}" }}')
+    html = (build(export, tmp_path, None, picks=PICKS) / "id" / UUID / "index.html").read_text()
+    assert "guest-video" not in html
+    assert GUEST.channel not in html
+
+
+def test_a_deck_whose_art_is_shown_has_no_guest_video(export: Path, tmp_path: Path) -> None:
+    out = build(export, tmp_path, make_artwork(tmp_path / "ref"), picks=PICKS)
+    html = (out / "id" / UUID / "index.html").read_text()
+    assert "<iframe" not in html
+    assert GUEST.channel not in html
 
 
 @pytest.mark.parametrize(

@@ -8,8 +8,8 @@
 <div class="wrap hero"><h1>{{ deck.name }}</h1></div>
 <main class="wrap" style="--ar:{{ aspect }}">
   <div class="body{% if not with_cards %} bare{% endif %}">
-    {% if video_id %}
-    <div class="video"><iframe src="https://www.youtube-nocookie.com/embed/{{ video_id }}" title="{{ copy.label("video-player").replace("{deck}", deck.name) }}" loading="lazy" allow="encrypted-media; fullscreen; picture-in-picture" referrerpolicy="strict-origin-when-cross-origin"></iframe></div>
+    {% if video %}
+    <div class="video"><iframe src="https://www.youtube-nocookie.com/embed/{{ video.youtube_id }}" title="{{ copy.label("video-player").replace("{deck}", deck.name) }}" loading="lazy" allow="encrypted-media; fullscreen; picture-in-picture" referrerpolicy="strict-origin-when-cross-origin"></iframe>{% if video.credit %}<p>{{ video.credit }}</p>{% endif %}</div>
     {% endif %}
     {% if with_cards %}
     <div class="cards">

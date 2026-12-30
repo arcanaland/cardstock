@@ -26,7 +26,9 @@ STRINGS = {
     "official-video": "Video",
     "card-list": "Card list",
     "video-player": "Video of {deck}",
-    # The card lightbox, on the deck page
+    "guest-video-credit": "Featured creator {creator} is an independent "
+    "expert not associated with Arcana Land.",
+    # The card lightbox
     "lightbox-open": "View card",
     "lightbox-close": "Close card",
     "lightbox-prev": "Previous card",
