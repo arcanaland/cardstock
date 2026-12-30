@@ -6,7 +6,7 @@ import pytest
 from cardstock.art import join
 from cardstock.content import CONTENT, Content
 from cardstock.inputs import read_export
-from cardstock.render import FEATURED, SITE, Look, Site, long_date, numeral
+from cardstock.render import FEATURED, SITE, Look, Site, long_date, numeral, youtube_id
 from tests.conftest import MANIFEST, OPEN, SURROGATE, UUID, make_artwork, make_record
 
 
@@ -266,6 +266,15 @@ def test_the_swirl_heads_the_index_and_the_prose_pages(
     assert (out / "_/look/swirl.js").is_file()
 
 
+def test_the_swirl_heads_a_deck_only_without_palettes(
+    export: Path, tmp_path: Path, look: Path
+) -> None:
+    page = Path("id", UUID, "index.html")
+    assert "swirl.js" not in (build(export, tmp_path, None, look) / page).read_text()
+    make_bare(export, f'{{ rel = "x_official_video", url = "{VIDEO}" }}')
+    assert "swirl.js" in (build(export, tmp_path, None, look) / page).read_text()
+
+
 def test_without_the_look_there_is_no_swirl(export: Path, tmp_path: Path) -> None:
     out = build(export, tmp_path, None)
     assert "swirl" not in (out / "index.html").read_text()
@@ -435,3 +444,101 @@ def test_every_file_a_page_loads_is_an_asset_that_exists(
             assert url.startswith("/_/"), f"{page}: {url}"
             assert (out / url.lstrip("/")).is_file(), f"{page}: {url}"
     assert {p.name for p in out.iterdir() if p.is_dir()} == {"_", "about", "id", "submit"}
+
+
+VIDEO = "https://www.youtube.com/watch?v=abcdefghi-1"
+
+
+def make_bare(export: Path, links: str, extra: str = "") -> Path:
+    """A record without palettes. `links` are TOML tables, and `extra` ends the manifest."""
+    manifest = MANIFEST.replace("links = [", f"links = [{links}, ").replace(
+        "aspect_ratio = 0.57\n", 'packager = "A. Packager <a@example.com>"\n'
+    )
+    app = '\n[app."land.arcana.decks"]\ndescribed_from = "A <source>"\n'
+    record = make_record(export, manifest=manifest + extra + app)
+    for palette in record.rglob("surrogate/**/*.toml"):
+        palette.write_text("")
+    return record
+
+
+def test_a_deck_without_palettes_shows_its_video_and_no_cards(
+    export: Path, tmp_path: Path
+) -> None:
+    make_bare(export, f'{{ rel = "x_official_video", url = "{VIDEO}", title = "Watch" }}')
+    out = build(export, tmp_path, None)
+    html = (out / "id" / UUID / "index.html").read_text()
+    assert 'src="https://www.youtube-nocookie.com/embed/abcdefghi-1"' in html
+    assert f'href="{VIDEO}"' not in html  # the player links to it
+    assert 'class="card"' not in html
+    assert 'class="pool' not in html
+    assert 'href="#major_arcana' not in html  # the rated card isn't on the page
+    assert "<dt>Cards</dt><dd>78</dd>" in html
+    assert "Aspect ratio" not in html  # the record gives none
+    assert "<dt>Rights</dt>" in html
+    assert "<dt>Palettes</dt>" not in html
+    assert "A &lt;source&gt;" in html
+    assert "A. Packager" in html
+    assert "a@example.com" not in html
+    assert "i.ytimg.com" not in html
+    index = (out / "index.html").read_text()
+    assert "Metadata Only" in index
+    assert "Colors Only" not in index
+    assert 'class="cov"' not in index
+    assert "<iframe" not in index
+
+
+def test_an_extra_card_is_named_but_not_linked_without_cards(
+    export: Path, tmp_path: Path
+) -> None:
+    record = make_bare(
+        export,
+        f'{{ rel = "x_official_video", url = "{VIDEO}" }}',
+        '[cards."major_arcana.22"]\nname = "Extra"\n',
+    )
+    (record / "surrogate/major_arcana/22.toml").write_text("")
+    html = (build(export, tmp_path, None) / "id" / UUID / "index.html").read_text()
+    assert "<dt>Extra card</dt><dd>Extra</dd>" in html
+
+
+@pytest.mark.parametrize(
+    "link",
+    [
+        f'{{ rel = "x_card_list", url = "{VIDEO}", title = "Watch" }}',
+        '{ rel = "x_official_video", url = "https://example.com/v", title = "Watch" }',
+    ],
+)
+def test_any_other_video_is_only_a_link(export: Path, tmp_path: Path, link: str) -> None:
+    make_bare(export, link)
+    html = (build(export, tmp_path, None) / "id" / UUID / "index.html").read_text()
+    assert "<iframe" not in html
+    assert 'rel="noopener">Watch</a>' in html
+
+
+@pytest.mark.parametrize("with_art", [True, False])
+def test_a_deck_with_palettes_has_a_player_unless_its_art_is_shown(
+    export: Path, tmp_path: Path, with_art: bool
+) -> None:
+    link = f'{{ rel = "x_official_video", url = "{VIDEO}", title = "Watch" }}'
+    make_record(export, manifest=MANIFEST.replace("links = [", f"links = [{link}, "))
+    art = make_artwork(tmp_path / "ref") if with_art else None
+    html = (build(export, tmp_path, art) / "id" / UUID / "index.html").read_text()
+    assert ("<iframe" in html) is not with_art
+    assert (f'href="{VIDEO}"' in html) is with_art
+    assert 'id="major_arcana.00"' in html
+
+
+@pytest.mark.parametrize(
+    ("url", "found"),
+    [
+        (VIDEO, "abcdefghi-1"),
+        ("https://youtube.com/watch?t=5&v=abcdefghi-1", "abcdefghi-1"),
+        ("https://youtu.be/abcdefghi-1?si=x", "abcdefghi-1"),
+        ("https://www.youtube.com/watch?v=abc", None),
+        ("https://www.youtube.com/@channel", None),
+        ("https://youtube.com.example.com/watch?v=abcdefghi-1", None),
+        ('https://youtu.be/abcdefghi"1', None),
+        ("javascript://youtu.be/abcdefghi-1", None),
+    ],
+)
+def test_youtube_id(url: str, found: str | None) -> None:
+    assert youtube_id(url) == found
