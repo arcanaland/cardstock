@@ -200,6 +200,11 @@ def _suit_name(key: str, deck: Deck) -> str:
     return f"{rank} of {title or suit}"
 
 
+def _bare(name: str) -> str:
+    """A card's name for comparing: no case, and no leading "The"."""
+    return name.casefold().removeprefix("the ")
+
+
 def numeral(number: str) -> str:
     if not re.fullmatch(r"[0-9]{1,2}", number):
         return number
@@ -635,7 +640,7 @@ class Site:
 
     def other_names(self, key: str, rws: Deck) -> list[OtherName]:
         """What other decks call a card, with or without art. The most used names come first."""
-        ours = next(c.name for c in rws.cards if c.key == key).casefold()
+        ours = _bare(next(c.name for c in rws.cards if c.key == key))
         found: dict[str, tuple[str, list[NamedBy]]] = {}
         for deck in sorted(self.export.decks, key=lambda d: d.name.casefold()):
             at = seat(key, rws.pattern, deck.pattern)
@@ -643,8 +648,8 @@ class Site:
             if card is None:
                 continue
             for shown in (card, *card.variants):
-                name = shown.name.casefold()
-                if name in ("", ours, _suit_name(card.key, deck).casefold()):
+                name = _bare(shown.name)
+                if name in ("", ours, _bare(_suit_name(card.key, deck))):
                     continue
                 spelling, decks = found.get(name, (shown.name, []))
                 if spelling[0].islower():  # The Magus, if any deck writes it so
