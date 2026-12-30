@@ -50,7 +50,7 @@ include_external_packages = true
 name = "Each part imports only the parts below it"
 type = "layers"
 containers = ["cardstock"]
-layers = ["cli", "render", "art | commentary | content | inputs", "arcana | color | strings | thumbnails"]
+layers = ["cli", "render", "art | commentary | content | curated | inputs", "arcana | color | strings | thumbnails"]
 
 [[tool.importlinter.contracts]]
 name = "Only two modules import libarcana"

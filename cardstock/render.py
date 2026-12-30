@@ -18,6 +18,7 @@ from cardstock.art import ASSETS, IMAGE_SUFFIXES, Art, Join
 from cardstock.color import Band, compress, gradient, pooled
 from cardstock.commentary import REVERSED, Commentaries, Text
 from cardstock.content import Content, description
+from cardstock.curated import Curated, is_youtube_id
 from cardstock.inputs import Export
 
 SITE = "https://decks.arcana.land"
@@ -49,16 +50,6 @@ VARIANT_SUFFIX = "(alt)"
 
 # The index's fanned cards: the Fool left, the World right, the Magician in front (last, on top)
 FAN = (("l", "major_arcana.00"), ("r", "major_arcana.21"), ("m", "major_arcana.01"))
-
-# The deck both commentaries are written for, which the card pages show
-RWS = "8c5dff9f-aa7b-4e6f-9eb8-0d59abce32e9"
-
-# The decks at the top of the index
-FEATURED = (
-    RWS,
-    "2025e2c1-7b25-4d39-875f-de592825eb47",  # CBD Tarot de Marseille
-    "a66a83f2-cf27-4308-ba57-8c13890e4885",  # Aquatic Tarot
-)
 
 # The most stripes in a palette in the index's table (120px wide)
 ROW_STRIPES = 40
@@ -180,6 +171,14 @@ class Meaning:
     note: Markup | None  # where the text is from, when that's another card's id
 
 
+@dataclass(frozen=True)
+class Video:
+    """What a deck's page plays."""
+
+    youtube_id: str
+    credit: Markup | None = None  # for one that isn't from the deck's publisher or artist
+
+
 def card_url(key: str) -> str:
     """major_arcana.00 -> /major/00/"""
     arcana, _, rest = key.partition("_arcana.")
@@ -269,7 +268,7 @@ def youtube_id(url: str) -> str | None:
         found = parts.path.removeprefix("/")
     elif parts.hostname in YOUTUBE and parts.path == "/watch":
         found = parse_qs(parts.query).get("v", [""])[0]
-    return found if re.fullmatch(r"[A-Za-z0-9_-]{11}", found) else None
+    return found if is_youtube_id(found) else None
 
 
 def _titled_link(link: Link | None) -> Markup | None:
@@ -359,17 +358,19 @@ class Site:
         joined: Join,
         copy: Content,
         look: Look,
+        curated: Curated,
         commentaries: Commentaries | None = None,
     ) -> None:
         self.export = export
         self.joined = joined
         self.copy = copy
         self.look = look
+        self.curated = curated
         self.commentaries = commentaries
-        self.rws = next((d for d in export.decks if d.uuid == RWS), None)
+        self.rws = next((d for d in export.decks if d.uuid == curated.card_pages), None)
         if commentaries is not None:
             if self.rws is None:
-                raise SiteError(f"no deck {RWS}, which the card pages show")
+                raise SiteError(f"no deck {curated.card_pages}, which the card pages show")
             if gone := set(CANONICAL_CARDS) - {c.key for c in self.rws.cards}:
                 raise SiteError(f"{self.rws.name} has no {', '.join(sorted(gone))}")
         # page -> the keys and files whose placeholders it shows, as of the last write
@@ -566,10 +567,10 @@ class Site:
     def index(self) -> dict[str, object]:
         items = [self.item(d) for d in self.export.decks]
         by_uuid = {it.deck.uuid: it for it in items}
-        gallery = [by_uuid[uuid] for uuid in FEATURED if uuid in by_uuid]
+        gallery = [by_uuid[uuid] for uuid in self.curated.featured if uuid in by_uuid]
 
         rest = sorted(
-            (it for it in items if it.deck.uuid not in FEATURED),
+            (it for it in items if it.deck.uuid not in self.curated.featured),
             key=lambda it: it.deck.name.casefold(),
         )
 
@@ -744,12 +745,24 @@ class Site:
         ]
         return [Row(self.copy.string(key), value) for key, value in rows if value is not None]
 
+    def _video(self, deck: Deck) -> Video | None:
+        """The official video, or else a guest's. A deck whose art is shown plays neither."""
+        if deck.uuid in self.joined.art:
+            return None
+        if deck.official_video is not None:
+            found = youtube_id(deck.official_video.url)
+            return None if found is None else Video(found)
+        guest = self.curated.guest_videos.get(deck.uuid)
+        if guest is None:
+            return None
+        creator = _link(guest.channel, guest.creator)
+        credit = self.copy.string("guest-video-credit").format(creator=creator)
+        return Video(guest.youtube_id, credit)
+
     def deck(self, deck: Deck) -> dict[str, object]:
         art = self.joined.art.get(deck.uuid)
         with_cards = art is not None or deck.has_colors
-        # A deck whose art is shown gets a link instead
-        video = deck.official_video if art is None else None
-        video_id = None if video is None else youtube_id(video.url)
+        video = self._video(deck)
         sections = [
             (s, gradient(bands(s.cards)), [tile(c, art) for c in with_variants(s.cards)])
             for s in deck.sections
@@ -760,11 +773,11 @@ class Site:
         rights = art.rights if art else deck.rights
         permalink = f"{SITE}/id/{deck.uuid}"
         image = next((t.large for t in tiles if t.large is not None), None)
-        is_rws = deck.uuid == RWS
+        is_rws = deck.uuid == self.curated.card_pages
         summary = self.copy.label("rider-waite-smith-description") if is_rws else None
 
         return {
-            "current": "meanings" if self.commentaries and deck.uuid == RWS else "index",
+            "current": "meanings" if self.commentaries and is_rws else "index",
             "title": deck.name,
             "summary": summary,
             "image": None if image is None else f"{SITE}{image}",
@@ -772,14 +785,14 @@ class Site:
             "description": description(deck.description or ""),
             "aspect": deck.aspect_ratio or DEFAULT_ASPECT,
             "with_cards": with_cards,
-            "video_id": video_id,
+            "video": video,
             "row": gradient(bands(deck.cards)),
             "sections": sections,
             "backs": backs,
             "art": art,
             "download": art.download if art else None,
             "buy_host": None if deck.buy is None else host(deck.buy),
-            "details": details(deck, with_cards) + self._sources(deck, video_id is not None),
+            "details": details(deck, with_cards) + self._sources(deck, video is not None),
             "rating": [Row(oars_label(k), v) for k, v in deck.rating],
             "rated": [
                 (
