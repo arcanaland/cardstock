@@ -522,8 +522,8 @@ def test_a_deck_with_palettes_has_a_player_unless_its_art_is_shown(
     make_record(export, manifest=MANIFEST.replace("links = [", f"links = [{link}, "))
     art = make_artwork(tmp_path / "ref") if with_art else None
     html = (build(export, tmp_path, art) / "id" / UUID / "index.html").read_text()
-    assert ("<iframe" in html) is not with_art
     assert (f'href="{VIDEO}"' in html) is with_art
+    assert html.count("<iframe") == (0 if with_art else 1)
     assert 'id="major_arcana.00"' in html
 
 

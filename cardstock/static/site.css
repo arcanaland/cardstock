@@ -192,24 +192,18 @@ html {
 }
 .body {
   display: grid;
-  grid-template-columns: 300px minmax(0,1fr);
-  gap: 40px;
+  grid-template: auto 1fr / 300px minmax(0,1fr);
+  gap: 0 40px;
   align-items: start;
 }
+.body > * {
+  grid-column: 2;
+}
 .body .side {
-  order: -1;
+  grid-area: 1 / 1 / span 2;
 }
 .body .side:only-child {
   grid-column: 1 / -1;
-}
-@container (max-width:860px) {
-  .body {
-    grid-template-columns: minmax(0,1fr);
-  }
-  /* Without cards, the video goes first */
-  .body.bare .side {
-    order: 0;
-  }
 }
 .video {
   padding-top: 8px;
@@ -217,16 +211,42 @@ html {
 .video iframe {
   display: block;
   width: 100%;
+  min-height: 200px; /* YouTube's smallest */
   aspect-ratio: 16 / 9;
   border: 0;
   border-radius: 6px;
   background: var(--ph);
+}
+/* One column: the video, the sidebar, then the cards */
+@container (max-width:860px) {
+  .body {
+    grid-template: none / minmax(0,1fr);
+    gap: 40px;
+  }
+  .body > *,
+  .body .side {
+    grid-area: auto;
+  }
+  .body .cards {
+    order: 1;
+  }
+  .video {
+    margin-top: -24px; /* closer to the name */
+  }
+  .body:not(.bare) .video {
+    margin-bottom: -28px;
+  }
 }
 section.suit {
   padding: 30px 0 8px;
 }
 section.suit:first-child {
   padding-top: 8px;
+}
+@container (min-width:860.02px) {
+  .video + .cards section.suit:first-child {
+    padding-top: 30px;
+  }
 }
 .shead h2 {
   font: 400 30px/1.1 var(--title-font);
