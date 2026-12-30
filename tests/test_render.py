@@ -96,7 +96,7 @@ def test_deck_page_with_art_has_images_and_a_lightbox(export: Path, tmp_path: Pa
     assert (out / "_/art/open/thumbnails/major_arcana/00.webp").is_file()
     assert not (out / "_/art/open/h100").exists()
     assert (out / "_/art/open/h900/major_arcana/00.jpg").is_file()
-    assert "By A. Artist" in html  # the package's attribution, not the record's
+    assert "By A. Artist" in html  # the package's attribution, as the record has none
 
 
 def test_deck_page_without_art_opens_its_palettes(export: Path, tmp_path: Path) -> None:

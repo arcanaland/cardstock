@@ -4,7 +4,7 @@ import pytest
 
 from cardstock.arcana import Deck, load_record
 from cardstock.art import join
-from tests.conftest import UUID, make_artwork
+from tests.conftest import MANIFEST, UUID, make_artwork, make_record
 
 
 @pytest.fixture
@@ -22,6 +22,22 @@ def test_full_redistribution_shows_art(decks: list[Deck], tmp_path: Path) -> Non
     assert source == tmp_path / "ref/open/h900/major_arcana/00.jpg"
     assert art.rights.attribution == "By A. Artist"
     assert art.download is None  # no index.json: no released package to link
+
+
+def test_credits_come_from_the_record_and_the_licence_from_the_package(
+    export: Path, tmp_path: Path
+) -> None:
+    credits = 'attribution = "From the record"\ncopyright = "© the record"\n'
+    manifest = MANIFEST.replace('license = "CC0-1.0"\n', f'license = "CC0-1.0"\n{credits}')
+    deck = load_record(make_record(export, manifest=manifest))
+    reference = make_artwork(tmp_path / "ref")
+    package = reference / "open" / "deck.toml"
+    package.write_text(package.read_text().replace("CC0-1.0", "CC-BY-4.0"))
+
+    rights = join([deck], reference).art[UUID].rights
+    assert rights.attribution == "From the record"
+    assert rights.copyright == "© the record"
+    assert rights.license == "CC-BY-4.0"
 
 
 @pytest.mark.parametrize("terms", [None, "none", "surrogate"])

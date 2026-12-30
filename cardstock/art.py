@@ -2,7 +2,7 @@
 
 import json
 import re
-from dataclasses import dataclass, field
+from dataclasses import dataclass, field, replace
 from pathlib import Path
 
 from PIL import Image
@@ -95,6 +95,15 @@ def packages(reference: Path) -> dict[str, Artwork]:
     return out
 
 
+def _rights(record: Rights, package: Rights) -> Rights:
+    """The package's licence + attribution"""
+    return replace(
+        package,
+        attribution=record.attribution or package.attribution,
+        copyright=record.copyright or package.copyright,
+    )
+
+
 def join(decks: list[Deck], reference: Path | None) -> Join:
     result = Join()
 
@@ -139,7 +148,7 @@ def join(decks: list[Deck], reference: Path | None) -> Join:
             },
             thumbnails={small[key]: p for key, p in sources.items()},
             root=largest,
-            rights=pkg.rights,
+            rights=_rights(deck.rights, pkg.rights),
             download=releases.get(target),
         )
 
