@@ -162,6 +162,10 @@ def test_a_page_lists_what_other_decks_call_the_card(tmp_path: Path) -> None:
     make_full_deck(export, reference, ODD, "odd", "thoth")
     edit = {
         MARSEILLE: """
+[cards."major_arcana.00"]
+name = "Fool"
+[cards."major_arcana.12"]
+name = "Hangman"
 [cards."major_arcana.01"]
 name = "the Magus"
 [cards."major_arcana.11"]
@@ -206,6 +210,8 @@ name = "Love"
     assert "<b>Love</b>" in names_on(out, "/minor/cups/two/")
     assert names_on(out, "/minor/cups/three/") == ""  # only the suit's name differs
     assert names_on(out, "/major/16/") == ""  # only the capitals differ
+    assert names_on(out, "/major/00/") == ""  # only the article differs
+    assert "<b>Hangman</b>" in names_on(out, "/major/12/")
 
 
 def test_the_lightbox_shows_the_text_written_for_the_card(site: Path) -> None:

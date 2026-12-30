@@ -60,6 +60,19 @@ class Section:
 
 
 @dataclass(frozen=True)
+class Rank:
+    key: str
+    title: str
+
+    @property
+    def canonical_title(self) -> str | None:
+        """The canonical name of a rank the deck renames, otherwise None."""
+        canonical = self.key.capitalize()
+        renamed = self.key in RANKS and self.title.casefold() != canonical.casefold()
+        return canonical if renamed else None
+
+
+@dataclass(frozen=True)
 class Rights:
     attribution: str | None
     copyright: str | None
@@ -88,6 +101,7 @@ class Deck:
     pattern: str | None
     artwork_language: tuple[str, ...]
     sections: tuple[Section, ...]
+    ranks: tuple[Rank, ...]  # those its minors have
     backs: tuple[Card, ...]
     rating: tuple[tuple[str, str], ...]
     rights: Rights
@@ -235,6 +249,9 @@ def load_record(directory: Path) -> Deck:
         Section(s.key, s.name, tuple(minors[s.key])) for s in deck.suits if s.key in minors
     ]
 
+    used = {c.key.rsplit(".", 1)[1] for cards in minors.values() for c in cards}
+    ranks = tuple(Rank(r.key, r.name) for r in deck.ranks if r.key in used)
+
     backs = tuple(
         Card(
             key=f"card_backs.{b.id}",
@@ -274,6 +291,7 @@ def load_record(directory: Path) -> Deck:
         pattern=related("pattern"),
         artwork_language=tuple(m.artwork_language),
         sections=tuple(sections),
+        ranks=ranks,
         backs=backs,
         rating=_rating(m.content_rating),
         rights=_rights(m),

@@ -26,6 +26,9 @@ STRINGS = {
     "official-video": "Video",
     "card-list": "Card list",
     "video-player": "Video of {deck}",
+    "suits": "Suits",
+    "courts": "Courts",
+    "pips": "Pips",
     "guest-video-credit": "Featured creator {creator} is an independent "
     "expert not associated with Arcana Land.",
     # The card lightbox
@@ -107,7 +110,7 @@ STRINGS = {
     # The index
     "index-gallery-label": "Featured Decks",
     "index-group-art": "Full Artwork",
-    "index-group-palette": "Colors Only",
+    "index-group-palette": "Colors",
     "index-group-metadata": "Metadata Only",
     "index-colours-column": "Colors of the art",
 }

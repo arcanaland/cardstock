@@ -260,10 +260,46 @@ section.suit:first-child {
   font: 400 30px/1.1 var(--title-font);
   margin: 0 0 4px;
 }
-/* The canonical suit, after the deck's own name for it, and the suffix of a variant with its card's name */
-.shead .canon,
+/* The usual name, after the deck's own, and the suffix of a variant with its card's name */
+.canon,
 .alt {
   color: var(--muted);
+}
+/* The names of a deck whose cards aren't shown */
+.roster ul {
+  columns: 3 150px;
+  column-gap: 24px;
+  list-style: none;
+  margin: 10px 0 0;
+  padding: 0;
+}
+.roster li {
+  display: flex;
+  align-items: baseline;
+  break-inside: avoid;
+  padding: 4px 0;
+}
+.roster li,
+.roster dd {
+  font: 16px/1.35 var(--caption-font);
+}
+.roster li .num {
+  flex: 0 0 36px;
+}
+.roster dl.f {
+  align-items: baseline;
+  margin-top: 10px;
+}
+.roster h3 {
+  font: 600 13.5px var(--ui-font);
+  margin: 22px 0 0;
+}
+.roster a {
+  text-decoration: none;
+}
+.roster a:hover {
+  text-decoration: underline;
+  text-underline-offset: 3px;
 }
 .grid {
   display: grid;

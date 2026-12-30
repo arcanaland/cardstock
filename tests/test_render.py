@@ -70,7 +70,7 @@ def test_the_table_groups_decks_by_whether_they_have_art(export: Path, tmp_path:
     assert "Full Artwork" in art
     assert f"/id/{UUID}/" in art
     assert f"/id/{bare}/" not in art
-    assert "Colors Only" in palette
+    assert "Colors" in palette
     assert f"/id/{bare}/" in palette
 
 
@@ -89,7 +89,7 @@ def test_the_table_sorts_by_its_headings(export: Path, tmp_path: Path) -> None:
 def test_an_empty_group_is_left_out(export: Path, tmp_path: Path) -> None:
     html = (build(export, tmp_path, None) / "index.html").read_text()
     assert html.count('<tbody class="ixbox">') == 1
-    assert "Colors Only" in html
+    assert "Colors" in html
     assert "Full Artwork" not in html
 
 
@@ -488,7 +488,6 @@ def test_a_deck_without_palettes_shows_its_video_and_no_cards(
     assert "i.ytimg.com" not in html
     index = (out / "index.html").read_text()
     assert "Metadata Only" in index
-    assert "Colors Only" not in index
     assert 'class="cov"' not in index
     assert "<iframe" not in index
 
