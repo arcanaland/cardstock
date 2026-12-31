@@ -34,6 +34,7 @@ STRINGS = {
     "suits": "Suits",
     "courts": "Courts",
     "pips": "Pips",
+    "extra-rank": "Extra rank",
     "creator-video-credit": "This video is by an independent creator.",
     # The wishlist
     # The page's heading, and the label of the heart in the header

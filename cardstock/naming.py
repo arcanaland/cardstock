@@ -219,10 +219,12 @@ def roster(deck: Deck, rws: Deck | None, urls: Mapping[str, str]) -> Roster:
     """Every name a deck gives, each major and named minor linked to its page in `urls`."""
     suits = [s for s in deck.sections if s.key != "major_arcana"]
     pips = [r for r in deck.ranks if r.key in RANKS[:10]]
-    courts = [r for r in deck.ranks if r not in pips]
+    courts = [r for r in deck.ranks if r.key in RANKS[10:]]
+    extras = [r for r in deck.ranks if r.key not in RANKS]
     minors = [("suits", suits), ("courts", courts)]
     if any(r.canonical_title for r in pips):
         minors.append(("pips", pips))
+    minors.append(("extra-rank", extras))
 
     ranks = {r.key: r.title for r in deck.ranks}
     titled = []
