@@ -89,6 +89,26 @@ unnumbered = true
     assert fool.variants[0].swatches[0].hex == "#ff0000"
 
 
+def test_a_position_is_not_a_printed_number(tmp_path: Path) -> None:
+    entries = """
+[cards."major_arcana.22"]
+name = "The Vision"
+
+[cards."major_arcana.ram"]
+name = "The Ram"
+position = 30
+"""
+    record = make_record(tmp_path, manifest=MANIFEST + entries)
+    for key in ("22", "ram"):
+        (record / f"surrogate/major_arcana/{key}.toml").write_text(SURROGATE)
+    cards = load_record(record).cards
+    assert [(c.name, c.number) for c in cards[21:24]] == [
+        ("The World", "21"),
+        ("The Vision", "22"),
+        ("The Ram", ""),
+    ]
+
+
 def test_a_default_variant_is_not_repeated(tmp_path: Path) -> None:
     entry = '[cards."major_arcana.01"]\ndefault_variant = "a"\n'
     record = make_record(tmp_path, manifest=MANIFEST + entry)

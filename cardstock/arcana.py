@@ -163,17 +163,15 @@ def _swatches(surrogate: arcana.surrogate_file | None) -> tuple[Swatch, ...]:
     return tuple(Swatch(h, w / total) for h, w in zip(palette, weights, strict=False))
 
 
-def _number(card: arcana.card, major: bool) -> str:
+def _number(card: arcana.card, key: str) -> str:
     if card.declared.unnumbered:
         return ""
 
     if card.number is not None:
         return str(card.number)
 
-    if major and card.position is not None:
-        return str(card.position)
-
-    return ""
+    kind, _, slot = key.partition(".")
+    return str(int(slot)) if kind == "major_arcana" and slot.isdecimal() else ""
 
 
 def _variants(card: arcana.card, key: str, number: str) -> tuple[Card, ...]:
@@ -231,7 +229,7 @@ def load_record(directory: Path) -> Deck:
     for c in deck.cards:
         key = str(c.canonical_id())
         major = key.startswith("major_arcana.")
-        number = _number(c, major)
+        number = _number(c, key)
         card = Card(
             key=key,
             name=c.display_name,
