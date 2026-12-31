@@ -3,6 +3,12 @@
 {% block head %}
 {% if others %}<script type="module" src="{{ assets }}/static/lightbox.js"></script>{% endif %}
 {% endblock %}
+{# Other names of the card, each with the decks that use it #}
+{% macro names_list(names) -%}
+<ul>{% for n in names %}
+  <li><b>{{ n.name }}</b> <span>{% for d in n.decks %}<a href="{{ d.url }}">{{ d.deck }}</a>{% if d.alt %} {{ variant_suffix }}{% endif %}{% if not loop.last %}, {% endif %}{% endfor %}</span></li>
+{% endfor %}</ul>
+{%- endmacro %}
 {% block body %}
 <main class="wrap cardpage" style="--ar:{{ aspect }}">
   <div class="art">
@@ -24,12 +30,17 @@
       <p class="byline">{{ copy.string("commentary-source") }}</p>
     </section>
 
-    {% if names %}
+    {% if names or name_parts %}
     <section class="names">
       <h2 class="source">{{ copy.string("also-known-as-heading") }}</h2>
-      <ul>{% for n in names %}
-        <li><b>{{ n.name }}</b> <span>{% for d in n.decks %}<a href="{{ d.url }}">{{ d.deck }}</a>{% if d.alt %} {{ variant_suffix }}{% endif %}{% if not loop.last %}, {% endif %}{% endfor %}</span></li>
-      {% endfor %}</ul>
+      {% if whole_names %}{{ names_list(whole_names) }}{% endif %}
+      {% if name_parts is not none %}
+      {% if name_parts %}<dl class="f">{% for row, parts in name_parts %}
+        <dt>{{ copy.string(row) }}</dt>
+        <dd>{% for n in parts %}{{ n.name }}{% if n.decks > 1 %}&nbsp;<span>({{ n.decks }})</span>{% endif %}{% if not loop.last %}, {% endif %}{% endfor %}</dd>
+      {% endfor %}</dl>{% endif %}
+      {% if names %}{% call m.fold("names-decks", names_decks) %}{{ names_list(names) }}{% endcall %}{% endif %}
+      {% endif %}
     </section>
     {% endif %}
 

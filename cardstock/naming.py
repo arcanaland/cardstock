@@ -1,15 +1,18 @@
 """What decks call their cards, next to the usual names. `rws` is the deck that has those."""
 
-from collections.abc import Callable, Iterable, Mapping
+from collections.abc import Callable, Iterable, Iterator, Mapping
 from dataclasses import dataclass
 
 from markupsafe import Markup
 
-from cardstock.arcana import CANONICAL_CARDS, RANKS, SUITS, Card, Deck, seat
+from cardstock.arcana import CANONICAL_CARDS, RANKS, SUITS, Card, Deck, Rank, Section, seat
 from cardstock.formats import UNNAMED, numeral
 
 # The most lines a list of renamed cards has before its majors are only counted
 RENAMED_LINES = 8
+
+# The max names, suits or ranks for minors
+SHOWN_NAMES = 5
 
 
 @dataclass(frozen=True)
@@ -25,6 +28,14 @@ class NamedBy:
 class OtherName:
     name: str
     decks: tuple[NamedBy, ...]
+
+
+@dataclass(frozen=True)
+class PartName:
+    """Another name for a minor's suit or rank."""
+
+    name: str
+    decks: int  # how many use it
 
 
 @dataclass(frozen=True)
@@ -47,16 +58,6 @@ class Roster:
     titled: tuple[tuple[str, tuple[Named, ...]], ...]  # each suit's minors with their own names
 
 
-def _suit_name(key: str, deck: Deck) -> str:
-    """A minor's plain name in a deck, such as Ace of Honey Pots. "" for a major."""
-    arcana, _, rest = key.partition(".")
-    if arcana == "major_arcana":
-        return ""
-    suit, rank = rest.split(".")
-    title = next((s.title for s in deck.sections if s.key == suit), None)
-    return f"{rank} of {title or suit}"
-
-
 def _bare(name: str) -> str:
     """A card's name for comparing: no case, and no leading "The"."""
     return name.casefold().removeprefix("the ")
@@ -71,20 +72,25 @@ def _has_own_name(card: Card, rank: str, suit: str) -> bool:
     return not (rank.casefold() in name and suit.casefold() in name)
 
 
+def _seated(key: str, rws: Deck, decks: Iterable[Deck]) -> Iterator[tuple[Deck, Card]]:
+    """The same card in each deck that has it, in the order of the decks' names."""
+    for deck in sorted(decks, key=lambda d: d.name.casefold()):
+        at = seat(key, rws.pattern, deck.pattern)
+        card = next((c for c in deck.cards if c.key == at), None)
+        if card is not None:
+            yield deck, card
+
+
 def other_names(
     key: str, rws: Deck, decks: Iterable[Deck], deck_url: Callable[[Deck], str]
 ) -> list[OtherName]:
     """What other decks call a card, with or without art. The most used names come first."""
     ours = _bare(next(c.name for c in rws.cards if c.key == key))
     found: dict[str, tuple[str, list[NamedBy]]] = {}
-    for deck in sorted(decks, key=lambda d: d.name.casefold()):
-        at = seat(key, rws.pattern, deck.pattern)
-        card = next((c for c in deck.cards if c.key == at), None)
-        if card is None:
-            continue
+    for deck, card in _seated(key, rws, decks):
         for shown in (card, *card.variants):
             name = _bare(shown.name)
-            if name in ("", ours, _bare(_suit_name(card.key, deck))):
+            if name in ("", ours):
                 continue
             spelling, users = found.get(name, (shown.name, []))
             if spelling[0].islower():  # The Magus, if any deck writes it so
@@ -95,6 +101,52 @@ def other_names(
             found[name] = (spelling, users)
     names = [OtherName(spelling, tuple(users)) for spelling, users in found.values()]
     return sorted(names, key=lambda n: (all(d.alt for d in n.decks), -len(n.decks)))
+
+
+def _groups(key: str, deck: Deck) -> tuple[Rank, Section]:
+    """A minor's rank and suit in a deck that has the card."""
+    _, suit, rank = key.split(".")
+    return (
+        next(r for r in deck.ranks if r.key == rank),
+        next(s for s in deck.sections if s.key == suit),
+    )
+
+
+def whole_names(
+    key: str, rws: Deck, decks: Iterable[Deck], others: Iterable[OtherName]
+) -> list[OtherName]:
+    """A minor's other names that aren't a suit and a rank, such as Dominion. Only a few."""
+    own = set()
+    for deck, card in _seated(key, rws, decks):
+        rank, suit = _groups(key, deck)
+        for shown in (card, *card.variants):
+            if _has_own_name(shown, rank.title, suit.title or suit.key):
+                own.add(_bare(shown.name))
+    return [n for n in others if _bare(n.name) in own][:SHOWN_NAMES]
+
+
+def name_parts(
+    key: str, rws: Deck, decks: Iterable[Deck]
+) -> list[tuple[str, tuple[PartName, ...]]]:
+    """What other decks call a minor's rank, then its suit, the most used names first.
+
+    Each row is a string's key and its names. Empty rows are left out.
+    """
+    # Each row's names, by how they compare: the spelling and the decks
+    rows: dict[str, dict[str, tuple[str, set[str]]]] = {"names-rank": {}, "names-suit": {}}
+    for deck, _ in _seated(key, rws, decks):
+        for row, group in zip(rows, _groups(key, deck), strict=True):
+            if group.title is not None and group.canonical_title is not None:
+                _, users = rows[row].setdefault(_bare(group.title), (group.title, set()))
+                users.add(deck.name)
+
+    out = []
+    for row, found in rows.items():
+        names = [PartName(name, len(users)) for name, users in found.values()]
+        names.sort(key=lambda n: (-n.decks, n.name.casefold()))
+        if names:
+            out.append((row, tuple(names[:SHOWN_NAMES])))
+    return out
 
 
 def major(card: Card, deck: Deck, rws: Deck | None, url: str | None) -> Named:
