@@ -1,5 +1,6 @@
 """A deck's page."""
 
+import re
 from dataclasses import dataclass, replace
 from urllib.parse import parse_qs, urlsplit
 
@@ -10,7 +11,6 @@ from cardstock.art import Art
 from cardstock.color import gradient
 from cardstock.commentary import Text
 from cardstock.content import description
-from cardstock.curated import is_youtube_id
 from cardstock.formats import host
 from cardstock.materials import Materials
 from cardstock.naming import major, renames, roster, same_tradition
@@ -20,7 +20,6 @@ from cardstock.pages.rows import (
     attribution,
     card_label,
     details,
-    link,
     oars_label,
     sources,
 )
@@ -46,6 +45,7 @@ class Video:
     """What a deck's page plays."""
 
     youtube_id: str
+    url: str  # the record's link to it
     credit: Markup | None = None  # for one that isn't from the deck's publisher or artist
 
 
@@ -59,7 +59,7 @@ def youtube_id(url: str) -> str | None:
         found = parts.path.removeprefix("/")
     elif parts.hostname in YOUTUBE and parts.path == "/watch":
         found = parse_qs(parts.query).get("v", [""])[0]
-    return found if is_youtube_id(found) else None
+    return found if re.fullmatch(r"[A-Za-z0-9_-]{11}", found) else None
 
 
 def _meanings(materials: Materials, deck: Deck) -> list[Meaning]:
@@ -96,18 +96,15 @@ def _tile(card: Card, deck: Deck, rws: Deck | None, art: Art | None) -> Tile:
 
 
 def _video(materials: Materials, deck: Deck) -> Video | None:
-    """The official video, or else a guest's. A deck whose art is shown plays neither."""
+    """The official video, or else a creator's. A deck whose art is shown plays neither."""
     if deck.uuid in materials.joined.art:
         return None
-    if deck.official_video is not None:
-        found = youtube_id(deck.official_video.url)
-        return None if found is None else Video(found)
-    guest = materials.curated.guest_videos.get(deck.uuid)
-    if guest is None:
-        return None
-    creator = link(guest.channel, guest.creator)
-    credit = materials.copy.string("guest-video-credit").format(creator=creator)
-    return Video(guest.youtube_id, credit)
+    official, creators = deck.official_video, deck.card_list
+    if official is not None and (found := youtube_id(official.url)) is not None:
+        return Video(found, official.url)
+    if creators is not None and (found := youtube_id(creators.url)) is not None:
+        return Video(found, creators.url, materials.copy.string("creator-video-credit"))
+    return None
 
 
 def context(materials: Materials, deck: Deck) -> dict[str, object]:
@@ -152,7 +149,7 @@ def context(materials: Materials, deck: Deck) -> dict[str, object]:
         "download": art.download if art else None,
         "buy_host": None if deck.buy is None else host(deck.buy),
         "details": details(deck, with_cards, renames(deck, materials.rws, with_cards))
-        + sources(deck, materials.copy, video is not None, art is not None),
+        + sources(deck, materials.copy, None if video is None else video.url, art is not None),
         "rating": [Row(oars_label(k), v) for k, v in deck.rating],
         "rated": [
             (

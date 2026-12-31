@@ -27,7 +27,7 @@ However, not everyone appreciates their work being included in any form. For thi
 
 ::: fine-print
 
-Rider-Waite® and Rider-Waite-Smith® are trademarks of U.S. Games Systems, Inc., registered in the United States. All other trademarks are the property of their respective owners.
+Rider-Waite-Smith® is a trademark of U.S. Games Systems, Inc. registered in the United States. All other trademarks are the property of their respective owners.
 
 Names and trademarks are used only to identify the decks described. Arcana Land is not affiliated with, sponsored by or endorsed by the owners of these trademarks.
 

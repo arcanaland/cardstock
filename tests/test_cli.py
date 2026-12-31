@@ -192,3 +192,29 @@ def test_serve_refuses_a_directory_that_is_not_a_checkout(
 ) -> None:
     assert serve(tuckbox=tmp_path) == 1
     assert "no decks.toml" in capsys.readouterr().err
+
+
+def test_rebuilds_take_turns_in_two_directories(
+    export: Path, copy: Path, tmp_path: Path
+) -> None:
+    site = cli.PingPong(tmp_path / "ping", tmp_path / "pong")
+
+    def render(out: Path) -> int:
+        return build(input=export, copy=copy, out=out)
+
+    lives = []
+    for words in ("First", "Second", "Third"):
+        (copy / "about.md").write_text(words)
+        assert site.rebuild(render)
+        assert words in (site.live / "about/index.html").read_text()
+        lives.append(site.live.name)
+    assert lives == ["pong", "ping", "pong"]
+    assert "Second" in (site.spare / "about/index.html").read_text()
+
+
+def test_a_failed_rebuild_keeps_the_last_good_one(tmp_path: Path) -> None:
+    site = cli.PingPong(tmp_path / "ping", tmp_path / "pong")
+    assert site.rebuild(lambda _: 0)
+    live = site.live
+    assert not site.rebuild(lambda _: 1)
+    assert site.live == live

@@ -125,15 +125,19 @@ def attribution(rights: Rights, with_art: bool, with_colors: bool = True) -> lis
     return rows
 
 
-def sources(deck: Deck, copy: Content, player: bool, with_art: bool) -> list[Row]:
-    """What the record was made from, and where to see the deck."""
+def sources(deck: Deck, copy: Content, playing: str | None, with_art: bool) -> list[Row]:
+    """How the record was created"""
+
+    def unless_playing(to: Link | None) -> Markup | None:
+        return None if to is None or to.url == playing else _titled_link(to)
+
     source: str | Markup | None = deck.described_from
     if source is None and deck.has_colors and not with_art:
         source = copy.string("personal-copy")  # palettes are made from decks we own
     rows: list[tuple[str, str | Markup | None]] = [
         ("described-from", source),
-        ("official-video", None if player else _titled_link(deck.official_video)),
-        ("card-list", _titled_link(deck.card_list)),
+        ("official-video", unless_playing(deck.official_video)),
+        ("card-list", unless_playing(deck.card_list)),
     ]
     notes = {"described-from": copy.string("described-from-note")}
     return [

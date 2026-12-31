@@ -5,7 +5,7 @@ import pytest
 
 from cardstock.art import join
 from cardstock.content import CONTENT, Content
-from cardstock.curated import Curated, GuestVideo
+from cardstock.curated import Curated
 from cardstock.formats import long_date, numeral
 from cardstock.inputs import read_export
 from cardstock.look import Look
@@ -501,6 +501,15 @@ def test_every_file_a_page_loads_is_an_asset_that_exists(
 VIDEO = "https://www.youtube.com/watch?v=abcdefghi-1"
 
 
+def video(rel: str, url: str, title: str) -> str:
+    return f'{{ rel = "{rel}", url = "{url}", title = "{title}" }}'
+
+
+OFFICIAL = video("x_official_video", VIDEO, "Official")
+CREATOR_URL = "https://youtu.be/creator-vid"
+CREATOR = video("x_card_list", CREATOR_URL, "Creator")
+
+
 def outside_record(html: str) -> str:
     """A deck's page without its deck.toml, which links every URL."""
     before, _, rest = html.partition('<dialog id="record"')
@@ -565,26 +574,31 @@ def test_an_extra_card_is_named_but_not_linked_without_cards(
 @pytest.mark.parametrize(
     "link",
     [
-        f'{{ rel = "x_card_list", url = "{VIDEO}", title = "Watch" }}',
+        '{ rel = "x_card_list", url = "https://example.com/gallery", title = "Watch" }',
         '{ rel = "x_official_video", url = "https://example.com/v", title = "Watch" }',
     ],
 )
-def test_any_other_video_is_only_a_link(export: Path, tmp_path: Path, link: str) -> None:
+def test_a_link_that_isnt_to_youtube_is_only_a_link(
+    export: Path, tmp_path: Path, link: str
+) -> None:
     make_bare(export, link)
     html = (build(export, tmp_path, None) / "id" / UUID / "index.html").read_text()
     assert "<iframe" not in html
     assert 'rel="noopener">Watch</a>' in html
 
 
+@pytest.mark.parametrize(
+    ("rel", "url"), [("x_official_video", VIDEO), ("x_card_list", CREATOR_URL)]
+)
 @pytest.mark.parametrize("with_art", [True, False])
 def test_a_deck_with_palettes_has_a_player_unless_its_art_is_shown(
-    export: Path, tmp_path: Path, with_art: bool
+    export: Path, tmp_path: Path, with_art: bool, rel: str, url: str
 ) -> None:
-    link = f'{{ rel = "x_official_video", url = "{VIDEO}", title = "Watch" }}'
-    make_record(export, manifest=MANIFEST.replace("links = [", f"links = [{link}, "))
+    manifest = MANIFEST.replace("links = [", f"links = [{video(rel, url, 'Watch')}, ")
+    make_record(export, manifest=manifest)
     art = make_artwork(tmp_path / "ref") if with_art else None
     html = (build(export, tmp_path, art) / "id" / UUID / "index.html").read_text()
-    assert (f'href="{VIDEO}"' in outside_record(html)) is with_art
+    assert (f'href="{url}"' in outside_record(html)) is with_art
     assert html.count("<iframe") == (0 if with_art else 1)
     assert 'id="major_arcana.00"' in html
 
@@ -598,36 +612,35 @@ def test_only_a_deck_shown_as_palettes_is_from_a_personal_copy(
     assert ("<dd>Personal copy</dd>" in html) is not with_art
 
 
-GUEST = GuestVideo("guest-video", "A. <Teacher>", "https://example.com/teacher")
-CURATED = Curated(guest_videos={UUID: GUEST})
-
-
-def test_a_guest_video_is_credited(export: Path, tmp_path: Path) -> None:
-    out = build(export, tmp_path, None, curated=CURATED)
+def test_a_creators_video_plays_with_a_credit(export: Path, tmp_path: Path) -> None:
+    make_bare(export, CREATOR)
+    out = build(export, tmp_path, None)
     html = (out / "id" / UUID / "index.html").read_text()
     assert html.count("<iframe") == 1
-    assert 'src="https://www.youtube-nocookie.com/embed/guest-video"' in html
-    credit = html.split("</iframe>")[1].split("</div>")[0]
-    link = '<a href="https://example.com/teacher" rel="noopener">A. &lt;Teacher&gt;</a>'
-    assert link in credit
+    assert 'src="https://www.youtube-nocookie.com/embed/creator-vid"' in html
+    assert str(Content().string("creator-video-credit")) in html
+    assert CREATOR_URL not in outside_record(html)  # the player links to it
     assert "<iframe" not in (out / "index.html").read_text()
 
 
-@pytest.mark.parametrize("url", [VIDEO, "https://example.com/v"])
-def test_an_official_video_replaces_a_guest_one(export: Path, tmp_path: Path, url: str) -> None:
-    make_bare(export, f'{{ rel = "x_official_video", url = "{url}" }}')
-    html = (
-        build(export, tmp_path, None, curated=CURATED) / "id" / UUID / "index.html"
-    ).read_text()
-    assert "guest-video" not in html
-    assert GUEST.channel not in html
+def test_an_official_video_plays_before_a_creators(export: Path, tmp_path: Path) -> None:
+    make_bare(export, f"{CREATOR}, {OFFICIAL}")
+    html = (build(export, tmp_path, None) / "id" / UUID / "index.html").read_text()
+    assert html.count("<iframe") == 1
+    assert 'src="https://www.youtube-nocookie.com/embed/abcdefghi-1"' in html
+    assert str(Content().string("creator-video-credit")) not in html
+    assert VIDEO not in outside_record(html)
+    assert f'href="{CREATOR_URL}" rel="noopener">Creator</a>' in outside_record(html)
 
 
-def test_a_deck_whose_art_is_shown_has_no_guest_video(export: Path, tmp_path: Path) -> None:
-    out = build(export, tmp_path, make_artwork(tmp_path / "ref"), curated=CURATED)
-    html = (out / "id" / UUID / "index.html").read_text()
-    assert "<iframe" not in html
-    assert GUEST.channel not in html
+def test_a_creators_video_plays_when_the_official_one_cant(
+    export: Path, tmp_path: Path
+) -> None:
+    elsewhere = video("x_official_video", "https://example.com/v", "Official")
+    make_bare(export, f"{elsewhere}, {CREATOR}")
+    html = (build(export, tmp_path, None) / "id" / UUID / "index.html").read_text()
+    assert 'src="https://www.youtube-nocookie.com/embed/creator-vid"' in html
+    assert 'href="https://example.com/v" rel="noopener">Official</a>' in outside_record(html)
 
 
 @pytest.mark.parametrize(
