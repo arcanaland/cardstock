@@ -27,7 +27,7 @@ TOML_TYPE = "text/plain; charset=utf-8"
 # Icons from Lucide (lucide.dev).
 ICONS = files("cardstock") / "static" / "icons" / "lucide"
 
-PROSE = (("about", "/about/", "About"), ("submit", "/submit/", "Submit"))
+PROSE = (("submit", "/submit/", "Submit"), ("about", "/about/", "About"))
 
 
 def icon(name: str, size: int) -> Markup:
@@ -75,6 +75,7 @@ class Site:
         self.common: dict[str, object] = {
             "assets": ASSETS,
             "nav": self._nav(),
+            "local_nav": PROSE,
             "footer": look.footer,
             "look_css": look.css,
             "swirl": look.swirl,
@@ -84,13 +85,19 @@ class Site:
         }
 
     def _nav(self) -> list[tuple[str, str, str]]:
+        """The links in the header of every arcana.land site."""
         meanings = []
         if self.materials.card_pages is not None:
             label = self.copy.label("nav-meanings")
             meanings = [
                 ("meanings", self.materials.deck_url(self.materials.card_pages.deck), label)
             ]
-        return [("index", "/", "Decks"), *meanings, *PROSE]
+        return [
+            ("index", "/", "Decks"),
+            *meanings,
+            ("news", "https://arcana.land/blog/", "News"),
+            ("docs", "https://docs.arcana.land/", "Docs"),
+        ]
 
     def label(self, key: str) -> str:
         """An entry's label. A reversed one without its own is made from its upright's."""
