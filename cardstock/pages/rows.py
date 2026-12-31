@@ -126,11 +126,7 @@ def attribution(rights: Rights, with_art: bool, with_colors: bool = True) -> lis
 
 
 def sources(deck: Deck, copy: Content, playing: str | None, with_art: bool) -> list[Row]:
-    """What the record was made from, and where to see the deck.
-
-    The link to the video that's `playing` is left out, as the player has it.
-    """
-
+    """How the record was created"""
     def unless_playing(to: Link | None) -> Markup | None:
         return None if to is None or to.url == playing else _titled_link(to)
 
