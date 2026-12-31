@@ -24,8 +24,9 @@ from cardstock.pages.rows import (
     oars_label,
     sources,
 )
+from cardstock.record import FILE, highlight
 from cardstock.tiles import DEFAULT_ASPECT, Tile, bands, tile, with_variants
-from cardstock.urls import SITE, card_url
+from cardstock.urls import SITE, card_url, record_url
 
 YOUTUBE = {"youtube.com", "www.youtube.com", "m.youtube.com"}
 
@@ -127,6 +128,7 @@ def context(materials: Materials, deck: Deck) -> dict[str, object]:
     rated = [c for c in with_variants(deck.cards) if c.rating]
     rights = art.rights if art else deck.rights
     permalink = f"{SITE}/id/{deck.uuid}"
+    release = materials.export.release
     image = next((t.large for t in tiles if t.large is not None), None)
     is_rws = deck.uuid == materials.curated.card_pages
     summary = materials.copy.label("rider-waite-smith-description") if is_rws else None
@@ -165,6 +167,9 @@ def context(materials: Materials, deck: Deck) -> dict[str, object]:
         "permalink_path": f"/id/{deck.uuid}/",
         "permalink_short": f"/id/{deck.uuid[:8]}…",
         "product_ids": [Row(PRODUCT_IDS.get(k, k.upper()), v) for k, v in deck.product_ids],
+        "record": highlight(deck.toml, {t.key for t in tiles} if with_cards else ()),
+        "record_path": f"{materials.deck_url(deck)}{FILE}",
+        "record_url": None if release is None else record_url(release, deck.uuid),
         "lightbox": any(t.small or t.bands for t in tiles),
         "lightbox_meta": rights.attribution,
         "meanings": _meanings(materials, deck),

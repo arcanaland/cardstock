@@ -1,7 +1,7 @@
 """Where things are: the site's own pages, and tuckbox's releases."""
 
 SITE = "https://decks.arcana.land"
-RELEASES = "https://github.com/arcanaland/tuckbox/releases/download"
+TUCKBOX = "https://github.com/arcanaland/tuckbox"
 
 
 def card_url(key: str) -> str:
@@ -17,4 +17,9 @@ def canonical_url(path: str) -> str:
 
 def release_url(tag: str) -> str:
     """The whole database, as released."""
-    return f"{RELEASES}/{tag}/tuckbox-{tag}.tar.gz"
+    return f"{TUCKBOX}/releases/download/{tag}/tuckbox-{tag}.tar.gz"
+
+
+def record_url(tag: str, uuid: str) -> str:
+    """A deck's record on GitHub, as released."""
+    return f"{TUCKBOX}/blob/{tag}/records/{uuid[:2]}/{uuid}/deck.toml"

@@ -17,10 +17,12 @@ from cardstock.inputs import Export
 from cardstock.look import Look
 from cardstock.materials import CardPages, Materials
 from cardstock.pages import card, deck, index, wishlist
+from cardstock.record import FILE
 from cardstock.urls import canonical_url, card_url, release_url
 
 NOT_FOUND = "404.html"
 WISHLIST = "wishlist/index.html"
+TOML_TYPE = "text/plain; charset=utf-8"
 
 # Icons from Lucide (lucide.dev).
 ICONS = files("cardstock") / "static" / "icons" / "lucide"
@@ -125,6 +127,8 @@ class Site:
                     **deck.context(materials, d),
                 )
             )
+            record = out / materials.deck_url(d).lstrip("/") / FILE
+            record.write_bytes(d.toml.encode())
 
         if materials.card_pages is not None:
             for key in CANONICAL_CARDS:
@@ -174,6 +178,7 @@ class Site:
             },
             cache,
         )
+        self._write_headers(out)
         self._write_redirects(out)
         self._write_sitemap(out, pages)
 
@@ -190,6 +195,15 @@ class Site:
             + "</urlset>\n"
         )
 
+    def _write_headers(self, out: Path) -> None:
+        """The host's headers file. Browsers show a text file, but download a TOML one."""
+        (out / "_headers").write_text(
+            "".join(
+                f"{self.materials.deck_url(d)}{FILE}\n  Content-Type: {TOML_TYPE}\n"
+                for d in self.materials.export.decks
+            )
+        )
+
     def _write_redirects(self, out: Path) -> None:
         """The host's redirects file, once no deck can take a directory the site uses."""
         names = self.materials.export.names
@@ -201,7 +215,11 @@ class Site:
         if loose := sorted(ours - names.reserved):
             raise SiteError(f"names.json doesn't reserve {', '.join(loose)}")
 
-        lines = [f"{path} {page} 301\n" for path, page in names.redirects().items()]
+        lines = [
+            f"{path}{file} {page}{file.lstrip('/')} 301\n"
+            for path, page in names.redirects().items()
+            for file in ("", f"/{FILE}")
+        ]
         if self.materials.card_pages is not None:
             # A card's path, cut short. Not permanent, as these could be pages one day
             page = self.materials.deck_url(self.materials.card_pages.deck)

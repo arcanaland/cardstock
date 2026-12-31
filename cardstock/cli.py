@@ -21,7 +21,7 @@ from cardstock.content import CONTENT, Content
 from cardstock.curated import Curated, CuratedError, read_curated
 from cardstock.inputs import read_export
 from cardstock.look import Look
-from cardstock.render import Site, SiteError
+from cardstock.render import TOML_TYPE, Site, SiteError
 
 # Thumbnails from earlier builds
 CACHE = Path(".cache/thumbnails")
@@ -245,6 +245,8 @@ def serve(
             return 1
 
         class Handler(SimpleHTTPRequestHandler):
+            extensions_map = SimpleHTTPRequestHandler.extensions_map | {".toml": TOML_TYPE}
+
             @override
             def translate_path(self, path: str) -> str:
                 self.directory = str(root / str(current["n"]))

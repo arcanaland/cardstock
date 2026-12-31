@@ -115,6 +115,7 @@ class Deck:
     described_from: str | None  # what the card list was checked against
     official_video: Link | None  # posted by the deck's publisher or artist
     card_list: Link | None  # shows or lists every card, posted by anyone
+    toml: str  # its deck.toml as written, comments included
 
     @property
     def cards(self) -> tuple[Card, ...]:
@@ -300,6 +301,8 @@ def load_record(directory: Path) -> Deck:
         described_from=_described_from(manifest),
         official_video=titled("x_official_video"),
         card_list=titled("x_card_list"),
+        # Not source_toml(), which drops comments and sorts the keys
+        toml=(directory / "deck.toml").read_bytes().decode(),
     )
 
 

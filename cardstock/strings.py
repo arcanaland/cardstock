@@ -21,6 +21,10 @@ STRINGS = {
     "buy-button": "Purchase",
     "get-heading": "Obtain tarot deck",
     "copy-permalink": "Copy permalink",
+    # The deck's deck.toml: its row under Identifiers, then the dialog that shows it
+    "record-row": "Manifest",
+    "record-github": "Hosted on GitHub",
+    "record-close": "Close Record",
     "described-from": "Source",
     "described-from-note": "Which resources were used to verify the card list.",
     "personal-copy": "Personal copy",
