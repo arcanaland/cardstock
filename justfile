@@ -70,3 +70,7 @@ build art="../reference-decks" look="../web/look":
 # Build and serve on 127.0.0.1, rebuilding when the copy changes
 serve port="8000" art="../reference-decks" look="../web/look":
     uv run --frozen cardstock serve --input inputs/tuckbox --esoterica inputs/esoterica --art {{art}} --look {{look}} --port {{port}}
+
+# Like serve, but build the records in a tuckbox checkout, and rebuild when they change
+serve-tuckbox repo="../tuckbox" port="8000" art="../reference-decks" look="../web/look":
+    uv run --frozen cardstock serve --tuckbox {{repo}} --esoterica inputs/esoterica --art {{art}} --look {{look}} --port {{port}}

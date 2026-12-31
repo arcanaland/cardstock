@@ -1,8 +1,12 @@
 import contextlib
+import os
+import re
+import subprocess
 import sys
 import tempfile
 import threading
 import time
+from collections.abc import Iterable
 from functools import partial
 from http.server import SimpleHTTPRequestHandler, ThreadingHTTPServer
 from pathlib import Path
@@ -22,6 +26,10 @@ from cardstock.render import Site, SiteError
 # Thumbnails from earlier builds
 CACHE = Path(".cache/thumbnails")
 
+# Run in a tuckbox checkout, with the directory to write to added
+TUCKBOX_BUILD = ("uv", "run", "--frozen", "tuckbox", "build", "--out")
+VALID_RECORD = re.compile(r"^.*: version .*\n +valid: no diagnostics\n", re.MULTILINE)
+
 app = App(help="Render a deck export into a static site.")
 
 Input = Annotated[
@@ -31,6 +39,10 @@ Art = Annotated[Path | None, Parameter(help="A reference-decks checkout, for art
 Esoterica = Annotated[
     Path | None,
     Parameter(help="Directory of the McElroy and Waite .toml files, for the card pages"),
+]
+Tuckbox = Annotated[
+    Path | None,
+    Parameter(help="A tuckbox checkout to build and watch, instead of --input"),
 ]
 CopyDir = Annotated[Path, Parameter(help="Directory of about.md, submit.md and curated.toml")]
 LookDir = Annotated[
@@ -143,17 +155,53 @@ def build(
     return _build(input, art, copy, look, esoterica, out, strict)
 
 
-def _stamp(directory: Path) -> tuple[tuple[str, float], ...]:
-    if not directory.is_dir():
-        return ()
+type Stamp = tuple[tuple[str, float], ...]
 
-    return tuple(
-        sorted(
-            (p.name, p.stat().st_mtime)
-            for p in directory.iterdir()
-            if p.suffix in (".md", ".toml")
-        )
+
+def _stamp(files: Iterable[Path]) -> Stamp:
+    found: list[tuple[str, float]] = []
+    for p in files:
+        with contextlib.suppress(FileNotFoundError):  # deleted since it was listed
+            found.append((str(p), p.stat().st_mtime))
+    return tuple(sorted(found))
+
+
+def _copy_files(copy: Path) -> list[Path]:
+    if not copy.is_dir():
+        return []
+    return [p for p in copy.iterdir() if p.suffix in (".md", ".toml")]
+
+
+def _tuckbox_files(repo: Path) -> list[Path]:
+    """What a tuckbox build reads."""
+    return [repo / "decks.toml", repo / "merged.toml", *(repo / "records").rglob("*.toml")]
+
+
+def _export_tuckbox(repo: Path, out: Path) -> bool:
+    """Build a tuckbox checkout, uncommitted records included, into an export."""
+    env = {k: v for k, v in os.environ.items() if k != "VIRTUAL_ENV"}  # ours, not tuckbox's
+    done = subprocess.run(
+        [*TUCKBOX_BUILD, str(out)],
+        cwd=repo,
+        env=env,
+        capture_output=True,
+        text=True,
+        check=False,
     )
+    if done.returncode:
+        print(VALID_RECORD.sub("", done.stdout) + done.stderr, file=sys.stderr, end="")
+        print(f"error: {repo}: tuckbox build failed", file=sys.stderr)
+        return False
+
+    source = subprocess.run(
+        ["git", "describe", "--always", "--dirty"],
+        cwd=repo,
+        capture_output=True,
+        text=True,
+        check=False,
+    )
+    (out / "SOURCE").write_text(source.stdout)
+    return True
 
 
 @app.command
@@ -164,19 +212,34 @@ def serve(
     copy: CopyDir = CONTENT,
     look: LookDir = None,
     esoterica: Esoterica = None,
+    tuckbox: Tuckbox = None,
     port: int = 8000,
 ) -> int:
     """Build into a temporary directory and serve it locally."""
+    if tuckbox is not None and not (tuckbox / "decks.toml").is_file():
+        print(f"error: --tuckbox {tuckbox}: no decks.toml", file=sys.stderr)
+        return 1
+
     with tempfile.TemporaryDirectory(prefix="cardstock-") as tmp:
         root = Path(tmp)
         current = {"n": 0}
+        export = input if tuckbox is None else root / "tuckbox"
+
+        def stamps() -> tuple[Stamp, Stamp]:
+            records = () if tuckbox is None else _stamp(_tuckbox_files(tuckbox))
+            return _stamp(_copy_files(copy)), records
 
         def rebuild() -> bool:
             out = root / str(current["n"] + 1)
-            if _build(input, art, copy, look, esoterica, out):
+            if _build(export, art, copy, look, esoterica, out):
                 return False
             current["n"] += 1
             return True
+
+        seen = stamps()  # before the build, so an edit during it isn't missed
+
+        if tuckbox is not None and not _export_tuckbox(tuckbox, export):
+            return 1
 
         if not rebuild():
             return 1
@@ -193,13 +256,21 @@ def serve(
                 super().end_headers()
 
         def watch() -> None:
-            seen = _stamp(copy)
+            last = seen
             while True:
                 time.sleep(1)
-                now = _stamp(copy)
-                if now != seen:
-                    seen = now
-                    rebuild()
+                now = stamps()
+                if now == last:
+                    continue
+                records_changed = now[1] != last[1]
+                last = now
+                if (
+                    tuckbox is not None
+                    and records_changed
+                    and not _export_tuckbox(tuckbox, export)
+                ):
+                    continue  # keep serving the last good build
+                rebuild()
 
         threading.Thread(target=watch, daemon=True).start()
         server = ThreadingHTTPServer(("127.0.0.1", port), partial(Handler, directory=tmp))

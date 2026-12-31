@@ -1,11 +1,13 @@
-"""`cardstock build`, and what --strict refuses."""
+"""`cardstock build` and what --strict refuses, and `serve --tuckbox`."""
 
+import os
+import sys
 from pathlib import Path
 
 import pytest
 
-from cardstock import content
-from cardstock.cli import build
+from cardstock import cli, content
+from cardstock.cli import build, serve
 from cardstock.content import TAG
 from tests.conftest import make_names
 
@@ -125,3 +127,68 @@ def test_a_curated_deck_that_is_not_in_the_export_is_only_a_warning(
     (copy / "curated.toml").write_text(f'featured = ["{missing}"]\n')
     assert run(export, copy) == 0
     assert f"no deck {missing}" in capsys.readouterr().err
+
+
+@pytest.fixture
+def checkout(tmp_path: Path) -> Path:
+    """What a tuckbox checkout has that `serve` looks at."""
+    repo = tmp_path / "checkout"
+    record = repo / "records" / "00" / "a-deck"
+    record.mkdir(parents=True)
+    for file in (repo / "decks.toml", repo / "merged.toml", record / "deck.toml"):
+        file.write_text("")
+    return repo
+
+
+def fake_build(monkeypatch: pytest.MonkeyPatch, code: str) -> None:
+    monkeypatch.setattr(cli, "TUCKBOX_BUILD", (sys.executable, "-c", code))
+
+
+def test_an_export_of_a_checkout_has_its_source(
+    checkout: Path, tmp_path: Path, monkeypatch: pytest.MonkeyPatch
+) -> None:
+    fake_build(monkeypatch, "import pathlib, sys; pathlib.Path(sys.argv[1]).mkdir()")
+    out = tmp_path / "out"
+    assert cli._export_tuckbox(checkout, out)
+    assert (out / "SOURCE").is_file()
+
+
+def test_a_failed_tuckbox_build_says_why(
+    checkout: Path,
+    tmp_path: Path,
+    monkeypatch: pytest.MonkeyPatch,
+    capsys: pytest.CaptureFixture[str],
+) -> None:
+    output = "a: version 1\n    valid: no diagnostics\nb: version 1\n    error[load] bad"
+    fake_build(monkeypatch, f"print({output!r}); raise SystemExit(1)")
+    assert not cli._export_tuckbox(checkout, tmp_path / "out")
+    err = capsys.readouterr().err
+    assert "b: version 1\n    error[load] bad\n" in err
+    assert "a: version 1" not in err
+    assert "tuckbox build failed" in err
+
+
+@pytest.mark.parametrize("name", ["decks.toml", "records/00/a-deck/deck.toml"])
+def test_an_edited_record_changes_the_stamp(checkout: Path, name: str) -> None:
+    before = cli._stamp(cli._tuckbox_files(checkout))
+    os.utime(checkout / name, (1, 1))
+    assert cli._stamp(cli._tuckbox_files(checkout)) != before
+
+
+def test_a_new_record_changes_the_stamp(checkout: Path) -> None:
+    before = cli._stamp(cli._tuckbox_files(checkout))
+    new = checkout / "records" / "01" / "another"
+    new.mkdir(parents=True)
+    (new / "deck.toml").write_text("")
+    assert cli._stamp(cli._tuckbox_files(checkout)) != before
+
+
+def test_a_file_deleted_while_looking_is_left_out(checkout: Path) -> None:
+    assert cli._stamp([checkout / "gone.toml"]) == ()
+
+
+def test_serve_refuses_a_directory_that_is_not_a_checkout(
+    tmp_path: Path, capsys: pytest.CaptureFixture[str]
+) -> None:
+    assert serve(tuckbox=tmp_path) == 1
+    assert "no decks.toml" in capsys.readouterr().err
