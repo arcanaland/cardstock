@@ -92,7 +92,8 @@ html {
   color: var(--fg);
   box-shadow: inset 0 -2px 0 var(--fg);
 }
-.mode {
+.mode,
+.wanted {
   display: inline-grid;
   place-items: center;
   flex-shrink: 0;
@@ -106,8 +107,19 @@ html {
   cursor: pointer;
   transition: opacity .25s;
 }
-.mode:hover {
+.mode:hover,
+.wanted:hover {
   opacity: .7;
+}
+/* The two icons are side by side, without the header's gap */
+.wanted {
+  margin-right: 0;
+}
+.wanted + .mode {
+  margin-left: -28px;
+}
+.wanted[aria-current] svg {
+  fill: currentColor;
 }
 .menu {
   display: none;
@@ -159,6 +171,7 @@ html {
     display: block;
   }
   .site .mode {
+    margin-left: -18px;
     margin-right: -10px;
   }
 }
@@ -497,11 +510,11 @@ dl.f .lines .canon {
 .copy.done {
   color: var(--fg);
 }
-.copy .lucide-check,
-.copy.done .lucide-copy {
+[data-copy] .lucide-check,
+[data-copy].done .lucide-copy {
   display: none;
 }
-.copy.done .lucide-check {
+[data-copy].done .lucide-check {
   display: block;
 }
 .get {
@@ -520,6 +533,10 @@ dl.f .lines .canon {
 }
 .get:hover {
   background: var(--ph);
+}
+.get[hidden],
+.copy[hidden] {
+  display: none;
 }
 .get.primary {
   background: var(--fg);
@@ -822,6 +839,112 @@ dl.f .lines .canon {
   }
   .ixtable .cov {
     width: 64px;
+  }
+}
+/* ---- the wishlist: a button on a deck's page, and the page of saved decks ---- */
+.side .wish {
+  width: 100%;
+  background: none;
+}
+.side .wish:hover {
+  background: var(--ph);
+}
+.wish .ph {
+  background: none;
+}
+.wish[aria-pressed="true"] svg {
+  fill: currentColor;
+}
+.c-wish .wish {
+  width: 32px;
+  height: 32px;
+}
+.c-wish .wish[aria-pressed="true"] {
+  color: var(--fg);
+}
+.ixtable td:is(.c-buy, .c-wish) {
+  width: 1px;
+  white-space: nowrap;
+}
+.ixtable td.c-wish {
+  padding: 0;
+}
+.c-buy svg {
+  margin-left: 4px;
+  vertical-align: -2px;
+}
+.wishfile {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 10px;
+  margin: 24px 0 12px;
+}
+/* The file input is out of sight, so its label shows the focus */
+.wishfile label {
+  position: relative;
+}
+.wishfile label:has(:focus-visible) {
+  outline: 2px solid var(--fg);
+  outline-offset: 2px;
+}
+.wishnote {
+  margin-top: 36px;
+  text-wrap: pretty;
+  color: var(--muted);
+}
+/* The empty wishlist: the Four of Pentacles, dithered like the art on arcana.land's front page */
+#wishlist:has(#wish-art:not([hidden])) {
+  text-align: center;
+  text-wrap: balance;
+}
+#wishlist:has(#wish-art:not([hidden])) .wishfile {
+  justify-content: center;
+}
+.frame:has(#wish-art:not([hidden])) {
+  overflow-x: clip; /* the floor is wider than the window */
+}
+.frame:has(#wish-art:not([hidden])) footer.net {
+  margin-top: 0; /* the floor stands on the footer */
+}
+.dither {
+  --width: 480px;
+  --height: 594px;
+  --left: calc(50% - 210px); /* centres the coins, which are left of the figure's middle */
+  position: relative;
+  height: var(--height);
+  margin-top: 80px;
+}
+.dither::before,
+.dither::after {
+  position: absolute;
+  bottom: 0;
+  background: var(--fg);
+  content: "";
+}
+/* The figure */
+.dither::after {
+  left: var(--left);
+  width: var(--width);
+  height: var(--height);
+  mask: url("dither/four-of-pentacles.webp") 0 0 / 100% 100% no-repeat;
+  opacity: .35;
+}
+/* The floor: a 24px tile, minus the figure's silhouette. It overhangs by a multiple of 24px, so
+   that its dots stay on the figure's grid */
+.dither::before {
+  --overhang: 2400px;
+  left: calc(var(--left) - var(--overhang));
+  width: calc(var(--width) + 2 * var(--overhang));
+  height: 480px;
+  mask:
+    url("dither/floor.webp") 0 100% / 24px 480px repeat-x,
+    url("dither/four-of-pentacles-silhouette.webp") var(--overhang) 100% / var(--width)
+    var(--height) no-repeat;
+  mask-composite: subtract;
+}
+@media (max-width:540px) {
+  .dither {
+    --left: calc(50% - 242px); /* centres the whole figure, so both sides are cut alike */
   }
 }
 /* The card lightbox (lightbox.js moves the card; the rest fades in while it has `shown`) */

@@ -49,6 +49,20 @@ fetch-esoterica repo="../esoterica":
     rm -rf inputs/esoterica && mkdir -p inputs/esoterica
     cp {{repo}}/sources/mcelroy/dist/mcelroy-*.toml {{repo}}/sources/waite/dist/waite-*.toml inputs/esoterica/
 
+# Regenerate the dithered card art (default: with the sibling web checkout's script and scans)
+dither web="../web":
+    #!/bin/bash
+    set -euo pipefail
+    work=$(mktemp -d)
+    trap 'rm -rf "$work"' EXIT
+    mkdir "$work/scripts" "$work/decks"
+    cp {{web}}/scripts/dither "$work/scripts/"
+    cp scripts/dither.toml "$work/decks/"
+    export LINE_ART="${LINE_ART:-$(realpath {{web}})/WIP/Waite-Smith-original-tarot-line-art}"
+    "$work/scripts/dither"
+    mkdir -p cardstock/static/dither
+    cp "$work"/decks/content/assets/dither/*.webp cardstock/static/dither/
+
 # Render inputs/ into _site/
 build art="../reference-decks" look="../web/look":
     uv run --frozen cardstock build --input inputs/tuckbox --esoterica inputs/esoterica --art {{art}} --look {{look}} --out _site

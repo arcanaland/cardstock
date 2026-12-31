@@ -16,10 +16,11 @@ from cardstock.curated import Curated
 from cardstock.inputs import Export
 from cardstock.look import Look
 from cardstock.materials import CardPages, Materials
-from cardstock.pages import card, deck, index
+from cardstock.pages import card, deck, index, wishlist
 from cardstock.urls import canonical_url, card_url, release_url
 
 NOT_FOUND = "404.html"
+WISHLIST = "wishlist/index.html"
 
 # Icons from Lucide (lucide.dev).
 ICONS = files("cardstock") / "static" / "icons" / "lucide"
@@ -112,6 +113,7 @@ class Site:
                 current=None,
                 title=self.copy.label("not-found-heading"),
             ),
+            self._page(out, WISHLIST, "wishlist.html", **wishlist.context(materials)),
         ]
 
         for d in materials.export.decks:
@@ -178,9 +180,9 @@ class Site:
         return pages
 
     def _write_sitemap(self, out: Path, pages: list[Path]) -> None:
-        """The canonical URL of every page but the 404."""
+        """The canonical URL of every page but the 404 and the wishlist."""
         paths = [p.relative_to(out).as_posix() for p in pages]
-        urls = [canonical_url(path) for path in paths if path != NOT_FOUND]
+        urls = [canonical_url(path) for path in paths if path not in (NOT_FOUND, WISHLIST)]
         (out / "sitemap.xml").write_text(
             '<?xml version="1.0" encoding="UTF-8"?>\n'
             '<urlset xmlns="http://www.sitemaps.org/schemas/sitemap/0.9">\n'

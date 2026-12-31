@@ -63,7 +63,7 @@ layers = [
 name = "No page imports another"
 type = "layers"
 containers = ["cardstock.pages"]
-layers = ["card | deck | index", "rows"]
+layers = ["card | deck | index | wishlist", "rows"]
 
 [[tool.importlinter.contracts]]
 name = "Only two modules import libarcana"

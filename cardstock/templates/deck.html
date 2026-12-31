@@ -1,6 +1,6 @@
 {% extends "base.html" %}
 {% import "macros.html" as m with context %}
-{% block head %}{% if lightbox %}<script type="module" src="{{ assets }}/static/lightbox.js"></script>{% endif %}{% endblock %}
+{% block head %}{% if lightbox %}<script type="module" src="{{ assets }}/static/lightbox.js"></script>{% endif %}<script type="module" src="{{ assets }}/static/wishlist.js"></script>{% endblock %}
 {% block body %}
 {% if with_cards %}<div class="pool bleed" style="background:{{ row }}"></div>
 {% else %}{% include "swirl.html" %}
@@ -51,6 +51,7 @@
       {% if download %}<a class="get primary" href="{{ download }}" download>{{ icon("download", 16) }}<span>{{ copy.string("download-button") }}</span></a><p class="getmeta">{{ copy.string("download-note") }}</p>{% endif %}
       {% if deck.buy %}<a class="get{% if not download %} primary{% endif %}" href="{{ deck.buy }}" rel="noopener"><span>{{ copy.string("buy-button") }}</span>{{ icon("arrow-up-right", 14) }}</a><p class="getmeta">{{ buy_host }}</p>
       {% else %}<p class="getmeta">{{ copy.string("no-buy-link") }}</p>{% endif %}
+      <button class="get wish" type="button" data-wish="{{ ids | join(' ') }}" aria-pressed="false" hidden>{{ icon("heart", 16) }}<span>{{ copy.string("wishlist-button") }}</span></button>
 
       <h2>Details</h2>
       {{ m.dl(details) }}

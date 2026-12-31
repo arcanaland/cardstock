@@ -68,7 +68,8 @@ def test_the_sitemap_lists_each_page_by_its_canonical_url(site: Path) -> None:
     urls = re.findall(r"<loc>([^<]+)</loc>", (site / "sitemap.xml").read_text())
     assert len(urls) == len(set(urls))
     assert {f"{SITE}{card_url(key)}" for key in CANONICAL_CARDS} < set(urls)
-    written = {p for p in site.rglob("*.html") if p.name != "404.html"}
+    unlisted = {site / "404.html", site / "wishlist" / "index.html"}
+    written = set(site.rglob("*.html")) - unlisted
     assert {site / url.removeprefix(f"{SITE}/") / "index.html" for url in urls} == written
     for url in urls:
         html = page(site, url.removeprefix(SITE))

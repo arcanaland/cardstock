@@ -26,6 +26,15 @@ class Names:
     tombstones: dict[str, str]  # withdrawn UUID -> date
     reserved: frozenset[str]  # names no deck can have
 
+    def ids(self, uuid: str) -> list[str]:
+        """A live deck's UUID, then those of the records merged into it."""
+        return [uuid, *sorted(old for old, to in self.merged.items() if to == uuid)]
+
+    def ever(self, uuid: str) -> list[str]:
+        """Every name a live deck has had."""
+        had = {name for name, to in self.names.items() if to == uuid}
+        return sorted(had | {self.decks[uuid]})
+
     def redirects(self) -> dict[str, str]:
         """Every other path of a live deck -> its page. A withdrawn deck has no page."""
         paths = {f"/id/{uuid}": uuid for uuid in self.decks}

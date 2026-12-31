@@ -31,6 +31,20 @@ STRINGS = {
     "pips": "Pips",
     "guest-video-credit": "Featured creator {creator} is an independent "
     "expert not associated with Arcana Land.",
+    # The wishlist
+    # The page's heading, and the label of the heart in the header
+    "wishlist-heading": "Wishlist",
+    "wishlist-button": "Save to Wishlist",
+    "wishlist-empty": "Save decks to a local offline wishlist.",
+    "wishlist-note": "This list is stored locally on your current device only. To "
+    "export it to a different device or create a backup, use the above buttons.",
+    "wishlist-off": "Please enable Javascript to use the wishlist.",
+    "wishlist-blocked": "Your browser is blocking storage, which the wishlist needs.",
+    "wishlist-copy": "Copy",
+    "wishlist-export": "Export",
+    "wishlist-import": "Import",
+    "wishlist-found": "Loaded {found} decks",
+    "wishlist-missing": "Unknown links: {missing}",
     # The card lightbox
     "lightbox-open": "View card",
     "lightbox-close": "Close card",
