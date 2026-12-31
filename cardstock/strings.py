@@ -22,7 +22,6 @@ STRINGS = {
     "get-heading": "Obtain tarot deck",
     "copy-permalink": "Copy permalink",
     "described-from": "Source",
-    "packager": "Packager",
     "official-video": "Video",
     "card-list": "Card list",
     "video-player": "Video of {deck}",

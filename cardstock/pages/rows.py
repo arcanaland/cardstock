@@ -100,7 +100,6 @@ def sources(deck: Deck, copy: Content, player: bool) -> list[Row]:
     """What the record was made from, and where to see the deck."""
     rows: list[tuple[str, str | Markup | None]] = [
         ("described-from", deck.described_from),
-        ("packager", deck.packager if deck.described_from is not None else None),
         ("official-video", None if player else _titled_link(deck.official_video)),
         ("card-list", _titled_link(deck.card_list)),
     ]

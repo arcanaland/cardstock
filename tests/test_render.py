@@ -501,8 +501,7 @@ def test_a_deck_without_palettes_shows_its_video_and_no_cards(
     assert "<dt>Rights</dt>" in html
     assert "<dt>Palettes</dt>" not in html
     assert "A &lt;source&gt;" in html
-    assert "A. Packager" in html
-    assert "a@example.com" not in html
+    assert "A. Packager" not in html
     assert "i.ytimg.com" not in html
     index = (out / "index.html").read_text()
     assert "Metadata Only" in index
