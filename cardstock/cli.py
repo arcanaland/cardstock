@@ -6,7 +6,8 @@ import sys
 import tempfile
 import threading
 import time
-from collections.abc import Iterable
+from collections.abc import Callable, Iterable
+from dataclasses import dataclass
 from functools import partial
 from http.server import SimpleHTTPRequestHandler, ThreadingHTTPServer
 from pathlib import Path
@@ -204,6 +205,21 @@ def _export_tuckbox(repo: Path, out: Path) -> bool:
     return True
 
 
+@dataclass
+class PingPong:
+    """Two directories that we ping pong the builds between."""
+
+    live: Path
+    spare: Path
+
+    def rebuild(self, render: Callable[[Path], int]) -> bool:
+        """Build into the spare and serve."""
+        if render(self.spare):
+            return False
+        self.live, self.spare = self.spare, self.live
+        return True
+
+
 @app.command
 def serve(
     *,
@@ -222,7 +238,7 @@ def serve(
 
     with tempfile.TemporaryDirectory(prefix="cardstock-") as tmp:
         root = Path(tmp)
-        current = {"n": 0}
+        site = PingPong(root / "ping", root / "pong")
         export = input if tuckbox is None else root / "tuckbox"
 
         def stamps() -> tuple[Stamp, Stamp]:
@@ -230,11 +246,7 @@ def serve(
             return _stamp(_copy_files(copy)), records
 
         def rebuild() -> bool:
-            out = root / str(current["n"] + 1)
-            if _build(export, art, copy, look, esoterica, out):
-                return False
-            current["n"] += 1
-            return True
+            return site.rebuild(lambda out: _build(export, art, copy, look, esoterica, out))
 
         seen = stamps()  # before the build, so an edit during it isn't missed
 
@@ -249,7 +261,7 @@ def serve(
 
             @override
             def translate_path(self, path: str) -> str:
-                self.directory = str(root / str(current["n"]))
+                self.directory = str(site.live)
                 return super().translate_path(path)
 
             @override
