@@ -111,11 +111,18 @@ html {
 .wanted:hover {
   opacity: .7;
 }
+/* This site's own links, on the right beside the icons */
+.nav.local {
+  margin-left: auto;
+}
+.local + .mode {
+  margin-left: -10px;
+}
 /* The two icons are side by side, without the header's gap */
-.wanted {
+.mode {
   margin-right: 0;
 }
-.wanted + .mode {
+.mode + .wanted {
   margin-left: -28px;
 }
 .wanted[aria-current] svg {
@@ -157,6 +164,11 @@ html {
   text-decoration: none;
   font: 15px var(--ui-font);
 }
+.menu hr {
+  margin: 6px 0;
+  border: 0;
+  border-top: 1px solid var(--rule);
+}
 .menu div a[aria-current] {
   font-weight: 600;
 }
@@ -167,10 +179,13 @@ html {
   .site .nav {
     display: none;
   }
+  .local + .mode {
+    margin-left: auto;
+  }
   .menu {
     display: block;
   }
-  .site .mode {
+  .site .wanted {
     margin-left: -18px;
     margin-right: -10px;
   }

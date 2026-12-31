@@ -52,10 +52,20 @@ def test_pages_and_paths(export: Path, tmp_path: Path) -> None:
         assert (out / "_" / "static" / asset).is_file(), asset
 
 
-def test_the_header_links_about_before_submit(export: Path, tmp_path: Path) -> None:
+def test_the_header_links_submit_before_about(export: Path, tmp_path: Path) -> None:
+    html = (build(export, tmp_path, None) / "index.html").read_text()
+    nav = html.split('<nav class="nav local">')[1].split("</nav>")[0]
+    assert nav.index("/submit/") < nav.index("/about/")
+
+
+def test_the_header_links_the_other_sites(export: Path, tmp_path: Path) -> None:
     html = (build(export, tmp_path, None) / "index.html").read_text()
     nav = html.split('<nav class="nav">')[1].split("</nav>")[0]
-    assert nav.index("/about/") < nav.index("/submit/")
+    assert re.findall('href="([^"]+)"', nav) == [
+        "/",
+        "https://arcana.land/blog/",
+        "https://docs.arcana.land/",
+    ]
 
 
 def test_index_features_the_chosen_decks_in_order(export: Path, tmp_path: Path) -> None:
