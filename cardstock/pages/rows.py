@@ -127,6 +127,7 @@ def attribution(rights: Rights, with_art: bool, with_colors: bool = True) -> lis
 
 def sources(deck: Deck, copy: Content, playing: str | None, with_art: bool) -> list[Row]:
     """How the record was created"""
+
     def unless_playing(to: Link | None) -> Markup | None:
         return None if to is None or to.url == playing else _titled_link(to)
 
