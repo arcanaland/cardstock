@@ -16,7 +16,8 @@ from cardstock.commentary import read_commentaries
 from cardstock.content import CONTENT, Content
 from cardstock.curated import Curated, CuratedError, read_curated
 from cardstock.inputs import read_export
-from cardstock.render import Look, Site, SiteError
+from cardstock.look import Look
+from cardstock.render import Site, SiteError
 
 # Thumbnails from earlier builds
 CACHE = Path(".cache/thumbnails")
