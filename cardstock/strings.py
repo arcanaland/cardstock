@@ -39,6 +39,7 @@ STRINGS = {
     "wishlist-note": "This list is stored locally on your current device only. To "
     "export it to a different device or create a backup, use the above buttons.",
     "wishlist-off": "Please enable Javascript to use the wishlist.",
+    "wishlist-blocked": "Your browser is blocking storage, which the wishlist needs.",
     "wishlist-copy": "Copy",
     "wishlist-export": "Export",
     "wishlist-import": "Import",

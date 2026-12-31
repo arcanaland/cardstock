@@ -114,9 +114,10 @@ function importText(text) {
 
 function start() {
   try {
-    localStorage.getItem(KEY);
+    // Writing the list back as it was, since storage can be readable but not writable
+    localStorage.setItem(KEY, localStorage.getItem(KEY) ?? "[]");
   } catch {
-    // Storage is blocked, so the buttons stay hidden
+    // Storage is blocked or full, so the buttons stay hidden
     if (page) need("#wish-off", HTMLElement).hidden = false;
     return;
   }
