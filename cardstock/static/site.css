@@ -953,11 +953,6 @@ dl.f .lines .canon {
     var(--height) no-repeat;
   mask-composite: subtract;
 }
-@media (max-width:540px) {
-  .dither {
-    --left: calc(50% - 242px); /* centres the whole figure, so both sides are cut alike */
-  }
-}
 /* A deck's deck.toml (record.js) */
 dialog.record[open] {
   display: flex;

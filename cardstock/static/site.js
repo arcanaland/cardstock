@@ -75,11 +75,16 @@ document.addEventListener("pointerout", (event) => {
   if (note?.matches(":popover-open") && !stays) note.hidePopover();
 });
 
+// What pressed last. Safari on iOS says that a tap's click came from a mouse, but not its press
+let pressedWith = "";
+document.addEventListener("pointerdown", (event) => {
+  pressedWith = event.pointerType;
+}, { capture: true });
+
 document.addEventListener("click", (event) => {
-  // A mouse has already opened the note by hovering, so its click mustn't close it
-  if (
-    closest(event, NOTED) && event instanceof PointerEvent && event.pointerType === "mouse"
-  ) {
+  // A mouse has already opened the note by hovering, so its click mustn't close it. A click from
+  // the keyboard has no detail
+  if (closest(event, NOTED) && event.detail > 0 && pressedWith === "mouse") {
     event.preventDefault();
   }
   if (closest(event, "[data-mode]")) toggleTheme();
