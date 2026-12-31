@@ -143,12 +143,12 @@ html {
   right: 0;
   top: calc(100% + 10px);
   z-index: 5;
-  background: var(--bg);
+  background: var(--raised);
   border: 1px solid var(--rule);
   border-radius: 8px;
   padding: 6px 0;
   min-width: 180px;
-  box-shadow: 0 8px 24px var(--edge);
+  box-shadow: 0 8px 24px var(--shadow);
 }
 .menu div a {
   display: block;
@@ -1461,10 +1461,10 @@ dialog.lb.shown:not(.moving) .lbtext {
   padding: 14px 16px;
   border: 1px solid var(--rule);
   border-radius: 8px;
-  background: var(--bg);
+  background: var(--raised);
   color: var(--fg);
   font: 14px/1.5 var(--ui-font);
-  box-shadow: 0 8px 24px var(--edge);
+  box-shadow: 0 8px 24px var(--shadow);
 }
 /* A row's note starts where its label does, as the sidebar is at the edge of the window */
 .term + .note {
@@ -1483,7 +1483,7 @@ dialog.lb.shown:not(.moving) .lbtext {
   border-top: 1px solid var(--rule);
 }
 .note [aria-current] {
-  background: var(--ph);
+  background: color-mix(in srgb,var(--fg) 6%,var(--raised));
 }
 .note [aria-current] > * {
   color: var(--fg);
