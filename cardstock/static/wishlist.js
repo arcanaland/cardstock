@@ -1,10 +1,7 @@
-// The wishlist: the decks a visitor wants, kept in this browser and sent nowhere.
-//
-// A deck's page has a button for it. /wishlist/ is built with a hidden row for every deck, and this
-// shows the ones on the list, so it builds no HTML and fetches nothing.
+// decks a visitor wants in local storage
 import { all, need } from "./dom.js";
 
-/** Where localStorage has the list: a JSON array of deck UUIDs, in the order they were added. */
+/** Where localStorage has the list as a JSON array of deck UUIDs in the order they were added. */
 const KEY = "wishlist";
 
 /** A link to a deck, by a name or a UUID. */
@@ -93,7 +90,7 @@ function exportFile() {
 }
 
 /**
- * Add the decks linked to in a text, whatever else is in it, and say how many there were.
+ * Add the decks linked to in a text
  * @param {string} text
  */
 function importText(text) {

@@ -1,5 +1,6 @@
-# The dithered card art in cardstock/static/dither, made by `just dither` with web's scripts/dither.
-# web's apex/dither.toml explains the settings.
+# The dithered card art in cardstock/static/dither
+#
+# TODO: share the dither script from web somehow
 
 # The empty wishlist
 [four-of-pentacles]
