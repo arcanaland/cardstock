@@ -1375,6 +1375,29 @@ dialog.lb.shown:not(.moving) .lbtext {
   font: 14px/1.5 var(--ui-font);
   box-shadow: 0 8px 24px var(--edge);
 }
+/* A row's note starts where its label does, as the sidebar is at the edge of the window */
+.term + .note {
+  position-area: top span-right;
+}
+.note table {
+  border-collapse: collapse;
+}
+.note :is(th, td) {
+  padding: 4px 8px;
+  color: var(--muted);
+  font-weight: 400;
+  text-align: left;
+}
+.note tbody tr {
+  border-top: 1px solid var(--rule);
+}
+.note [aria-current] {
+  background: var(--ph);
+}
+.note [aria-current] > * {
+  color: var(--fg);
+  font-weight: 600;
+}
 
 .cardpage {
   display: grid;

@@ -7,7 +7,15 @@ from markupsafe import Markup
 
 from cardstock.arcana import Card, Deck, Link, Rights
 from cardstock.content import Content
-from cardstock.formats import VARIANT_SUFFIX, host, long_date, tradition
+from cardstock.formats import (
+    SEATED_AT_8_AND_11,
+    TRADITIONS,
+    VARIANT_SUFFIX,
+    host,
+    long_date,
+    numeral,
+    tradition,
+)
 
 PRODUCT_IDS = {"isbn": "ISBN", "publisher_sku": "Publisher SKU"}
 
@@ -49,6 +57,22 @@ def _card_links(cards: list[Card], on_page: bool) -> Markup:
     return Markup(", ").join(linked.format(c.key, card_label(c)) for c in cards)
 
 
+def _tradition_note(pattern: str) -> Markup:
+    """Each tradition's cards 8 and 11. The deck's own is marked."""
+    lines = Markup("").join(
+        Markup('<tr{}><th scope="row">{}</th><td>{}</td><td>{}</td></tr>').format(
+            Markup(' aria-current="true"') if name == tradition(pattern) else "",
+            name,
+            *SEATED_AT_8_AND_11[key],
+        )
+        for key, name in TRADITIONS.items()
+    )
+    return Markup(
+        '<table><thead><tr><td></td><th scope="col">{}</th>'
+        '<th scope="col">{}</th></tr></thead><tbody>{}</tbody></table>'
+    ).format(numeral("8"), numeral("11"), lines)
+
+
 def details(deck: Deck, with_cards: bool = True, renamed: Markup | None = None) -> list[Row]:
     extras = [c for c in deck.cards if c.extra]
     variants = [v for c in deck.cards for v in c.variants]
@@ -73,7 +97,10 @@ def details(deck: Deck, with_cards: bool = True, renamed: Markup | None = None) 
         ("Tradition", None if deck.pattern is None else tradition(deck.pattern)),
         ("Language", Markup(", ").join(code.format(tag) for tag in deck.artwork_language)),
     ]
-    return [Row(k, v) for k, v in rows if v is not None and v != ""]
+    notes = {}
+    if deck.pattern is not None:
+        notes["Tradition"] = _tradition_note(deck.pattern)
+    return [Row(k, v, notes.get(k)) for k, v in rows if v is not None and v != ""]
 
 
 def attribution(rights: Rights, with_art: bool, with_colors: bool = True) -> list[Row]:

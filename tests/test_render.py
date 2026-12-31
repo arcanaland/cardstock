@@ -335,7 +335,16 @@ def test_the_table_is_sorted_by_title(export: Path, tmp_path: Path) -> None:
 
 def test_the_deck_page_names_the_tradition(export: Path, tmp_path: Path) -> None:
     deck = (build(export, tmp_path, None) / "id" / UUID / "index.html").read_text()
-    assert "<dt>Tradition</dt><dd>Waite-Smith</dd>" in deck
+    row = re.search(
+        r'popovertarget="([^"]+)"[^>]*>Tradition<.*?</dt><dd>Waite-Smith</dd>', deck
+    )
+    assert row is not None
+    note = re.search(rf'<div class="note" id="{row[1]}" popover>.*?</div>', deck)
+    assert note is not None
+    marked = re.findall(r'<tr aria-current="true">.*?</tr>', note[0])
+    assert len(marked) == 1
+    assert "Waite-Smith</th><td>Strength</td><td>Justice</td>" in marked[0]
+    assert note[0].count("<tr") == 4
     assert "<dt>Pattern</dt>" not in deck
 
 

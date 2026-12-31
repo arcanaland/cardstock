@@ -9,6 +9,12 @@ TRADITIONS = {
     "thoth": "Thoth",
     "tarot-de-marseille": "Marseille",
 }
+# What each calls the two cards that they number differently, 8 and 11
+SEATED_AT_8_AND_11 = {
+    "rider-waite-smith": ("Strength", "Justice"),
+    "tarot-de-marseille": ("Justice", "Strength"),
+    "thoth": ("Adjustment", "Lust"),
+}
 NO_TRADITION = "Not recorded"
 ROMAN_TENS = ("", "X", "XX", "XXX", "XL", "L", "LX", "LXX", "LXXX", "XC")
 ROMAN_ONES = ("", "I", "II", "III", "IV", "V", "VI", "VII", "VIII", "IX")
