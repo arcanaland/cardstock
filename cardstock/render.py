@@ -51,6 +51,9 @@ VARIANT_SUFFIX = "(alt)"
 # In place of the name of a card that has none by design, such as the Marseille XIII
 UNNAMED = "(unnamed)"
 
+# The most lines a list of renamed cards has before its majors are only counted
+RENAMED_LINES = 8
+
 # The index's fanned cards: the Fool left, the World right, the Magician in front (last, on top)
 FAN = (("l", "major_arcana.00"), ("r", "major_arcana.21"), ("m", "major_arcana.01"))
 
@@ -329,7 +332,26 @@ def _card_links(cards: list[Card], on_page: bool) -> Markup:
     return Markup(", ").join(link.format(c.key, card_label(c)) for c in cards)
 
 
-def details(deck: Deck, with_cards: bool = True) -> list[Row]:
+def _renamed(majors: list[Named], others: list[Named]) -> Markup | None:
+    """The new names, one per line, each with the usual one. A major has its numeral first."""
+    if not majors and not others:
+        return None
+    lines = []
+    if len(majors) + len(others) > RENAMED_LINES and len(majors) > 1:
+        lines.append(Markup("{} majors").format(len(majors)))
+        majors = []
+    for n in (*majors, *others):
+        name = Markup("{}").format(n.name)
+        if n.url is not None:
+            name = Markup('<a href="{}">{}</a>').format(n.url, name)
+        if n.numeral:
+            name = Markup('<span class="num">{}</span> ').format(n.numeral) + name
+        lines.append(name + Markup(' <span class="canon">({})</span>').format(n.standard))
+    items = Markup("").join(Markup("<li>{}</li>").format(line) for line in lines)
+    return Markup('<ul class="lines">{}</ul>').format(items)
+
+
+def details(deck: Deck, with_cards: bool = True, renamed: Markup | None = None) -> list[Row]:
     extras = [c for c in deck.cards if c.extra]
     variants = [v for c in deck.cards for v in c.variants]
     code = Markup("<code>{}</code>")
@@ -344,6 +366,7 @@ def details(deck: Deck, with_cards: bool = True) -> list[Row]:
         ("Card size", None if size is None else f"{size[0]:g} × {size[1]:g} mm"),
         ("Aspect ratio", None if aspect is None else f"{aspect:g}"),
         ("Cards", str(deck.card_count)),
+        ("Renamed", renamed),
         ("Extra cards" if len(extras) > 1 else "Extra card", _card_links(extras, with_cards)),
         (
             "Variants" if len(variants) > 1 else "Variant",
@@ -789,16 +812,42 @@ class Site:
             standard = None
         return Named(name, standard, numeral(card.number), url)
 
+    def _same_tradition(self, deck: Deck) -> bool:
+        """Whether an unusual name is a renamed card, and not just another tradition's."""
+        return self.rws is not None and deck.pattern == self.rws.pattern
+
+    def _renames(self, deck: Deck, on_page: bool) -> Markup | None:
+        """The majors, suits and ranks a deck renames, linked if the page shows the cards."""
+        if not self._same_tradition(deck):
+            return None
+
+        def link(key: str) -> str | None:
+            return f"#{key}" if on_page else None
+
+        majors = [
+            self._major(c, deck, link(c.key))
+            for c in deck.cards
+            if c.key.startswith("major_arcana.")
+        ]
+        suits = [
+            Named(s.title or "", s.canonical_title, url=link(s.key))
+            for s in deck.sections
+            if s.key in SUITS
+        ]
+        ranks = [Named(r.title, r.canonical_title) for r in deck.ranks]
+        return _renamed(
+            [n for n in majors if n.standard is not None],
+            [n for n in (*suits, *ranks) if n.standard is not None],
+        )
+
     def _tile(self, card: Card, deck: Deck, art: Art | None) -> Tile:
         """A card on its deck's page. A renamed major has its usual name too."""
         shown = tile(card, art)
-        # Another tradition's names aren't renamed ones, and a suit's heading has its usual name
-        same_tradition = self.rws is not None and deck.pattern == self.rws.pattern
-        if not same_tradition or not card.key.startswith("major_arcana."):
+        # A suit's heading has its usual name
+        if not self._same_tradition(deck) or not card.key.startswith("major_arcana."):
             return shown
-        if (
-            shown.suffix
-        ):  # an (alt) comes right after its card, which has the usual name already
+        # An (alt) comes right after its card, which has the usual name already
+        if shown.suffix:
             return shown
         return replace(shown, usual=self._major(card, deck, None).standard or "")
 
@@ -906,7 +955,8 @@ class Site:
             "art": art,
             "download": art.download if art else None,
             "buy_host": None if deck.buy is None else host(deck.buy),
-            "details": details(deck, with_cards) + self._sources(deck, video is not None),
+            "details": details(deck, with_cards, self._renames(deck, with_cards))
+            + self._sources(deck, video is not None),
             "rating": [Row(oars_label(k), v) for k, v in deck.rating],
             "rated": [
                 (
