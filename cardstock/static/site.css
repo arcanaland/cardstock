@@ -260,7 +260,7 @@ section.suit:first-child {
   font: 400 30px/1.1 var(--title-font);
   margin: 0 0 4px;
 }
-/* The usual name, after the deck's own, and the suffix of a variant with its card's name */
+/* What follows a name: the usual one, if the deck's is another, or (alt). Or (unnamed), instead of a name */
 .canon,
 .alt {
   color: var(--muted);
@@ -368,6 +368,14 @@ figure.card figcaption {
   font: 14px/1.25 var(--caption-font);
   margin-top: 7px;
   text-align: center;
+}
+figure.card figcaption .canon,
+dialog.lb h1 .canon {
+  display: block;
+}
+figure.card figcaption .canon {
+  font-size: .88em;
+  margin-inline: -5px; /* into the grid's gap, so that fewer names wrap */
 }
 figure.card figcaption a {
   text-decoration: none;
@@ -918,6 +926,9 @@ dialog.lb figcaption {
 dialog.lb h1 {
   font: 400 22px/1.2 var(--title-font);
   margin: 2px 0 0;
+}
+dialog.lb h1 .canon {
+  font-size: .7em;
 }
 dialog.lb .lbmeta {
   margin: 4px 0 0;

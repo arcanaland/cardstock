@@ -124,3 +124,8 @@ def test_an_unknown_tradition_gets_the_decks_names_alone(tmp_path: Path) -> None
     html = roster(tmp_path, '[cards."major_arcana.12"]\nname = "Hangman"\n', "nobody-knows")
     assert majors(html)["XII"] == "Hangman"
     assert "<a " not in html
+
+
+def test_a_card_without_a_name_by_design_says_so(tmp_path: Path) -> None:
+    html = roster(tmp_path, '[cards."major_arcana.13"]\nunnamed = true\n', "tarot-de-marseille")
+    assert majors(html)["XIII"] == "(unnamed)"

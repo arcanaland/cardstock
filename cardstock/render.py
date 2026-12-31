@@ -48,6 +48,9 @@ ROMAN_ONES = ("", "I", "II", "III", "IV", "V", "VI", "VII", "VIII", "IX")
 # Follows the name of a variant that has the same name as its card
 VARIANT_SUFFIX = "(alt)"
 
+# In place of the name of a card that has none by design, such as the Marseille XIII
+UNNAMED = "(unnamed)"
+
 # The index's fanned cards: the Fool left, the World right, the Magician in front (last, on top)
 FAN = (("l", "major_arcana.00"), ("r", "major_arcana.21"), ("m", "major_arcana.01"))
 
@@ -107,6 +110,7 @@ class Tile:
     small: str | None
     large: str | None
     suffix: str = ""
+    usual: str = ""  # a renamed card's usual name
 
 
 @dataclass(frozen=True)
@@ -173,12 +177,13 @@ class Meaning:
 
 @dataclass(frozen=True)
 class Named:
-    """A name in a roster."""
+    """What a deck calls a card, a suit or a rank."""
 
     name: str  # "" when the deck gives none
     standard: str | None  # the usual name, when the deck's is another
     numeral: str = ""
     url: str | None = None
+    suffix: str = ""
 
 
 @dataclass(frozen=True)
@@ -258,7 +263,7 @@ def tile(card: Card, art: Art | None) -> Tile:
         bands=tuple(Band(s.hex, s.weight) for s in card.swatches),
         small=art.small.get(image) if art else None,
         large=art.large.get(image) if art else None,
-        suffix=VARIANT_SUFFIX if card.alt else "",
+        suffix=UNNAMED if card.unnamed else VARIANT_SUFFIX if card.alt else "",
     )
 
 
@@ -769,17 +774,33 @@ class Site:
         }
 
     def _major(self, card: Card, deck: Deck, url: str | None) -> Named:
-        """A major's name in a deck, and the usual one if that's different."""
+        """A major's name in a deck, or a variant's, and the usual one if that's different."""
+        if card.unnamed:
+            return Named("", None, numeral(card.number), url, UNNAMED)
+        key = card.key.split(":")[0]
         usual = {c.key: c.name for c in self.rws.cards} if self.rws is not None else {}
         at = None
-        if self.rws is not None and card.key in CANONICAL_CARDS:
-            at = seat(card.key, deck.pattern, self.rws.pattern)
+        if self.rws is not None and key in CANONICAL_CARDS:
+            at = seat(key, deck.pattern, self.rws.pattern)
         name, standard = card.name, usual.get(at or "")
-        if standard is not None and at != card.key and name == usual[card.key]:
+        if standard is not None and at != key and name == usual[key]:
             name = ""  # the record has no name, and libarcana's is for another tradition
         if standard is not None and _bare(name) == _bare(standard):
             standard = None
         return Named(name, standard, numeral(card.number), url)
+
+    def _tile(self, card: Card, deck: Deck, art: Art | None) -> Tile:
+        """A card on its deck's page. A renamed major has its usual name too."""
+        shown = tile(card, art)
+        # Another tradition's names aren't renamed ones, and a suit's heading has its usual name
+        same_tradition = self.rws is not None and deck.pattern == self.rws.pattern
+        if not same_tradition or not card.key.startswith("major_arcana."):
+            return shown
+        if (
+            shown.suffix
+        ):  # an (alt) comes right after its card, which has the usual name already
+            return shown
+        return replace(shown, usual=self._major(card, deck, None).standard or "")
 
     def _roster(self, deck: Deck) -> Roster:
         urls = self.card_urls(deck)
@@ -852,7 +873,11 @@ class Site:
         with_cards = art is not None or deck.has_colors
         video = self._video(deck)
         sections = [
-            (s, gradient(bands(s.cards)), [tile(c, art) for c in with_variants(s.cards)])
+            (
+                s,
+                gradient(bands(s.cards)),
+                [self._tile(c, deck, art) for c in with_variants(s.cards)],
+            )
             for s in deck.sections
         ]
         backs = [tile(c, art) for c in deck.backs]

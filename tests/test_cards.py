@@ -214,6 +214,58 @@ name = "Love"
     assert "<b>Hangman</b>" in names_on(out, "/major/12/")
 
 
+def captions(tmp_path: Path, pattern: str) -> dict[str, str]:
+    """What's under each card of a deck that renames some."""
+    export, reference = tmp_path / "export", tmp_path / "ref"
+    make_full_deck(export, reference, RWS, "rws", "rider-waite-smith")
+    make_full_deck(export, reference, ODD, "odd", pattern)
+    record = export / "records" / ODD[:2] / ODD
+    with (record / "deck.toml").open("a") as f:
+        f.write("""
+[suits.cups]
+name = "Honey Pots"
+[cards]
+"major_arcana.00" = { name = "Fool" }
+"major_arcana.02" = { name = "The Popess" }
+"major_arcana.02:juno" = { name = "Juno" }
+"major_arcana.13" = { unnamed = true }
+""")
+    for variant in ("02.juno", "02.other", "19.other"):
+        (record / "surrogate/major_arcana" / f"{variant}.toml").write_text(SURROGATE)
+    e = read_export(export)
+    out = tmp_path / "site"
+    commentaries = read_commentaries(make_esoterica(tmp_path / "esoterica"))
+    joined = join(list(e.decks), None)
+    Site(e, joined, Content(None), Look(None), CURATED, commentaries).write(out)
+    found = re.findall(
+        r'<figure class="card" id="([^"]+)">.*?<figcaption>(.*?)</figcaption>',
+        page(out, f"/id/{ODD}/"),
+        re.DOTALL,
+    )
+    return {key: re.sub(r"<[^>]+>", "", caption) for key, caption in found}
+
+
+def test_a_renamed_major_has_its_usual_name_too(tmp_path: Path) -> None:
+    under = captions(tmp_path, "rider-waite-smith")
+    assert under["major_arcana.00"] == "Fool"  # only the article differs
+    assert under["major_arcana.01"] == "The Magician"
+    assert under["major_arcana.02"] == "The Popess (The High Priestess)"
+    assert under["major_arcana.02:juno"] == "Juno (The High Priestess)"
+    assert under["major_arcana.02:other"] == "The Popess (alt)"  # never both
+    assert under["major_arcana.19:other"] == "The Sun (alt)"
+    assert under["major_arcana.13"] == "(unnamed)"
+    assert under["minor_arcana.cups.two"].endswith("Two of Honey Pots")
+
+
+@pytest.mark.parametrize("pattern", ["tarot-de-marseille", "thoth"])
+def test_another_traditions_names_stand_alone(tmp_path: Path, pattern: str) -> None:
+    under = captions(tmp_path, pattern)
+    assert under["major_arcana.02"] == "The Popess"
+    assert under["major_arcana.02:juno"] == "Juno"
+    assert under["major_arcana.02:other"] == "The Popess (alt)"
+    assert under["major_arcana.13"] == "(unnamed)"
+
+
 def test_the_lightbox_shows_the_text_written_for_the_card(site: Path) -> None:
     justice = template(page(site, "/marseille/"), "major_arcana.08")
     assert "Light of major_arcana.11." in justice
