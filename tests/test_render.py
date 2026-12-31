@@ -6,8 +6,12 @@ import pytest
 from cardstock.art import join
 from cardstock.content import CONTENT, Content
 from cardstock.curated import Curated, GuestVideo
+from cardstock.formats import long_date, numeral
 from cardstock.inputs import read_export
-from cardstock.render import SITE, Look, Site, long_date, numeral, youtube_id
+from cardstock.look import Look
+from cardstock.pages.deck import youtube_id
+from cardstock.render import Site
+from cardstock.urls import SITE
 from tests.conftest import MANIFEST, OPEN, SURROGATE, UUID, make_artwork, make_record
 
 

@@ -10,7 +10,8 @@ from cardstock.commentary import read_commentaries
 from cardstock.content import Content
 from cardstock.curated import Curated
 from cardstock.inputs import read_export
-from cardstock.render import Look, Site
+from cardstock.look import Look
+from cardstock.render import Site
 from tests.conftest import MANIFEST, UUID, make_esoterica, make_full_deck, make_record
 
 RWS = "8c5dff9f-aa7b-4e6f-9eb8-0d59abce32e9"

@@ -11,8 +11,11 @@ from cardstock.commentary import read_commentaries
 from cardstock.content import Content
 from cardstock.curated import Curated
 from cardstock.inputs import read_export
-from cardstock.render import SITE, Look, Named, Site, SiteError, _renamed, card_url
+from cardstock.look import Look
+from cardstock.naming import Named, _renamed, other_names
+from cardstock.render import Site, SiteError
 from cardstock.strings import STRINGS
+from cardstock.urls import SITE, card_url
 from tests.conftest import SURROGATE, UUID, make_esoterica, make_full_deck, make_names
 
 RWS_PATTERN = "land.arcana/pattern/rider-waite-smith"
@@ -212,6 +215,32 @@ name = "Love"
     assert names_on(out, "/major/16/") == ""  # only the capitals differ
     assert names_on(out, "/major/00/") == ""  # only the article differs
     assert "<b>Hangman</b>" in names_on(out, "/major/12/")
+
+
+@pytest.mark.parametrize("pattern", ["tarot-de-marseille", "thoth"])
+@pytest.mark.parametrize(
+    ("eleven", "strength"), [("Strength", []), ("Fortitude", ["Fortitude"])]
+)
+def test_justice_and_strength_are_not_names_for_each_other(
+    tmp_path: Path, pattern: str, eleven: str, strength: list[str]
+) -> None:
+    """Justice at 8 is another seating, not another name for the card that is usually there."""
+    export, reference = tmp_path / "export", tmp_path / "ref"
+    make_full_deck(export, reference, RWS, "rws", "rider-waite-smith")
+    make_full_deck(export, reference, ODD, "odd", pattern)
+    with (export / "records" / ODD[:2] / ODD / "deck.toml").open("a") as f:
+        f.write(f"""
+[cards]
+"major_arcana.08" = {{ name = "Justice" }}
+"major_arcana.11" = {{ name = "{eleven}" }}
+""")
+    decks = {d.uuid: d for d in read_export(export).decks}
+
+    def names(key: str) -> list[str]:
+        return [n.name for n in other_names(key, decks[RWS], decks.values(), lambda d: d.uuid)]
+
+    assert names("major_arcana.08") == strength
+    assert names("major_arcana.11") == []
 
 
 def renaming(tmp_path: Path, pattern: str) -> str:
