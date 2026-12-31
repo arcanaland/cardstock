@@ -34,8 +34,7 @@ STRINGS = {
     "suits": "Suits",
     "courts": "Courts",
     "pips": "Pips",
-    "guest-video-credit": "Featured creator {creator} is an independent "
-    "expert not associated with Arcana Land.",
+    "creator-video-credit": "This video is by an independent creator.",
     # The wishlist
     # The page's heading, and the label of the heart in the header
     "wishlist-heading": "Wishlist",

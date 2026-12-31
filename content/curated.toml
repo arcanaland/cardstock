@@ -7,10 +7,3 @@ featured = [
     "2025e2c1-7b25-4d39-875f-de592825eb47", # CBD Tarot de Marseille
     "a66a83f2-cf27-4308-ba57-8c13890e4885", # Aquatic Tarot
 ]
-
-# Videos by folks other than the publisher or artist
-
-[guest_videos.cab18a41-fdb6-49d3-9481-a3a643a80d01] # Thoth Tarot
-youtube_id = "BKrzvnPQAKw"
-creator = "Joe Monteleone"
-channel = "https://www.youtube.com/@JoeMonteleone"
