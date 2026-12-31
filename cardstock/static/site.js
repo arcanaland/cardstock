@@ -21,13 +21,20 @@ function labelToggles() {
 function toggleTheme() {
   const theme = isDark() ? "light" : "dark";
   root.dataset.theme = theme;
-  try {
-    localStorage.setItem("theme", theme);
-  } catch {
-    // Storage is blocked: the choice lasts until the page is left
-  }
+  // Shared with the other arcana.land sites.
+  const domain = /(^|\.)arcana\.land$/.test(location.hostname) ? "; domain=arcana.land" : "";
+  document.cookie = `theme=${theme}; path=/; max-age=31536000; samesite=lax${domain}`;
   labelToggles();
 }
+
+addEventListener("pageshow", (event) => {
+  const theme = event.persisted &&
+    /(?:^|; )theme=(light|dark)(?:;|$)/.exec(document.cookie)?.[1];
+  if (theme) {
+    root.dataset.theme = theme;
+    labelToggles();
+  }
+});
 
 /** @param {HTMLElement} button */
 async function copyPermalink(button) {
