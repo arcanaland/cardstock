@@ -3,7 +3,7 @@
 {%- set art = t.small is not none -%}
 {%- if tag == "div" and (art or t.bands) %}{% set tag = "button" %}{% endif -%}
 <{{ tag }} class="{{ cls }}{% if not t.bands %} empty{% endif %}"
-  {%- if tag == "button" %} type="button" data-card="{{ t.key }}"{% if art %} data-small="{{ t.small }}" data-large="{{ t.large or t.small }}"{% endif %} data-name="{{ t.name }}" data-num="{{ t.numeral }}"{% if t.suffix %} data-suffix="{{ t.suffix }}"{% endif %}{% if meta %} data-meta="{{ meta }}"{% endif %} aria-label="{{ copy.label('lightbox-open') }}: {{ t.name or t.numeral }}{% if t.suffix %} {{ t.suffix }}{% endif %}"{% endif %}>
+  {%- if tag == "button" %} type="button" data-card="{{ t.key }}"{% if art %} data-small="{{ t.small }}" data-large="{{ t.large or t.small }}"{% endif %} data-name="{{ t.name }}" data-num="{{ t.numeral }}"{% if t.suffix %} data-suffix="{{ t.suffix }}"{% endif %}{% if t.usual %} data-usual="({{ t.usual }})"{% endif %}{% if meta %} data-meta="{{ meta }}"{% endif %} aria-label="{{ copy.label('lightbox-open') }}: {{ t.name or t.numeral }}{% if t.suffix %} {{ t.suffix }}{% endif %}{% if t.usual %} ({{ t.usual }}){% endif %}"{% endif %}>
   {%- for b in t.bands %}<i style="background:{{ b.hex }};flex:{{ '%.4f' % b.weight }} 1 0"{% if tag == "button" and not art %} data-hex="{{ b.hex }}"{% endif %}></i>{% endfor -%}
   {%- if not t.bands %}{{ t.name }}{% endif -%}
   {%- if art %}<img src="{{ t.small }}" alt="" loading="lazy" decoding="async" onload="this.classList.add('in')">{% endif -%}
@@ -11,7 +11,7 @@
 {%- endmacro %}
 
 {% macro name(t) -%}
-{{ t.name }}{% if t.name and t.suffix %} <span class="alt">{{ t.suffix }}</span>{% endif %}
+{{ t.name }}{% if t.suffix %}{% if t.name %} {% endif %}<span class="alt">{{ t.suffix }}</span>{% endif %}{% if t.usual %} <span class="canon">({{ t.usual }})</span>{% endif %}
 {%- endmacro %}
 
 {% macro card(t, above=false, url=none) -%}
@@ -23,7 +23,7 @@
 
 {# A deck's name for something, then the usual one if that's different #}
 {% macro named(n) -%}
-{% if n.url %}<a href="{{ n.url }}">{% endif %}{{ n.name }}{% if n.standard %}{% if n.name %} {% endif %}<span class="canon">({{ n.standard }})</span>{% endif %}{% if n.url %}</a>{% endif %}
+{% if n.url %}<a href="{{ n.url }}">{% endif %}{{ n.name }}{% if n.suffix %}<span class="alt">{{ n.suffix }}</span>{% endif %}{% if n.standard %}{% if n.name %} {% endif %}<span class="canon">({{ n.standard }})</span>{% endif %}{% if n.url %}</a>{% endif %}
 {%- endmacro %}
 
 {% macro dl(rows) -%}

@@ -43,6 +43,7 @@ class Card:
     rating: tuple[tuple[str, str], ...] = ()  # this card's own OARS attributes
     variants: tuple["Card", ...] = ()  # its other artwork, without the default
     alt: bool = False  # a variant with the same name as its card
+    unnamed: bool = False  # its record says that its art shows no name, and gives none
 
 
 @dataclass(frozen=True)
@@ -194,6 +195,7 @@ def _variants(card: arcana.card, key: str, number: str) -> tuple[Card, ...]:
                 swatches=_swatches(card.surrogate(v.key)),
                 rating=_rating(declared.content_rating),
                 alt=v.display_name.casefold() == card.display_name.casefold(),
+                unnamed=declared.unnamed and not v.display_name,
             )
         )
     return tuple(out)
@@ -238,6 +240,7 @@ def load_record(directory: Path) -> Deck:
             extra=major and key.split(".")[1] not in CANONICAL_MAJORS,
             rating=_rating(c.declared.content_rating),
             variants=_variants(c, key, number),
+            unnamed=c.declared.unnamed and not c.display_name,
         )
         if major:
             majors.append(card)

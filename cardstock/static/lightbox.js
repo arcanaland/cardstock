@@ -83,28 +83,29 @@ function color(band) {
  * @param {HTMLElement} tile
  */
 function show(tile) {
-  const { small = "", large = "", name = "", num = "", suffix = "" } = tile.dataset;
+  const { small = "", large = "", name = "", num = "", suffix = "", usual = "" } = tile.dataset;
 
   field.replaceChildren(...all("i", tile).map(color));
   field.classList.toggle("palette", !small);
   if (small) {
     const image = new Image();
-    image.alt = name && suffix ? `${name} ${suffix}` : name;
+    image.alt = [name, suffix, usual].filter(Boolean).join(" ");
     image.decoding = "sync"; // no blank first frame
     image.src = small;
     field.append(image);
     if (large && large !== small) sharpen(image, large);
   }
   number.textContent = num;
-  title.textContent = name || pageTitle;
+  title.textContent = name || (suffix ? "" : pageTitle);
   meta.textContent = tile.dataset.meta ?? pageMeta;
   // Cards from different decks have different proportions
   dialog.style.setProperty("--ar", getComputedStyle(tile).getPropertyValue("--ar"));
-  if (name && suffix) {
-    const alt = document.createElement("span");
-    alt.className = "alt";
-    alt.textContent = suffix;
-    title.append(" ", alt);
+  for (const [className, content] of [["alt", suffix], ["canon", usual]]) {
+    if (!content) continue;
+    const span = document.createElement("span");
+    span.className = className;
+    span.textContent = content;
+    title.append(name ? " " : "", span);
   }
 
   // A variant has its card's meanings. An extra card or a card back has none, and no room for them

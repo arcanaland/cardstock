@@ -260,7 +260,7 @@ section.suit:first-child {
   font: 400 30px/1.1 var(--title-font);
   margin: 0 0 4px;
 }
-/* The usual name, after the deck's own, and the suffix of a variant with its card's name */
+/* What follows a name: the usual one, if the deck's is another, or (alt). Or (unnamed), instead of a name */
 .canon,
 .alt {
   color: var(--muted);
@@ -369,6 +369,14 @@ figure.card figcaption {
   margin-top: 7px;
   text-align: center;
 }
+figure.card figcaption .canon,
+dialog.lb h1 .canon {
+  display: block;
+}
+figure.card figcaption .canon {
+  font-size: .88em;
+  margin-inline: -5px; /* into the grid's gap, so that fewer names wrap */
+}
 figure.card figcaption a {
   text-decoration: none;
 }
@@ -441,6 +449,22 @@ dl.f dt {
 dl.f dd {
   margin: 0;
   min-width: 0;
+}
+dl.f .lines {
+  list-style: none;
+  margin: 0;
+  padding: 0;
+}
+/* The rest of a line that wraps is indented, to set it apart from the next one */
+dl.f .lines li {
+  padding-left: 12px;
+  text-indent: -12px;
+}
+dl.f .lines .num {
+  display: inline;
+}
+dl.f .lines .canon {
+  white-space: nowrap;
 }
 .perma {
   display: inline-flex;
@@ -918,6 +942,9 @@ dialog.lb figcaption {
 dialog.lb h1 {
   font: 400 22px/1.2 var(--title-font);
   margin: 2px 0 0;
+}
+dialog.lb h1 .canon {
+  font-size: .7em;
 }
 dialog.lb .lbmeta {
   margin: 4px 0 0;
