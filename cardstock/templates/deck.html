@@ -1,6 +1,6 @@
 {% extends "base.html" %}
 {% import "macros.html" as m with context %}
-{% block head %}{% if lightbox %}<script type="module" src="{{ assets }}/static/lightbox.js"></script>{% endif %}<script type="module" src="{{ assets }}/static/wishlist.js"></script>{% endblock %}
+{% block head %}{% if lightbox %}<script type="module" src="{{ assets }}/static/lightbox.js"></script>{% endif %}<script type="module" src="{{ assets }}/static/wishlist.js"></script><script type="module" src="{{ assets }}/static/record.js"></script>{% endblock %}
 {% block body %}
 {% if with_cards %}<div class="pool bleed" style="background:{{ row }}"></div>
 {% else %}{% include "swirl.html" %}
@@ -72,10 +72,19 @@
         <dt>Permalink</dt>
         <dd><span class="perma"><a href="{{ permalink_path }}" title="{{ permalink }}"><code>{{ permalink_short }}</code></a><button class="copy" type="button" data-copy="{{ permalink }}" aria-label="{{ copy.label('copy-permalink') }}" title="{{ copy.label('copy-permalink') }}">{{ icon("copy", 14) }}{{ icon("check", 14) }}</button></span></dd>
         {% for r in product_ids %}<dt>{{ r.label }}</dt><dd><code>{{ r.value }}</code></dd>{% endfor %}
+        <dt>{{ copy.string("record-row") }}</dt><dd><a class="file" href="{{ record_path }}" data-record><code>deck.toml</code></a></dd>
       </dl>
     </aside>
   </div>
 </main>
+<dialog id="record" class="record" closedby="any" aria-labelledby="record-title">
+  <header>
+    <h2 id="record-title"><a class="file" href="{{ record_path }}"><code>deck.toml</code></a></h2>
+    {% if record_url %}<a class="hub" href="{{ record_url }}" rel="noopener">{{ copy.string("record-github") }}{{ icon("arrow-up-right", 14) }}</a>{% endif %}
+    <button type="button" data-close aria-label="{{ copy.label('record-close') }}" autofocus>{{ icon("x", 20) }}</button>
+  </header>
+  <pre tabindex="0"><code>{{ record }}</code></pre>
+</dialog>
 {% if lightbox %}
 {{ m.lightbox(aspect, lightbox_meta, with_text=meanings) }}
 {% for t in meanings %}

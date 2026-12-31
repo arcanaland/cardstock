@@ -37,3 +37,25 @@ export function closest(event, selector) {
   const element = event.target.closest(selector);
   return element instanceof HTMLElement ? element : null;
 }
+
+/**
+ * Close a dialog on a press and release both outside it, in Safari, which has no closedby="any".
+ * @param {HTMLDialogElement} dialog
+ * @param {() => void} close
+ */
+export function onPressOutside(dialog, close) {
+  if ("closedBy" in HTMLDialogElement.prototype) return;
+  /** @param {PointerEvent} event */
+  const isOutside = (event) => {
+    const box = dialog.getBoundingClientRect();
+    return event.clientX < box.left || event.clientX > box.right ||
+      event.clientY < box.top || event.clientY > box.bottom;
+  };
+  let pressedOutside = false;
+  dialog.addEventListener("pointerdown", (event) => {
+    pressedOutside = isOutside(event);
+  });
+  dialog.addEventListener("pointerup", (event) => {
+    if (pressedOutside && isOutside(event)) close();
+  });
+}

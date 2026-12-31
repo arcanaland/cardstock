@@ -11,7 +11,7 @@ To request a tarot deck be added to this database, please gather pertinent infor
 
 The color palettes in the database are made from tarot decks that I personally own. If you are a tarot deck creator and would like to send me a copy of your deck to list, please send an email to [contact@arcana.land](mailto:contact@arcana.land).
 
-Otherwise, if you have scans of a tarot deck and are comfortable with Git and command-line tools, please refer to the following section.
+Otherwise, if you have images of a tarot deck and are comfortable with Git and command-line tools, please refer to the following section.
 
 ### Manual Submission
 

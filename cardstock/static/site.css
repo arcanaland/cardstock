@@ -484,10 +484,12 @@ dl.f .lines .canon {
   align-items: center;
   gap: 6px;
 }
-.perma a {
+.perma a,
+.file {
   text-decoration: none;
 }
-.perma a:hover code {
+.perma a:hover code,
+.file:hover code {
   text-decoration: underline;
   text-underline-offset: 3px;
 }
@@ -955,6 +957,100 @@ dl.f .lines .canon {
   .dither {
     --left: calc(50% - 242px); /* centres the whole figure, so both sides are cut alike */
   }
+}
+/* A deck's deck.toml (record.js) */
+dialog.record[open] {
+  display: flex;
+  flex-direction: column;
+}
+dialog.record {
+  width: 860px;
+  max-width: calc(100vw - 32px);
+  max-height: calc(100dvh - 32px);
+  padding: 0;
+  border: 0;
+  border-radius: 10px;
+  background: var(--bg);
+  color: var(--fg);
+  box-shadow: 0 20px 60px rgba(0,0,0,.35);
+  overscroll-behavior: contain;
+}
+dialog.record::backdrop {
+  background: rgba(10,10,10,.72);
+}
+.record header {
+  display: flex;
+  align-items: center;
+  gap: 16px;
+  padding: 8px 8px 8px 20px;
+  border-bottom: 1px solid var(--rule);
+}
+.record h2 {
+  flex: 1;
+  margin: 0;
+  font: inherit;
+}
+.record h2 code {
+  font-size: 14px;
+  font-weight: 600;
+}
+.record .hub {
+  display: inline-flex;
+  align-items: center;
+  gap: 4px;
+  color: var(--muted);
+  font-size: 13.5px;
+  text-decoration: none;
+}
+.record .hub:hover {
+  color: var(--fg);
+}
+.record button {
+  display: grid;
+  place-items: center;
+  width: 40px;
+  height: 40px;
+  padding: 0;
+  border: 0;
+  border-radius: 999px;
+  background: none;
+  color: var(--fg);
+  cursor: pointer;
+}
+.record button:hover {
+  background: var(--ph);
+}
+.record pre {
+  margin: 0;
+  padding: 16px 20px 20px;
+  overflow: auto;
+  overscroll-behavior: contain;
+}
+.record pre:focus-visible {
+  outline-offset: -2px;
+}
+.record pre code {
+  font-size: 13px;
+  line-height: 1.6;
+  overflow-wrap: normal;
+}
+/* As in the details beside a deck, a key is muted and its value isn't */
+.record :is(.k, .p) {
+  color: var(--muted);
+}
+.record .t {
+  font-weight: 600;
+}
+.record .c {
+  color: var(--muted);
+  font-style: italic;
+}
+.record pre a {
+  text-decoration-color: var(--rule);
+  text-underline-offset: 3px;
+}
+.record pre a:hover {
+  text-decoration-color: currentColor;
 }
 /* The card lightbox (lightbox.js moves the card; the rest fades in while it has `shown`) */
 dialog.lb[open] {

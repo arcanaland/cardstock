@@ -16,7 +16,14 @@ GONE = "22222222-2222-4222-8222-222222222222"
 
 
 def redirects(export: Path, tmp_path: Path) -> list[str]:
-    return (build(export, tmp_path, None) / "_redirects").read_text().splitlines()
+    """The lines for pages. Each has another for the deck.toml beside it."""
+    lines = (build(export, tmp_path, None) / "_redirects").read_text().splitlines()
+    pages, files = lines[::2], lines[1::2]
+    assert files == [
+        f"{path}/deck.toml {page}deck.toml {status}"
+        for path, page, status in (line.split() for line in pages)
+    ]
+    return pages
 
 
 def test_a_deck_is_at_its_name(export: Path, tmp_path: Path) -> None:
@@ -29,7 +36,7 @@ def test_a_deck_is_at_its_name(export: Path, tmp_path: Path) -> None:
     assert "/id/" not in index
     page = (out / "test-deck" / "index.html").read_text()
     assert f'data-copy="https://decks.arcana.land/id/{UUID}"' in page
-    assert (out / "_redirects").read_text() == f"/id/{UUID} /test-deck/ 301\n"
+    assert redirects(export, tmp_path) == [f"/id/{UUID} /test-deck/ 301"]
 
 
 def test_without_names_a_deck_is_at_its_uuid(export: Path, tmp_path: Path) -> None:

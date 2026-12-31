@@ -9,7 +9,7 @@
 // The card itself moves: the dialog opens at once, with its field transformed to sit exactly over
 // the tile, and the transform animates away. Everything around the card fades (site.css, `shown`).
 // Only transforms and opacity change, so the browser needn't lay out or paint while it moves.
-import { all, allowsMotion, closest, need } from "./dom.js";
+import { all, allowsMotion, closest, need, onPressOutside } from "./dom.js";
 
 const dialog = need("#lb", HTMLDialogElement);
 const field = need("#lb-field", HTMLElement);
@@ -295,22 +295,7 @@ dialog.addEventListener("close", () => {
   address(tile, false);
 });
 
-// Safari has no closedby="any": close on a press and release both outside the dialog
-if (!("closedBy" in HTMLDialogElement.prototype)) {
-  /** @param {PointerEvent} event */
-  const isOutside = (event) => {
-    const box = dialog.getBoundingClientRect();
-    return event.clientX < box.left || event.clientX > box.right ||
-      event.clientY < box.top || event.clientY > box.bottom;
-  };
-  let pressedOutside = false;
-  dialog.addEventListener("pointerdown", (event) => {
-    pressedOutside = isOutside(event);
-  });
-  dialog.addEventListener("pointerup", (event) => {
-    if (pressedOutside && isOutside(event)) closeLightbox();
-  });
-}
+onPressOutside(dialog, closeLightbox);
 
 /** Show the card in the URL, if it names one. Its tile may not have loaded, so it doesn't fly. */
 function openAddressed() {

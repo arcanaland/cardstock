@@ -501,6 +501,12 @@ def test_every_file_a_page_loads_is_an_asset_that_exists(
 VIDEO = "https://www.youtube.com/watch?v=abcdefghi-1"
 
 
+def outside_record(html: str) -> str:
+    """A deck's page without its deck.toml, which links every URL."""
+    before, _, rest = html.partition('<dialog id="record"')
+    return before + rest.partition("</dialog>")[2]
+
+
 def make_bare(export: Path, links: str, extra: str = "") -> Path:
     """A record without palettes. `links` are TOML tables, and `extra` ends the manifest."""
     manifest = MANIFEST.replace("links = [", f"links = [{links}, ").replace(
@@ -520,7 +526,7 @@ def test_a_deck_without_palettes_shows_its_video_and_no_cards(
     out = build(export, tmp_path, None)
     html = (out / "id" / UUID / "index.html").read_text()
     assert 'src="https://www.youtube-nocookie.com/embed/abcdefghi-1"' in html
-    assert f'href="{VIDEO}"' not in html  # the player links to it
+    assert f'href="{VIDEO}"' not in outside_record(html)  # the player links to it
     assert 'class="card"' not in html
     assert 'class="pool' not in html
     assert 'href="#major_arcana' not in html  # the rated card isn't on the page
@@ -530,7 +536,7 @@ def test_a_deck_without_palettes_shows_its_video_and_no_cards(
     assert "<dt>Palettes</dt>" not in html
     assert "A &lt;source&gt;" in html
     assert "Personal copy" not in html
-    assert "A. Packager" not in html
+    assert "A. Packager" not in outside_record(html)
     note = re.search(
         r'<dt><button class="term"[^>]* popovertarget="([^"]+)"[^>]*>Source<', html
     )
@@ -578,7 +584,7 @@ def test_a_deck_with_palettes_has_a_player_unless_its_art_is_shown(
     make_record(export, manifest=MANIFEST.replace("links = [", f"links = [{link}, "))
     art = make_artwork(tmp_path / "ref") if with_art else None
     html = (build(export, tmp_path, art) / "id" / UUID / "index.html").read_text()
-    assert (f'href="{VIDEO}"' in html) is with_art
+    assert (f'href="{VIDEO}"' in outside_record(html)) is with_art
     assert html.count("<iframe") == (0 if with_art else 1)
     assert 'id="major_arcana.00"' in html
 
