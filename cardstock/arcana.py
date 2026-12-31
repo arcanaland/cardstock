@@ -99,6 +99,7 @@ class Deck:
     card_size_mm: tuple[float, float] | None
     aspect_ratio: float | None
     pattern: str | None
+    pips: str | None  # "scenic" or "emblematic", or None if its record doesn't say
     artwork_language: tuple[str, ...]
     sections: tuple[Section, ...]
     ranks: tuple[Rank, ...]  # those its minors have
@@ -283,6 +284,7 @@ def load_record(directory: Path) -> Deck:
         # libarcana gives the format's default when the record has none
         aspect_ratio=m.aspect_ratio if "aspect_ratio" in manifest["deck"] else None,
         pattern=related("pattern"),
+        pips=None if m.pips == arcana.pip_style.unstated else m.pips.name,
         artwork_language=tuple(m.artwork_language),
         sections=tuple(sections),
         ranks=ranks,

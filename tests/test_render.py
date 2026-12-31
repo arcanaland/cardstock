@@ -348,6 +348,25 @@ def test_the_deck_page_names_the_tradition(export: Path, tmp_path: Path) -> None
     assert "<dt>Pattern</dt>" not in deck
 
 
+@pytest.mark.parametrize(
+    ("declared", "shown"),
+    [
+        ('pips = "scenic"\n', "Scenic"),
+        ('pips = "emblematic"\n', "Emblematic"),
+        ('pips = "unstated"\n', None),
+        ("", None),
+    ],
+)
+def test_the_details_say_what_kind_of_pips_a_deck_has(
+    export: Path, tmp_path: Path, declared: str, shown: str | None
+) -> None:
+    make_record(export, manifest=MANIFEST.replace("[deck]\n", f"[deck]\n{declared}", 1))
+    html = (build(export, tmp_path, None) / "id" / UUID / "index.html").read_text()
+    assert re.findall(r"<dt>Pips</dt><dd>(.*?)</dd>", html) == (
+        [] if shown is None else [shown]
+    )
+
+
 @pytest.mark.parametrize("tag", ["2026-12-27", "2026-12-27.2", "2026-12-27.10"])
 def test_a_release_build_links_to_that_release(export: Path, tmp_path: Path, tag: str) -> None:
     (export / "SOURCE").write_text(f"{tag}\n")

@@ -95,6 +95,7 @@ def details(deck: Deck, with_cards: bool = True, renamed: Markup | None = None) 
             _card_links(variants, with_cards),
         ),
         ("Tradition", None if deck.pattern is None else tradition(deck.pattern)),
+        ("Pips", deck.pips and deck.pips.capitalize()),
         ("Language", Markup(", ").join(code.format(tag) for tag in deck.artwork_language)),
     ]
     notes = {}
