@@ -45,8 +45,11 @@ async function copyPermalink(button) {
   setTimeout(() => button.classList.remove("done"), 1400);
 }
 
+// The buttons that open a note: an icon, or the word that the note explains
+const NOTED = ".info, .term";
+
 /**
- * An info button's note. The button opens it by itself on a tap or a key; hovering is added here.
+ * A button's note. The button opens it by itself on a tap or a key; hovering is added here.
  * @param {HTMLElement} button
  */
 function noteOf(button) {
@@ -54,7 +57,7 @@ function noteOf(button) {
 }
 
 document.addEventListener("pointerover", (event) => {
-  const button = closest(event, ".info");
+  const button = closest(event, NOTED);
   if (!button || event.pointerType !== "mouse") return;
   const note = noteOf(button);
   if (note && !note.matches(":popover-open")) note.showPopover({ source: button });
@@ -62,11 +65,11 @@ document.addEventListener("pointerover", (event) => {
 
 document.addEventListener("pointerout", (event) => {
   if (event.pointerType !== "mouse") return;
-  const from = closest(event, ".info, .note");
+  const from = closest(event, `${NOTED}, .note`);
   if (!from) return;
   const note = from.matches(".note") ? from : noteOf(from);
   const to = event.relatedTarget instanceof Element ? event.relatedTarget : null;
-  const entered = to?.closest(".info, .note");
+  const entered = to?.closest(`${NOTED}, .note`);
   const stays = entered instanceof HTMLElement &&
     (entered === note || noteOf(entered) === note);
   if (note?.matches(":popover-open") && !stays) note.hidePopover();
@@ -75,7 +78,7 @@ document.addEventListener("pointerout", (event) => {
 document.addEventListener("click", (event) => {
   // A mouse has already opened the note by hovering, so its click mustn't close it
   if (
-    closest(event, ".info") && event instanceof PointerEvent && event.pointerType === "mouse"
+    closest(event, NOTED) && event instanceof PointerEvent && event.pointerType === "mouse"
   ) {
     event.preventDefault();
   }

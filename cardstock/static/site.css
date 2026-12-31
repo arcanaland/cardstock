@@ -1336,6 +1336,19 @@ dialog.lb.shown:not(.moving) .lbtext {
 .info:hover {
   color: var(--fg);
 }
+.term {
+  padding: 0;
+  border: 0;
+  background: none;
+  color: inherit;
+  font: inherit;
+  text-decoration: underline dotted 1px color-mix(in srgb,currentColor 55%,transparent);
+  text-underline-offset: 4px;
+  cursor: help;
+}
+.term:hover {
+  color: var(--fg);
+}
 /* Beside its button, which is its anchor, on whichever side has room. It touches the button, so
    the pointer can move onto it */
 .note {

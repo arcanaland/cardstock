@@ -27,7 +27,7 @@
 {%- endmacro %}
 
 {% macro dl(rows) -%}
-<dl class="f">{% for r in rows %}<dt>{{ r.label }}</dt><dd>{{ r.value }}</dd>{% endfor %}</dl>
+<dl class="f">{% for r in rows %}<dt>{% if r.note %}{{ term("note-row-" ~ loop.index, r.label, r.note) }}{% else %}{{ r.label }}{% endif %}</dt><dd>{{ r.value }}</dd>{% endfor %}</dl>
 {%- endmacro %}
 
 {% macro keywords(text) -%}
@@ -83,6 +83,11 @@
 {# A button that opens a note, as a tooltip can't be reached on a phone #}
 {% macro info(id, note) -%}
 <button class="info" type="button" popovertarget="{{ id }}" aria-label="{{ note | striptags }}">{{ icon("info", 16) }}</button><span class="note" id="{{ id }}" popover>{{ note }}</span>
+{%- endmacro %}
+
+{# The same, but the button is the word that the note explains #}
+{% macro term(id, label, note) -%}
+<button class="term" type="button" popovertarget="{{ id }}" aria-describedby="{{ id }}">{{ label }}</button><span class="note" id="{{ id }}" popover>{{ note }}</span>
 {%- endmacro %}
 
 {# What lightbox.js opens cards in. A tile can have a credit of its own, in data-meta #}

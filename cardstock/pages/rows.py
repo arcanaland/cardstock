@@ -16,6 +16,7 @@ PRODUCT_IDS = {"isbn": "ISBN", "publisher_sku": "Publisher SKU"}
 class Row:
     label: str | Markup
     value: str | Markup
+    note: Markup | None = None  # what the label means, which opens from it
 
 
 def oars_label(key: str) -> str:
@@ -103,4 +104,7 @@ def sources(deck: Deck, copy: Content, player: bool) -> list[Row]:
         ("official-video", None if player else _titled_link(deck.official_video)),
         ("card-list", _titled_link(deck.card_list)),
     ]
-    return [Row(copy.string(key), value) for key, value in rows if value is not None]
+    notes = {"described-from": copy.string("described-from-note")}
+    return [
+        Row(copy.string(key), value, notes.get(key)) for key, value in rows if value is not None
+    ]
