@@ -10,7 +10,8 @@ from cardstock.formats import UNNAMED, numeral
 
 # The most lines a list of renamed cards has before its majors are only counted
 RENAMED_LINES = 8
-# The most whole names, suits or ranks a minor's page has above its fold, which has them all
+
+# The max names, suits or ranks for minors
 SHOWN_NAMES = 5
 
 
