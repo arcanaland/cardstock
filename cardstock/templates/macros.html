@@ -87,7 +87,7 @@
 
 {# The same, but the button is the word that the note explains #}
 {% macro term(id, label, note) -%}
-<button class="term" type="button" popovertarget="{{ id }}" aria-describedby="{{ id }}">{{ label }}</button><span class="note" id="{{ id }}" popover>{{ note }}</span>
+<button class="term" type="button" popovertarget="{{ id }}" aria-describedby="{{ id }}">{{ label }}</button><div class="note" id="{{ id }}" popover>{{ note }}</div>
 {%- endmacro %}
 
 {# What lightbox.js opens cards in. A tile can have a credit of its own, in data-meta #}
