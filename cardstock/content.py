@@ -18,6 +18,8 @@ _MARK = re.compile(rf"<!--[\s\S]*?-->|<{TAG}>([\s\S]*?)</{TAG}>")
 # A paragraph of its own that the build fills in, e.g. {{ database-download }}
 _SLOT = re.compile(r"\{\{\s*([\w-]+)\s*\}\}")
 NO_SLOTS: Mapping[str, Markup] = MappingProxyType({})
+# Paragraphs between a `::: fine-print` line and a `:::` line are set small
+_FENCE = re.compile(r"^:::[ \t]*([\w-]*)[ \t]*$", re.MULTILINE)
 # A backslash escape (the first group) or a code span (the second)
 _LITERAL = re.compile(r"\\([\\`*_\[\]().#+-])|`([^`]+)`")
 # Where a link may go. Descriptions come from contributed records, so never javascript:
@@ -136,12 +138,21 @@ def markdown(
                 meta[kv.group(1)] = kv.group(2).strip()
         src = src[m.end() :]
     src = re.sub(r"^(#{1,6} .*)$", r"\n\1\n", src, flags=re.MULTILINE)
+    src = _FENCE.sub(r"\n\g<0>\n", src)
     html = []
+    fenced = False
     for block in _blocks(src):
         slot = _SLOT.fullmatch(block)
         if slot:
             key = slot.group(1)
             html.append(slots[key] if key in slots else _noted(f"unknown slot {key}", notes))
+            continue
+        if fence := _FENCE.fullmatch(block):
+            if fence.group(1) != ("" if fenced else "fine-print"):
+                html.append(_noted(f"unexpected {block}", notes))
+                continue
+            html.append("</div>" if fenced else '<div class="fine-print">')
+            fenced = not fenced
             continue
         h = re.match(r"^(#{1,6})\s+(.*)$", block)
         if h:
@@ -150,6 +161,8 @@ def markdown(
             continue
         if made := _block(block, notes):
             html.append(made)
+    if fenced:
+        html.append(f"{_noted('unclosed ::: fine-print', notes)}</div>")
     title = inline(meta["title"], notes).striptags() if "title" in meta else None
     return Prose(title, Markup("\n".join(html)))
 

@@ -599,6 +599,15 @@ dl.f .lines .canon {
   font: 600 17px/1.3 var(--caption-font);
   margin: 28px 0 6px;
 }
+.prose .fine-print {
+  margin: 28px 0 16px;
+  color: var(--muted);
+  font-size: 13.5px;
+  line-height: 1.5;
+}
+.prose .fine-print p {
+  margin-bottom: 8px;
+}
 .prose ul,
 .prose ol {
   margin: 0 0 16px;
