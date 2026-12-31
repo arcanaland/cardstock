@@ -501,6 +501,7 @@ def test_a_deck_without_palettes_shows_its_video_and_no_cards(
     assert "<dt>Rights</dt>" in html
     assert "<dt>Palettes</dt>" not in html
     assert "A &lt;source&gt;" in html
+    assert "Personal copy" not in html
     assert "A. Packager" not in html
     note = re.search(
         r'<dt><button class="term"[^>]* popovertarget="([^"]+)"[^>]*>Source<', html
@@ -552,6 +553,15 @@ def test_a_deck_with_palettes_has_a_player_unless_its_art_is_shown(
     assert (f'href="{VIDEO}"' in html) is with_art
     assert html.count("<iframe") == (0 if with_art else 1)
     assert 'id="major_arcana.00"' in html
+
+
+@pytest.mark.parametrize("with_art", [True, False])
+def test_only_a_deck_shown_as_palettes_is_from_a_personal_copy(
+    export: Path, tmp_path: Path, with_art: bool
+) -> None:
+    art = make_artwork(tmp_path / "ref") if with_art else None
+    html = (build(export, tmp_path, art) / "id" / UUID / "index.html").read_text()
+    assert ("<dd>Personal copy</dd>" in html) is not with_art
 
 
 GUEST = GuestVideo("guest-video", "A. <Teacher>", "https://example.com/teacher")
