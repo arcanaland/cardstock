@@ -85,6 +85,7 @@ def test_strings_lists_exactly_the_strings_the_site_uses() -> None:
     # The keys that are not written out in a template
     used |= {"index-group-art", "index-group-palette", "index-group-metadata"}
     used |= {"described-from", "described-from-note", "official-video", "card-list"}
+    used |= {"personal-copy"}
     used |= {"nav-meanings", "reseated"}
     used |= {"reversed.text", "reversed_label"}
     used |= {"home-description", "about-description", "rider-waite-smith-description"}
