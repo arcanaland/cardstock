@@ -1,6 +1,5 @@
 """Wrappers around libarcana."""
 
-import re
 import tomllib
 from dataclasses import dataclass
 from pathlib import Path
@@ -113,7 +112,6 @@ class Deck:
     publisher_url: str | None
     product_ids: tuple[tuple[str, str], ...]
     described_from: str | None  # what the card list was checked against
-    packager: str | None  # who made the record (email stripped)
     official_video: Link | None  # posted by the deck's publisher or artist
     card_list: Link | None  # shows or lists every card, posted by anyone
 
@@ -209,11 +207,6 @@ def _described_from(manifest: dict[str, Any]) -> str | None:
     return found if isinstance(found, str) else None
 
 
-def _without_email(person: str | None) -> str | None:
-    """A. Person <a@example.com> as A. Person"""
-    return re.sub(r"\s*<[^>]*>", "", person or "").strip() or None
-
-
 def load_record(directory: Path) -> Deck:
     """Read one of tuckbox's built records, a deck directory without art."""
     try:
@@ -303,7 +296,6 @@ def load_record(directory: Path) -> Deck:
         publisher_url=link("publisher"),
         product_ids=tuple((p.scheme_name, p.value) for p in m.product_ids),
         described_from=_described_from(manifest),
-        packager=_without_email(m.packager),
         official_video=titled("x_official_video"),
         card_list=titled("x_card_list"),
     )
