@@ -142,6 +142,20 @@ def test_an_extra_card_has_its_own_row(export: Path, tmp_path: Path) -> None:
     assert '<span class="num above">∞</span>' in html
 
 
+def test_a_card_of_an_extra_rank_is_an_extra_card(export: Path, tmp_path: Path) -> None:
+    record = make_record(export, manifest=MANIFEST + '[ranks.palace]\nname = "Palace"\n')
+    for suit in ("wands", "cups"):
+        folder = record / "surrogate/minor_arcana" / suit
+        folder.mkdir(parents=True)
+        (folder / "palace.toml").write_text(SURROGATE)
+    html = (build(export, tmp_path, None) / "id" / UUID / "index.html").read_text()
+    assert (
+        '<dt>Extra cards</dt><dd><a href="#minor_arcana.wands.palace">Palace of Wands</a>, '
+        '<a href="#minor_arcana.cups.palace">Palace of Cups</a></dd>'
+    ) in html
+    assert 'id="minor_arcana.cups.palace"' in html
+
+
 @pytest.mark.parametrize(
     ("count", "row"),
     [

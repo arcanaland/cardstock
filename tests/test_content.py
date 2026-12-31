@@ -90,7 +90,7 @@ def test_strings_lists_exactly_the_strings_the_site_uses() -> None:
     used |= {"reversed.text", "reversed_label"}
     used |= {"home-description", "about-description", "rider-waite-smith-description"}
     used |= {"card-page-title", "creator-video-credit"}
-    used |= {"suits", "courts", "pips"}
+    used |= {"suits", "courts", "pips", "extra-rank"}
     used |= {"names-suit", "names-rank", "names-decks"}
     used |= {*ROWS, *ADVICE, *DIVINATION, *CORRESPONDENCES} - {"text"}  # it has no label
     used |= {f"family.{f}" for f in ("advice", "symbols", "divination", "correspondences")}

@@ -7,7 +7,6 @@ from typing import Any
 
 import arcana_tarot as arcana
 
-CANONICAL_MAJORS = frozenset(f"{n:02}" for n in range(22))
 SUITS = ("wands", "cups", "swords", "pentacles")
 RANKS = (
     *("ace", "two", "three", "four", "five", "six", "seven", "eight", "nine", "ten"),
@@ -38,7 +37,7 @@ class Card:
     name: str
     number: str  # what's printed as the numeral, "" when there's none
     swatches: tuple[Swatch, ...]
-    extra: bool = False  # a major beyond the 22
+    extra: bool = False  # beyond the usual 78
     rating: tuple[tuple[str, str], ...] = ()  # this card's own OARS attributes
     variants: tuple["Card", ...] = ()  # its other artwork, without the default
     alt: bool = False  # a variant with the same name as its card
@@ -230,7 +229,7 @@ def load_record(directory: Path) -> Deck:
             name=c.display_name,
             number=number,
             swatches=_swatches(c.surrogate()),
-            extra=major and key.split(".")[1] not in CANONICAL_MAJORS,
+            extra=key not in CANONICAL_CARDS,
             rating=_rating(c.declared.content_rating),
             variants=_variants(c, key, number),
             unnamed=c.declared.unnamed and not c.display_name,

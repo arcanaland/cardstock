@@ -57,6 +57,7 @@ def test_a_standard_deck_lists_its_majors_suits_and_courts(tmp_path: Path) -> No
     assert row(html, "Courts") == "Page, Knight, Queen, King"
     assert "canon" not in html
     assert "<dt>Pips</dt>" not in html
+    assert "<dt>Extra rank</dt>" not in html
     assert "<h3>" not in html
 
 
@@ -95,6 +96,15 @@ name = "Princess"
 def test_a_renamed_pip_adds_a_row(tmp_path: Path) -> None:
     html = roster(tmp_path, '[ranks.ace]\nname = "One"\n')
     assert row(html, "Pips").startswith("One (Ace), Two, Three")
+
+
+def test_an_extra_rank_has_its_own_row_and_is_not_a_court(tmp_path: Path) -> None:
+    suit = tmp_path / "export" / "records" / UUID[:2] / UUID / "surrogate/minor_arcana/cups"
+    suit.mkdir(parents=True)
+    (suit / "palace.toml").write_text("")
+    html = roster(tmp_path, '[ranks.palace]\nname = "Palace"\n')
+    assert row(html, "Courts") == "Page, Knight, Queen, King"
+    assert row(html, "Extra rank") == "Palace"
 
 
 def test_minors_with_their_own_names_are_listed_by_suit(tmp_path: Path) -> None:
