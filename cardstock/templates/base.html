@@ -29,6 +29,7 @@
   <a class="logo" href="https://arcana.land/">Arcana Land</a>
   {% macro links() %}{% for key, href, label in nav %}<a href="{{ href }}"{% if key == current %} aria-current="page"{% endif %}>{{ label }}</a>{% endfor %}{% endmacro %}
   <nav class="nav">{{ links() }}</nav>
+  <a class="wanted" href="/wishlist/" aria-label="{{ copy.label('wishlist-heading') }}" title="{{ copy.label('wishlist-heading') }}"{% if current == "wishlist" %} aria-current="page"{% endif %}>{{ icon("heart", 20) }}</a>
   <button class="mode" type="button" data-mode data-label-light="{{ copy.label('theme-to-light') }}" data-label-dark="{{ copy.label('theme-to-dark') }}">
     {{ icon("sun", 20) }}
     {{ icon("moon", 20) }}

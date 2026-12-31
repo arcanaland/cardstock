@@ -40,7 +40,15 @@ def test_pages_and_paths(export: Path, tmp_path: Path) -> None:
         "submit/index.html",
     ):
         assert (out / page).is_file(), page
-    for asset in ("site.css", "favicon.svg", "dom.js", "site.js", "index.js", "lightbox.js"):
+    for asset in (
+        "site.css",
+        "favicon.svg",
+        "dom.js",
+        "site.js",
+        "index.js",
+        "lightbox.js",
+        "wishlist.js",
+    ):
         assert (out / "_" / "static" / asset).is_file(), asset
 
 
@@ -453,7 +461,13 @@ def test_every_file_a_page_loads_is_an_asset_that_exists(
         for url in loaded.findall(page.read_text()):
             assert url.startswith("/_/"), f"{page}: {url}"
             assert (out / url.lstrip("/")).is_file(), f"{page}: {url}"
-    assert {p.name for p in out.iterdir() if p.is_dir()} == {"_", "about", "id", "submit"}
+    assert {p.name for p in out.iterdir() if p.is_dir()} == {
+        "_",
+        "about",
+        "id",
+        "submit",
+        "wishlist",
+    }
 
 
 VIDEO = "https://www.youtube.com/watch?v=abcdefghi-1"

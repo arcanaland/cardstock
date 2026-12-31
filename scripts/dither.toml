@@ -1,0 +1,16 @@
+# The dithered card art in cardstock/static/dither, made by `just dither` with web's scripts/dither.
+# web's apex/dither.toml explains the settings.
+
+# The empty wishlist
+[four-of-pentacles]
+src = "P04-4-of-Pentacles.png" # from https://waitesmith.org/original-tarot-images/
+crop = [215, 382, 405, 500]
+columns = 160
+silhouette = true
+
+[floor]
+layers = [
+  { height = 480, density = 0.60, curve = 2.0, opacity = 0.35 },
+  { height = 300, density = 0.55, curve = 2.0, opacity = 0.25 },
+  { height = 170, density = 0.60, curve = 1.6, opacity = 0.20 },
+]

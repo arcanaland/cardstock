@@ -75,6 +75,11 @@
 {% set family = key.split(".")[0] %}{{ copy.label("group." ~ (family if family in ("suits", "ranks") else key)).replace("{suit}", suit) }}
 {%- endmacro %}
 
+{# A column heading that sorts the table (index.js). `order` is set on the column it is sorted by. #}
+{% macro sorter(key, label, cls="", order="") -%}
+<th{% if cls %} class="{{ cls }}"{% endif %}{% if order %} aria-sort="{{ order }}"{% endif %}><button type="button" data-sort="{{ key }}">{{ label }}</button></th>
+{%- endmacro %}
+
 {# A button that opens a note, as a tooltip can't be reached on a phone #}
 {% macro info(id, note) -%}
 <button class="info" type="button" popovertarget="{{ id }}" aria-label="{{ note | striptags }}">{{ icon("info", 16) }}</button><span class="note" id="{{ id }}" popover>{{ note }}</span>

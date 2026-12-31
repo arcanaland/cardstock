@@ -36,6 +36,16 @@ class Materials:
         names = self.export.names
         return f"/id/{deck.uuid}/" if names is None else f"/{names.decks[deck.uuid]}/"
 
+    def deck_ids(self, deck: Deck) -> list[str]:
+        """A deck's UUID, then any others that lead to it."""
+        names = self.export.names
+        return [deck.uuid] if names is None else names.ids(deck.uuid)
+
+    def deck_names(self, deck: Deck) -> list[str]:
+        """Every name in a path that leads to a deck."""
+        names = self.export.names
+        return [] if names is None else names.ever(deck.uuid)
+
     def card_urls(self, deck: Deck) -> dict[str, str]:
         """The page of each of a deck's cards that has one."""
         if self.card_pages is None:

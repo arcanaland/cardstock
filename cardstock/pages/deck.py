@@ -137,6 +137,7 @@ def context(materials: Materials, deck: Deck) -> dict[str, object]:
         "summary": summary,
         "image": None if image is None else f"{SITE}{image}",
         "deck": deck,
+        "ids": materials.deck_ids(deck),
         "description": description(deck.description or ""),
         "aspect": deck.aspect_ratio or DEFAULT_ASPECT,
         "with_cards": with_cards,

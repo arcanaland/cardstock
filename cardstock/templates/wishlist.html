@@ -1,0 +1,42 @@
+{% extends "base.html" %}
+{% import "macros.html" as m with context %}
+{% block head %}<meta name="robots" content="noindex">
+<script type="module" src="{{ assets }}/static/index.js"></script>
+<script type="module" src="{{ assets }}/static/wishlist.js"></script>{% endblock %}
+{% block body %}
+{% include "swirl.html" %}
+<div class="wrap hero"><h1>{{ copy.string("wishlist-heading") }}</h1></div>
+<main class="wrap ix">
+  <noscript><p>{{ copy.string("wishlist-off") }}</p></noscript>
+  <p id="wish-off" hidden>{{ copy.string("wishlist-off") }}</p>
+  <div id="wishlist" hidden>
+    <p id="wish-empty">{{ copy.string("wishlist-empty") }}</p>
+    <table class="ixtable" id="wish-table" hidden><thead><tr>
+      {{ m.sorter("title", "Title", order="ascending") }}
+      {{ m.sorter("artist", "Artist", "c-art") }}
+      {{ m.sorter("year", "Year", "c-yr") }}
+      <th><span class="sr">{{ copy.string("buy-button") }}</span></th>
+      <th><span class="sr">{{ copy.string("wishlist-button") }}</span></th></tr></thead>
+      <tbody class="ixbox">
+      {% for it in items %}
+        <tr class="ixi" hidden data-names="{{ it.names | join(' ') }}" data-link="{{ it.link }}" data-title="{{ it.deck.name }}" data-artist="{{ it.deck.artist or '' }}" data-year="{{ it.year or '' }}">
+          <td class="c-t"><a class="t" href="{{ it.url }}">{{ it.deck.name }}</a><span class="sub">{{ it.deck.artist or "" }}</span></td>
+          <td class="c-art">{{ it.deck.artist or "" }}</td>
+          <td class="c-yr">{{ it.year or "" }}</td>
+          <td class="c-buy">{% if it.deck.buy %}<a href="{{ it.deck.buy }}" rel="noopener" aria-label="{{ copy.label('buy-button') }}: {{ it.deck.name }}">{{ copy.string("buy-button") }}{{ icon("arrow-up-right", 14) }}</a>{% endif %}</td>
+          <td class="c-wish"><button class="copy wish" type="button" data-wish="{{ it.ids | join(' ') }}" aria-pressed="false" aria-label="{{ copy.label('wishlist-button') }}: {{ it.deck.name }}" hidden>{{ icon("heart", 16) }}</button></td>
+        </tr>
+      {% endfor %}
+      </tbody>
+    </table>
+    <div class="wishfile">
+      <button class="get small" id="wish-copy" type="button" data-copy hidden>{{ icon("copy", 16) }}{{ icon("check", 16) }}<span>{{ copy.string("wishlist-copy") }}</span></button>
+      <button class="get small" id="wish-export" type="button" hidden>{{ icon("download", 16) }}<span>{{ copy.string("wishlist-export") }}</span></button>
+      <label class="get small">{{ icon("upload", 16) }}<span>{{ copy.string("wishlist-import") }}</span><input class="sr" id="wish-import" type="file" accept=".txt,text/plain"></label>
+    </div>
+    <p id="wish-status" role="status" data-found="{{ copy.label('wishlist-found') }}" data-missing="{{ copy.label('wishlist-missing') }}"></p>
+    <p class="wishnote" id="wish-note" hidden>{{ copy.string("wishlist-note") }}</p>
+    <div class="dither" id="wish-art" aria-hidden="true" hidden></div>
+  </div>
+</main>
+{% endblock %}

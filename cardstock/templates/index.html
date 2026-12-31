@@ -1,9 +1,5 @@
 {% extends "base.html" %}
 {% import "macros.html" as m with context %}
-{# A column heading that sorts the table (index.js). `order` is set on the column it is sorted by. #}
-{% macro sorter(key, label, cls="", order="") -%}
-<th{% if cls %} class="{{ cls }}"{% endif %}{% if order %} aria-sort="{{ order }}"{% endif %}><button type="button" data-sort="{{ key }}">{{ label }}</button></th>
-{%- endmacro %}
 {% block head %}<script type="module" src="{{ assets }}/static/index.js"></script>{% endblock %}
 {% block body %}
 {% include "swirl.html" %}
@@ -30,11 +26,11 @@
   {% if rest %}
   <section class="ixsec ixrest">
     <table class="ixtable"><thead><tr>
-      <th class="c-cov"><span class="sr">{{ copy.string("index-colours-column") }}</span></th>{{ sorter("title", "Title", order="ascending") }}
-      {{ sorter("artist", "Artist", "c-art") }}
-      {{ sorter("year", "Year", "c-yr") }}
-      {{ sorter("tradition", "Tradition", "c-tr") }}
-      {{ sorter("cards", "Cards", "c-n") }}</tr></thead>
+      <th class="c-cov"><span class="sr">{{ copy.string("index-colours-column") }}</span></th>{{ m.sorter("title", "Title", order="ascending") }}
+      {{ m.sorter("artist", "Artist", "c-art") }}
+      {{ m.sorter("year", "Year", "c-yr") }}
+      {{ m.sorter("tradition", "Tradition", "c-tr") }}
+      {{ m.sorter("cards", "Cards", "c-n") }}</tr></thead>
       {% for key, group in groups %}
       <tbody class="ixbox">
         <tr class="ixgroup"><th colspan="6" scope="rowgroup">{{ copy.string(key) }}<span class="n">{{ group|length }}</span></th></tr>

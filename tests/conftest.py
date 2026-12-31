@@ -57,7 +57,7 @@ def make_names(export: Path, **changes: object) -> Path:
         "names": {"test-deck": UUID},
         "merged": {},
         "tombstones": {},
-        "reserved": ["about", "id", "major", "minor", "submit"],
+        "reserved": ["about", "id", "major", "minor", "submit", "wishlist"],
     }
     path = export / "names.json"
     path.write_text(json.dumps(document | changes))
