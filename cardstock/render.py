@@ -48,7 +48,6 @@ ROMAN_ONES = ("", "I", "II", "III", "IV", "V", "VI", "VII", "VIII", "IX")
 # Follows the name of a variant that has the same name as its card
 VARIANT_SUFFIX = "(alt)"
 
-# In place of the name of a card that has none by design, such as the Marseille XIII
 UNNAMED = "(unnamed)"
 
 # The most lines a list of renamed cards has before its majors are only counted
