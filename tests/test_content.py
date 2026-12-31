@@ -107,3 +107,21 @@ def test_a_slot_is_filled_only_as_its_own_paragraph() -> None:
     )
     assert "<a>" not in markdown("press {{ button }} now", slots).html
     assert "[unknown slot buton]" in markdown("{{ buton }}", slots).html
+
+
+def test_fine_print_is_only_what_is_between_the_fences() -> None:
+    assert (
+        markdown("one\n\n::: fine-print\ntwo\n\nthree\n:::\n\nfour").html
+        == '<p>one</p>\n<div class="fine-print">\n<p>two</p>\n<p>three</p>\n</div>\n<p>four</p>'
+    )
+
+
+def test_a_wrong_fence_is_noted() -> None:
+    for src, note in (
+        ("::: fine-print\n\none", "unclosed ::: fine-print"),
+        ("::: fineprint\n\none", "unexpected ::: fineprint"),
+        ("one\n\n:::", "unexpected :::"),
+    ):
+        notes: list[str] = []
+        assert f"[{note}]" in markdown(src, notes=notes).html
+        assert notes == [note]
