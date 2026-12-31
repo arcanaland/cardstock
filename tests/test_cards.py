@@ -5,14 +5,14 @@ from pathlib import Path
 
 import pytest
 
-from cardstock.arcana import CANONICAL_CARDS, PackageError, seat
+from cardstock.arcana import CANONICAL_CARDS, Deck, PackageError, seat
 from cardstock.art import join
 from cardstock.commentary import read_commentaries
 from cardstock.content import Content
 from cardstock.curated import Curated
 from cardstock.inputs import read_export
 from cardstock.look import Look
-from cardstock.naming import Named, _renamed, other_names
+from cardstock.naming import Named, _renamed, name_parts, other_names, whole_names
 from cardstock.render import Site, SiteError
 from cardstock.strings import STRINGS
 from cardstock.urls import SITE, card_url
@@ -212,7 +212,10 @@ name = "Love"
     assert f'<b>Juno</b> <span><a href="/id/{ODD}/#major_arcana.02:juno">' in juno
     assert "(alt)" in juno
     assert "<b>Love</b>" in names_on(out, "/minor/cups/two/")
-    assert names_on(out, "/minor/cups/three/") == ""  # only the suit's name differs
+    ace = names_on(out, "/minor/cups/ace/")
+    assert "<dd>Honey Pots</dd>" in ace  # one deck, so no number
+    assert "<b>Ace of Honey Pots</b>" in ace.split("<details")[1]
+    assert names_on(out, "/minor/wands/ace/") == ""
     assert names_on(out, "/major/16/") == ""  # only the capitals differ
     assert names_on(out, "/major/00/") == ""  # only the article differs
     assert "<b>Hangman</b>" in names_on(out, "/major/12/")
@@ -242,6 +245,90 @@ def test_justice_and_strength_are_not_names_for_each_other(
 
     assert names("major_arcana.08") == strength
     assert names("major_arcana.11") == []
+
+
+THOTH_COURTS = """
+[ranks]
+page = { name = "Princess" }
+knight = { name = "Prince" }
+king = { name = "Knight" }
+"""
+
+
+def parts(
+    tmp_path: Path, key: str, *edits: tuple[str, str]
+) -> dict[str, list[tuple[str, int]]]:
+    """A minor's rows when each other deck has a pattern and some lines of its own."""
+    return {
+        row: [(n.name, n.decks) for n in names]
+        for row, names in name_parts(key, *renamed_decks(tmp_path, *edits))
+    }
+
+
+def renamed_decks(tmp_path: Path, *edits: tuple[str, str]) -> tuple[Deck, list[Deck]]:
+    export, reference = tmp_path / "export", tmp_path / "ref"
+    make_full_deck(export, reference, RWS, "rws", "rider-waite-smith")
+    for i, (pattern, lines) in enumerate(edits):
+        uuid = f"{i:08}-1111-4111-8111-111111111111"
+        make_full_deck(export, reference, uuid, f"deck-{i}", pattern)
+        with (export / "records" / uuid[:2] / uuid / "deck.toml").open("a") as f:
+            f.write(lines)
+    decks = list(read_export(export).decks)
+    return next(d for d in decks if d.uuid == RWS), decks
+
+
+def suit(name: str) -> tuple[str, str]:
+    return "rider-waite-smith", f'[suits.cups]\nname = "{name}"\n'
+
+
+def test_a_minors_names_are_counted_by_part(tmp_path: Path) -> None:
+    title = '[cards."minor_arcana.cups.two"]\nname = "Love"\n'
+    edits = [suit("Songs"), suit("Bowls"), suit("songs"), ("thoth", THOTH_COURTS + title)]
+    rows = parts(tmp_path, "minor_arcana.cups.two", *edits)
+    assert rows == {"names-suit": [("Songs", 2), ("Bowls", 1)]}
+
+
+def test_a_minors_ranks_come_before_its_suits(tmp_path: Path) -> None:
+    both = "thoth", THOTH_COURTS + suit("Songs")[1]
+    assert list(parts(tmp_path, "minor_arcana.cups.page", both)) == ["names-rank", "names-suit"]
+
+
+def test_a_minors_whole_names_come_with_their_decks(tmp_path: Path) -> None:
+    title = '[cards."minor_arcana.cups.two"]\nname = "Love"\n'
+    edits = [suit("Songs"), ("thoth", THOTH_COURTS + title), ("thoth", title)]
+    rws, decks = renamed_decks(tmp_path, *edits)
+
+    def whole(key: str) -> list[tuple[str, list[str]]]:
+        others = other_names(key, rws, decks, lambda d: d.uuid)
+        found = whole_names(key, rws, decks, others)
+        return [(n.name, [d.deck for d in n.decks]) for n in found]
+
+    assert whole("minor_arcana.cups.two") == [("Love", ["deck-1", "deck-2"])]
+    assert whole("minor_arcana.cups.three") == []  # Three of Songs is a suit and a rank
+    assert whole("minor_arcana.cups.king") == []
+
+
+def test_a_suits_name_is_never_a_cards_name(tmp_path: Path) -> None:
+    """libarcana doesn't mix languages, so a deck with a Coupe can have an Ace of Cups."""
+    template = '[minor_arcana]\nname_template = "{rank} de {suit}"\n'
+    coupe = "tarot-de-marseille", template + suit("Coupe")[1]
+    rws, decks = renamed_decks(tmp_path, coupe)
+    key = "minor_arcana.cups.ace"
+    assert other_names(key, rws, decks, lambda d: d.uuid) == []
+    rows = dict(name_parts(key, rws, decks))
+    assert [n.name for n in rows["names-suit"]] == ["Coupe"]
+
+
+def test_a_borrowed_court_counts_whatever_the_pattern(tmp_path: Path) -> None:
+    decks = [("thoth", THOTH_COURTS), ("rider-waite-smith", THOTH_COURTS), ("thoth", "")]
+    rows = parts(tmp_path, "minor_arcana.wands.king", *decks)
+    assert rows == {"names-rank": [("Knight", 2)]}
+
+
+def test_a_row_has_only_the_most_used_names(tmp_path: Path) -> None:
+    names = ["G", "F", "E", "D", "C", "B", "G"]
+    rows = parts(tmp_path, "minor_arcana.cups.ace", *map(suit, names))
+    assert rows == {"names-suit": [("G", 2), ("B", 1), ("C", 1), ("D", 1), ("E", 1)]}
 
 
 def renaming(tmp_path: Path, pattern: str) -> str:

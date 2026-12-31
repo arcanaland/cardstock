@@ -8,7 +8,7 @@ from cardstock.arcana import CANONICAL_CARDS, SUITS, Deck, seat
 from cardstock.color import gradient
 from cardstock.formats import VARIANT_SUFFIX
 from cardstock.materials import CardPages, Materials
-from cardstock.naming import other_names
+from cardstock.naming import name_parts, other_names, whole_names
 from cardstock.pages.rows import attribution
 from cardstock.tiles import DEFAULT_ASPECT, Tile, tile
 from cardstock.urls import SITE, card_url
@@ -85,6 +85,8 @@ def context(materials: Materials, card_pages: CardPages, key: str) -> dict[str, 
     # The deck's own page has the copyright line too
     rights = replace(art.rights, copyright=None) if art else None
     credit = attribution(rights, True) if rights else []
+    decks = materials.export.decks
+    other = other_names(key, rws, decks, materials.deck_url)
     shown = tile(next(c for c in rws.cards if c.key == key), art)
 
     return {
@@ -108,7 +110,10 @@ def context(materials: Materials, card_pages: CardPages, key: str) -> dict[str, 
         "prev": link(CANONICAL_CARDS[at - 1]) if at else None,
         "next": link(CANONICAL_CARDS[at + 1]) if at + 1 < len(CANONICAL_CARDS) else None,
         "same_rank": same_rank,
-        "names": other_names(key, rws, materials.export.decks, materials.deck_url),
+        "names": other,
+        "names_decks": len({d.deck for n in other for d in n.decks}),
+        "whole_names": whole_names(key, rws, decks, other) if section.key in SUITS else other,
+        "name_parts": name_parts(key, rws, decks) if section.key in SUITS else None,
         "others": _other_decks(materials, key, rws),
         "variant_suffix": VARIANT_SUFFIX,
     }

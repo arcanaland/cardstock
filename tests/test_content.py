@@ -91,6 +91,7 @@ def test_strings_lists_exactly_the_strings_the_site_uses() -> None:
     used |= {"home-description", "about-description", "rider-waite-smith-description"}
     used |= {"card-page-title", "guest-video-credit"}
     used |= {"suits", "courts", "pips"}
+    used |= {"names-suit", "names-rank", "names-decks"}
     used |= {*ROWS, *ADVICE, *DIVINATION, *CORRESPONDENCES} - {"text"}  # it has no label
     used |= {f"family.{f}" for f in ("advice", "symbols", "divination", "correspondences")}
     used |= {"family.groups", "group.suits", "group.ranks", "group.all"}

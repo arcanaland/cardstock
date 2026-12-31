@@ -1626,7 +1626,18 @@ dialog.lb.shown:not(.moving) .lbtext {
 .names b {
   font: 400 17px/1.4 var(--caption-font);
 }
-.names span,
+.names > ul + dl.f {
+  margin-top: 10px;
+}
+.names dl.f {
+  align-items: baseline;
+  margin-bottom: 14px;
+}
+.names dl.f dd {
+  font: 17px/1.4 var(--caption-font);
+}
+.names li span,
+.names dd span,
 .names a {
   color: var(--muted);
 }
