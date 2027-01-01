@@ -29,7 +29,6 @@ STRINGS = {
     "card-list-source-note": "Which resources were used to verify the card list.",
     "flip-through": "Flip Through",
     "personal-copy": "Personal copy",
-    # The label after a flip-through that the deck's publisher or artist posted
     "official": "Official",
     "official-video": "Video",
     "card-list": "Card list",
