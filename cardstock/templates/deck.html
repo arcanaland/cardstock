@@ -1,6 +1,6 @@
 {% extends "base.html" %}
 {% import "macros.html" as m with context %}
-{% block head %}{% if lightbox %}<script type="module" src="{{ assets }}/static/lightbox.js"></script>{% endif %}<script type="module" src="{{ assets }}/static/wishlist.js"></script><script type="module" src="{{ assets }}/static/record.js"></script>{% endblock %}
+{% block head %}{% if switchable %}<script>{const d=document.documentElement.dataset;try{d.view=localStorage.getItem("deck-view")??"list"}catch{d.view="list"}if(location.hash.length>1)d.view="colors"}</script><script type="module" src="{{ assets }}/static/view.js"></script>{% endif %}{% if lightbox %}<script type="module" src="{{ assets }}/static/lightbox.js"></script>{% endif %}<script type="module" src="{{ assets }}/static/wishlist.js"></script><script type="module" src="{{ assets }}/static/record.js"></script>{% endblock %}
 {% block body %}
 {% if with_cards %}<div class="pool bleed" style="background:{{ row }}"></div>
 {% else %}{% include "swirl.html" %}
@@ -11,8 +11,40 @@
     {% if video %}
     <div class="video"><iframe src="https://www.youtube-nocookie.com/embed/{{ video.youtube_id }}" title="{{ copy.label("video-player").replace("{deck}", deck.name) }}" loading="lazy" allow="encrypted-media; fullscreen; picture-in-picture" referrerpolicy="strict-origin-when-cross-origin"></iframe>{% if video.credit %}<p>{{ video.credit }}</p>{% endif %}</div>
     {% endif %}
+    {% if switchable %}
+    <div class="cards views">
+    <div class="switches" hidden>
+      <div class="switch" role="group" aria-label="{{ copy.label("switch-view") }}"><button type="button" data-switch="view" value="list">{{ icon("list", 16) }}<span>{{ copy.string("view-list") }}</span></button><button type="button" data-switch="view" value="colors">{{ icon("layout-grid", 16) }}<span>{{ copy.string("view-colors") }}</span></button></div>
+    </div>
+    {% endif %}
+    {% if roster %}
+    <div class="{% if switchable %}pane-list{% else %}cards{% endif %} roster">
+    {% if roster.majors %}
+      <section class="suit"><div class="shead"><h2>{{ copy.string("major-arcana") }}</h2></div>
+        {% if major_strip %}{{ m.strip(major_strip) }}{% endif %}
+        <ul>{% for n in roster.majors %}<li{% if n.variant %} class="variant"{% endif %}><span class="num">{{ n.numeral }}</span><span>{{ m.named(n) }}</span></li>{% endfor %}</ul>
+      </section>
+    {% endif %}
+    {% if roster.minors %}
+      <section class="suit"><div class="shead"><h2>{{ copy.string("minor-arcana") }}</h2></div>
+        {% if suit_strips %}
+        <div class="minors">
+        <ul class="strips">{% for n in roster.minors[0][1] %}<li><div class="name"><span>{{ n.name }}</span>{% if n.standard %} <span class="num">{{ n.standard }}</span>{% endif %}</div>{{ m.strip(suit_strips[loop.index0]) }}</li>{% endfor %}</ul>
+        {% endif %}
+        <dl class="f">{% for key, names in roster.minors if not (suit_strips and key == "suits") %}<dt>{{ copy.string(key) }}</dt><dd>{% for n in names %}{{ m.named(n) }}{% if not loop.last %}, {% endif %}{% endfor %}</dd>{% endfor %}</dl>
+        {% if suit_strips %}
+        </div>
+        {% endif %}
+        {% for suit, names in roster.titled %}
+        <h3>{{ suit }}</h3>
+        <ul>{% for n in names %}<li>{{ m.named(n) }}</li>{% endfor %}</ul>
+        {% endfor %}
+      </section>
+    {% endif %}
+    </div>
+    {% endif %}
     {% if with_cards %}
-    <div class="cards">
+    <div class="{% if switchable %}pane-colors{% else %}cards{% endif %}">
     {% for s, strip, tiles in sections %}
       <section class="suit" id="{{ s.key }}"><div class="shead"><h2>{{ s.title or "Major Arcana" }}{% if s.canonical_title %} <span class="canon">({{ s.canonical_title }})</span>{% endif %}</h2></div>
         <div class="pool" style="background:{{ strip }}"></div>
@@ -26,22 +58,7 @@
     {% endif %}
     </div>
     {% endif %}
-    {% if roster %}
-    <div class="cards roster">
-    {% if roster.majors %}
-      <section class="suit"><div class="shead"><h2>{{ copy.string("major-arcana") }}</h2></div>
-        <ul>{% for n in roster.majors %}<li><span class="num">{{ n.numeral }}</span><span>{{ m.named(n) }}</span></li>{% endfor %}</ul>
-      </section>
-    {% endif %}
-    {% if roster.minors %}
-      <section class="suit"><div class="shead"><h2>{{ copy.string("minor-arcana") }}</h2></div>
-        <dl class="f">{% for key, names in roster.minors %}<dt>{{ copy.string(key) }}</dt><dd>{% for n in names %}{{ m.named(n) }}{% if not loop.last %}, {% endif %}{% endfor %}</dd>{% endfor %}</dl>
-        {% for suit, names in roster.titled %}
-        <h3>{{ suit }}</h3>
-        <ul>{% for n in names %}<li>{{ m.named(n) }}</li>{% endfor %}</ul>
-        {% endfor %}
-      </section>
-    {% endif %}
+    {% if switchable %}
     </div>
     {% endif %}
     <aside class="side">

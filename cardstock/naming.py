@@ -6,7 +6,7 @@ from dataclasses import dataclass
 from markupsafe import Markup
 
 from cardstock.arcana import CANONICAL_CARDS, RANKS, SUITS, Card, Deck, Rank, Section, seat
-from cardstock.formats import UNNAMED, numeral
+from cardstock.formats import UNNAMED, VARIANT_SUFFIX, numeral
 
 # The most lines a list of renamed cards has before its majors are only counted
 RENAMED_LINES = 8
@@ -47,6 +47,7 @@ class Named:
     numeral: str = ""
     url: str | None = None
     suffix: str = ""
+    variant: bool = False  # another version of the card before it
 
 
 @dataclass(frozen=True)
@@ -150,9 +151,10 @@ def name_parts(
 
 
 def major(card: Card, deck: Deck, rws: Deck | None, url: str | None) -> Named:
-    """A major's name in a deck, or a variant's, and the usual one if that's different."""
-    if card.unnamed:
-        return Named("", None, numeral(card.number), url, UNNAMED)
+    """A major's name in a deck, or a variant's, and the usual one if that's different.
+
+    An unnamed card has the usual name alone, or says that it's unnamed if there isn't one.
+    """
     key = card.key.split(":")[0]
     usual = {c.key: c.name for c in rws.cards} if rws is not None else {}
     at = None
@@ -163,7 +165,8 @@ def major(card: Card, deck: Deck, rws: Deck | None, url: str | None) -> Named:
         name = ""  # the record has no name, and libarcana's is for another tradition
     if standard is not None and _bare(name) == _bare(standard):
         standard = None
-    return Named(name, standard, numeral(card.number), url)
+    suffix = UNNAMED if card.unnamed and standard is None else ""
+    return Named(name, standard, numeral(card.number), url, suffix)
 
 
 def same_tradition(deck: Deck, rws: Deck | None) -> bool:
@@ -210,9 +213,19 @@ def renames(deck: Deck, rws: Deck | None, on_page: bool) -> Markup | None:
     ]
     ranks = [Named(r.title, r.canonical_title) for r in deck.ranks]
     return _renamed(
-        [n for n in majors if n.standard is not None],
+        [n for n in majors if n.name and n.standard is not None],
         [n for n in (*suits, *ranks) if n.standard is not None],
     )
+
+
+def _with_variants(
+    card: Card, deck: Deck, rws: Deck | None, url: str | None
+) -> Iterator[Named]:
+    """A major, then its variants, which leave its number and its usual name to it."""
+    yield major(card, deck, rws, url)
+    for v in card.variants:
+        suffix = UNNAMED if v.unnamed else VARIANT_SUFFIX if v.alt else ""
+        yield Named(v.name, None, url=url, suffix=suffix, variant=True)
 
 
 def roster(deck: Deck, rws: Deck | None, urls: Mapping[str, str]) -> Roster:
@@ -241,10 +254,11 @@ def roster(deck: Deck, rws: Deck | None, urls: Mapping[str, str]) -> Roster:
 
     return Roster(
         tuple(
-            major(c, deck, rws, urls.get(c.key))
+            named
             for s in deck.sections
             if s.key == "major_arcana"
             for c in s.cards
+            for named in _with_variants(c, deck, rws, urls.get(c.key))
         ),
         tuple(
             (
