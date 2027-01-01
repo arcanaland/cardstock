@@ -280,7 +280,7 @@ section.suit:first-child {
   padding-top: 8px;
 }
 @container (min-width:860.02px) {
-  .video + .cards section.suit:first-child {
+  .video + .cards > section.suit:first-child {
     padding-top: 30px;
   }
 }
@@ -314,6 +314,10 @@ section.suit:first-child {
 .roster li .num {
   flex: 0 0 36px;
 }
+/* Under its card, and in the same column */
+.roster .variant {
+  break-before: avoid;
+}
 .roster dl.f {
   align-items: baseline;
   margin-top: 10px;
@@ -328,6 +332,128 @@ section.suit:first-child {
 .roster a:hover {
   text-decoration: underline;
   text-underline-offset: 3px;
+}
+/* A deck shown as its colors: its names, or its palettes. Without scripts, both */
+:root[data-view="list"] .pane-colors,
+:root[data-view="colors"] .pane-list {
+  display: none;
+}
+/* On the line of the first heading, in either view */
+.views {
+  position: relative;
+}
+.switches {
+  position: absolute;
+  top: 8px;
+  right: 0;
+  z-index: 1;
+}
+.switches[hidden] {
+  display: none;
+}
+.video + .views {
+  padding-top: 22px;
+}
+.video + .views .switches {
+  top: 30px;
+}
+.switch {
+  display: inline-flex;
+  border-radius: 6px;
+  box-shadow: inset 0 0 0 1px var(--rule);
+}
+.switch button {
+  display: inline-flex;
+  align-items: center;
+  gap: 7px;
+  min-height: 32px;
+  padding: 0 12px;
+  border: 0;
+  border-radius: 6px;
+  background: none;
+  color: var(--muted);
+  font: 500 13px var(--ui-font);
+  cursor: pointer;
+}
+.switch button:hover {
+  color: var(--fg);
+}
+.switch button[aria-pressed="true"] {
+  color: var(--fg);
+  box-shadow: inset 0 0 0 1px var(--fg);
+}
+/* No room for the words beside the heading */
+@container (max-width:480px) {
+  .switch button {
+    min-width: 44px;
+    justify-content: center;
+  }
+  .switch button span {
+    position: absolute;
+    width: 1px;
+    height: 1px;
+    overflow: hidden;
+    clip-path: inset(50%);
+  }
+}
+/* A strip that opens its palettes. It grows into its margins, so that nothing else moves */
+@media (hover:hover) {
+  .roster a.pool:hover {
+    height: 30px;
+    margin-block: 4px 14px;
+  }
+  .roster .strips a.pool:hover {
+    margin-block: -4px;
+  }
+}
+@media (prefers-reduced-motion:no-preference) {
+  a.pool {
+    transition: height .12s ease,margin .12s ease;
+  }
+}
+/* The suits and the rows under them share their columns */
+.minors {
+  display: grid;
+  grid-template-columns: fit-content(40%) minmax(0,1fr);
+  column-gap: 18px;
+  margin-top: 10px;
+}
+.roster .minors > *,
+.roster .strips li {
+  display: grid;
+  grid-column: 1 / -1;
+  grid-template-columns: subgrid;
+}
+.roster .strips {
+  columns: auto;
+  gap: 10px 18px;
+  margin: 0;
+}
+.roster .strips li {
+  align-items: center;
+  padding: 0;
+}
+.roster .strips .pool {
+  margin: 0;
+}
+.roster .minors dl.f {
+  column-gap: 18px;
+  margin-top: 18px;
+}
+.minors dt {
+  text-align: right;
+}
+/* The deck's name is against the strip. The usual one is before it, or under it without the room */
+.strips .name {
+  display: flex;
+  flex-flow: row-reverse wrap;
+  align-items: baseline;
+  column-gap: 8px;
+  text-align: right;
+}
+.roster .strips .num {
+  flex: none;
+  text-transform: uppercase;
 }
 .grid {
   display: grid;

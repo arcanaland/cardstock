@@ -1,4 +1,4 @@
-"""The names on the page of a deck that shows neither art nor colors."""
+"""The names on the page of a deck whose art isn't shown."""
 
 import re
 from pathlib import Path
@@ -17,13 +17,19 @@ from tests.conftest import MANIFEST, UUID, make_esoterica, make_full_deck, make_
 RWS = "8c5dff9f-aa7b-4e6f-9eb8-0d59abce32e9"
 
 
-def roster(tmp_path: Path, tables: str = "", pattern: str = "rider-waite-smith") -> str:
-    """The roster of a bare deck whose manifest ends with `tables`."""
+def roster(
+    tmp_path: Path,
+    tables: str = "",
+    pattern: str = "rider-waite-smith",
+    files: tuple[str, ...] = ("00",),
+) -> str:
+    """The roster of a bare deck whose manifest ends with `tables`, with these majors' files."""
     export = tmp_path / "export"
     make_full_deck(export, tmp_path / "ref", RWS, "rws", "rider-waite-smith")
     manifest = MANIFEST.split("[cards.")[0].replace("rider-waite-smith", pattern)
     record = make_record(export, manifest=manifest + tables)
-    (record / "surrogate/major_arcana/00.toml").write_text("")
+    for name in files:
+        (record / f"surrogate/major_arcana/{name}.toml").write_text("")
     e = read_export(export)
     commentaries = read_commentaries(make_esoterica(tmp_path / "esoterica"))
     out = tmp_path / "site"
@@ -35,7 +41,6 @@ def roster(tmp_path: Path, tables: str = "", pattern: str = "rider-waite-smith")
         Curated(card_pages=RWS),
         commentaries,
     ).write(out)
-    assert "roster" not in (out / "id" / RWS / "index.html").read_text()  # it shows its cards
     html = (out / "id" / UUID / "index.html").read_text()
     return html.split('<div class="cards roster">')[1].split("<aside")[0]
 
@@ -137,6 +142,66 @@ def test_an_unknown_tradition_gets_the_decks_names_alone(tmp_path: Path) -> None
     assert "<a " not in html
 
 
-def test_a_card_without_a_name_by_design_says_so(tmp_path: Path) -> None:
-    html = roster(tmp_path, '[cards."major_arcana.13"]\nunnamed = true\n', "tarot-de-marseille")
-    assert majors(html)["XIII"] == "(unnamed)"
+@pytest.mark.parametrize(
+    ("pattern", "shown"),
+    [
+        ("tarot-de-marseille", "(Death)"),
+        ("rider-waite-smith", "(Death)"),
+        ("nobody-knows", "(unnamed)"),  # so there's no usual name to give
+    ],
+)
+def test_a_card_without_a_name_by_design_has_its_usual_one(
+    tmp_path: Path, pattern: str, shown: str
+) -> None:
+    html = roster(tmp_path, '[cards."major_arcana.13"]\nunnamed = true\n', pattern)
+    assert majors(html)["XIII"] == shown
+    page = (tmp_path / "site" / "id" / UUID / "index.html").read_text()
+    assert "<dt>Renamed</dt>" not in page  # it has no new name
+
+
+def test_a_deck_with_colors_has_a_strip_for_its_majors_and_each_suit(tmp_path: Path) -> None:
+    bare = roster(tmp_path)
+    assert 'class="pool"' not in bare
+    assert "data-switch" not in bare
+    html = (tmp_path / "site" / "id" / RWS / "index.html").read_text()
+    names = html.split('<div class="pane-list roster">')[1].split('<div class="pane-colors">')[
+        0
+    ]
+    assert "<dt>Suits</dt>" not in names  # each has a row with its strip
+    assert re.findall(r'class="pool" href="#([^"]+)"', names) == [
+        "major_arcana",
+        "wands",
+        "cups",
+        "swords",
+        "pentacles",
+    ]
+    for target in re.findall(r'href="#([^"]+)"', names):
+        assert f'id="{target}"' in html
+
+
+def test_a_majors_variants_follow_it_without_its_number(tmp_path: Path) -> None:
+    html = roster(
+        tmp_path,
+        """
+[cards."major_arcana.12"]
+name = "Hangman"
+[cards."major_arcana.12:juno"]
+name = "Juno"
+""",
+        files=("00", "12", "12.again", "12.juno"),
+    )
+    after = html.split("Hangman", 1)[1].split("XIII")[0]
+    found = re.findall(r'<li class="variant"><span class="num"></span>(.*?)</li>', after)
+    assert [re.sub(r"<[^>]+>", "", name) for name in found] == ["Hangman (alt)", "Juno"]
+    assert all('href="/major/12/"' in name for name in found)
+
+
+def test_a_renamed_suit_beside_its_strip_has_its_usual_name(
+    export: Path, tmp_path: Path
+) -> None:
+    make_record(export, manifest=MANIFEST + '[suits.wands]\nname = "Torches"\n')
+    e = read_export(export)
+    out = tmp_path / "site"
+    Site(e, join(list(e.decks), None), Content(None), Look(None), Curated()).write(out)
+    html = (out / "id" / UUID / "index.html").read_text()
+    assert '<span>Torches</span> <span class="num">Wands</span>' in html

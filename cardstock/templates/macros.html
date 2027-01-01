@@ -23,7 +23,12 @@
 
 {# A deck's name for something, then the usual one if that's different #}
 {% macro named(n) -%}
-{% if n.url %}<a href="{{ n.url }}">{% endif %}{{ n.name }}{% if n.suffix %}<span class="alt">{{ n.suffix }}</span>{% endif %}{% if n.standard %}{% if n.name %} {% endif %}<span class="canon">({{ n.standard }})</span>{% endif %}{% if n.url %}</a>{% endif %}
+{% if n.url %}<a href="{{ n.url }}">{% endif %}{{ n.name }}{% if n.suffix %}{% if n.name %} {% endif %}<span class="alt">{{ n.suffix }}</span>{% endif %}{% if n.standard %}{% if n.name %} {% endif %}<span class="canon">({{ n.standard }})</span>{% endif %}{% if n.url %}</a>{% endif %}
+{%- endmacro %}
+
+{# A section's colors, which open its palettes. The switch does too, so this isn't in the tab order #}
+{% macro strip(s) -%}
+<a class="pool" href="#{{ s.key }}" tabindex="-1" aria-hidden="true" style="background:{{ s.background }}"></a>
 {%- endmacro %}
 
 {% macro dl(rows) -%}

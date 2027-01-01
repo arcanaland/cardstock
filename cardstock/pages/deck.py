@@ -49,6 +49,14 @@ class Video:
     credit: Markup | None = None  # for one that isn't from the deck's publisher or artist
 
 
+@dataclass(frozen=True)
+class Strip:
+    """A section's colors, on the list of a deck's names."""
+
+    key: str
+    background: str
+
+
 def youtube_id(url: str) -> str | None:
     """The ID in a link to a YouTube video, or None for any other link."""
     parts = urlsplit(url)
@@ -110,6 +118,9 @@ def _video(materials: Materials, deck: Deck) -> Video | None:
 def context(materials: Materials, deck: Deck) -> dict[str, object]:
     art = materials.joined.art.get(deck.uuid)
     with_cards = art is not None or deck.has_colors
+    strips = []
+    if art is None and deck.has_colors:
+        strips = [Strip(s.key, gradient(bands(s.cards))) for s in deck.sections]
     card_urls = materials.card_urls(deck)
     video = _video(materials, deck)
     sections = [
@@ -140,7 +151,11 @@ def context(materials: Materials, deck: Deck) -> dict[str, object]:
         "description": description(deck.description or ""),
         "aspect": deck.aspect_ratio or DEFAULT_ASPECT,
         "with_cards": with_cards,
-        "roster": None if with_cards else roster(deck, materials.rws, card_urls),
+        "roster": None if art is not None else roster(deck, materials.rws, card_urls),
+        "major_strip": next((s for s in strips if s.key == "major_arcana"), None),
+        # In the order of the roster's suits
+        "suit_strips": [s for s in strips if s.key != "major_arcana"],
+        "switchable": bool(strips),
         "video": video,
         "row": gradient(bands(deck.cards)),
         "sections": sections,
