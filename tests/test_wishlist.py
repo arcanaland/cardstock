@@ -5,7 +5,6 @@ from pathlib import Path
 
 import pytest
 
-from cardstock.curated import Curated
 from cardstock.render import SiteError
 from tests.conftest import MANIFEST, UUID, make_names, make_record
 from tests.test_render import build
@@ -23,8 +22,7 @@ def test_every_deck_has_a_hidden_row(export: Path, tmp_path: Path) -> None:
     make_record(export, OTHER, MANIFEST.replace(UUID, OTHER).replace("Test Deck", "Another"))
     names = {"test-deck": UUID, "another": OTHER}
     make_names(export, decks={uuid: name for name, uuid in names.items()}, names=names)
-    # A featured deck isn't in the index's table, but can be wanted
-    found = rows(build(export, tmp_path, None, curated=Curated(featured=(UUID,))))
+    found = rows(build(export, tmp_path, None))
     assert [re.findall(r'data-title="([^"]*)"', row) for row in found] == [
         ["Another"],
         ["Test Deck"],
@@ -104,6 +102,6 @@ def test_the_empty_state_waits_for_the_script(export: Path, tmp_path: Path) -> N
     assert '<div class="dither" id="wish-art" aria-hidden="true" hidden></div>' in html
     css = (site / "_" / "static" / "site.css").read_text()
     images = re.findall(r'url\("(dither/[^"]+)"\)', css)
-    assert len(images) == 3
+    assert len(images) == 7  # its three, and the index's four
     for image in images:
         assert (site / "_" / "static" / image).is_file(), image

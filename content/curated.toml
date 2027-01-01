@@ -1,9 +1,8 @@
 # For the meanings pages
 card_pages = "8c5dff9f-aa7b-4e6f-9eb8-0d59abce32e9" # Rider-Waite-Smith Tarot
 
-# Featured decks in the index
-featured = [
-    "8c5dff9f-aa7b-4e6f-9eb8-0d59abce32e9", # Rider-Waite-Smith Tarot
-    "2025e2c1-7b25-4d39-875f-de592825eb47", # CBD Tarot de Marseille
-    "a66a83f2-cf27-4308-ba57-8c13890e4885", # Aquatic Tarot
+# Decks whose videos play at the top of the index
+videos = [
+    "a8cc48de-9d87-4c17-a108-ada967f1dcf3", # Bee Tarot
+    "a68acba9-8606-4899-af33-0ec2ff98f221", # Magical Hours Tarot
 ]

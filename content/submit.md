@@ -2,7 +2,7 @@
 title: Submit
 ---
 
-To request a tarot deck be added to this database, please gather pertinent information such as its name/artist/URL and either:
+To request a tarot deck be added to this database, please gather pertinent information such as its name and a link to a video flip through and either:
 
 1. Create an issue on [GitHub](https://github.com/arcanaland/tuckbox/issues/new/choose) (preferred); or
 2. Send me an email at [contact@arcana.land](mailto:contact@arcana.land).

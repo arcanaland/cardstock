@@ -1,4 +1,4 @@
-// The index: sort each group of the table of decks in place, by its column headings.
+// The index: sort the table of decks in place, by its column headings.
 import { all, allowsMotion } from "./dom.js";
 
 // The columns of numbers, which go highest first on the first press
@@ -27,7 +27,6 @@ function comparator(key, descending) {
  */
 function sortTable(key, descending) {
   for (const group of all(".ixbox")) {
-    // Only the decks move, so a group's heading row stays first
     group.append(...all(".ixi", group).sort(comparator(key, descending)));
   }
 }

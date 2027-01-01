@@ -1,3 +1,12 @@
+{# YouTube's own player, with nothing over it. It draws the thumbnail #}
+{% macro player(video, deck) -%}
+<iframe src="https://www.youtube-nocookie.com/embed/{{ video.youtube_id }}" title="{{ copy.label("video-player").replace("{deck}", deck.name) }}" loading="lazy" allow="encrypted-media; fullscreen; picture-in-picture" referrerpolicy="strict-origin-when-cross-origin"></iframe>{% if video.credit %}<p>{{ video.credit }}</p>{% endif %}
+{%- endmacro %}
+
+{% macro byline(it) -%}
+<span class="m">{% if it.deck.artist and it.year %}{{ it.deck.artist }} ({{ it.year }}){% else %}{{ it.deck.artist or it.year or "" }}{% endif %}</span>
+{%- endmacro %}
+
 {# A card's art or colors: a button that opens the lightbox, or with tag="span" only a picture #}
 {% macro field(t, tag="div", cls="field", meta=none) -%}
 {%- set art = t.small is not none -%}

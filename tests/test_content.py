@@ -6,7 +6,7 @@ from markupsafe import Markup
 
 import cardstock
 from cardstock.commentary import ADVICE, CORRESPONDENCES, DIVINATION, ROWS
-from cardstock.content import CONTENT, TAG, Content, description, inline, markdown
+from cardstock.content import CONTENT, TAG, Content, description, fill, inline, markdown
 from cardstock.strings import STRINGS
 
 
@@ -83,7 +83,7 @@ def test_strings_lists_exactly_the_strings_the_site_uses() -> None:
     templates = "".join(p.read_text() for p in (package / "templates").glob("*.html"))
     used = set(re.findall(r"""copy\.(?:string|label)\(["']([\w-]+)["']\)""", templates))
     # The keys that are not written out in a template
-    used |= {"index-group-art", "index-group-palette", "index-group-metadata"}
+    used |= {"deck-page-title", "deck-page-title-flip-through", "deck-description"}
     used |= {"card-list-source", "card-list-source-note", "official-video", "card-list"}
     used |= {"flip-through", "personal-copy"}
     used |= {"nav-meanings", "reseated"}
@@ -99,6 +99,12 @@ def test_strings_lists_exactly_the_strings_the_site_uses() -> None:
     used |= {"group.arcana.major", "group.arcana.minor"}
     used |= {key for key in STRINGS if key.startswith("pattern.")}
     assert used == set(STRINGS)
+
+
+def test_a_part_of_a_pattern_goes_when_its_value_is_missing() -> None:
+    pattern = "{deck}[ by {artist}][ ({year})]. [Really]"
+    shown = fill(pattern, deck="The [{year}] Deck", artist="A", year=None)
+    assert shown == "The [{year}] Deck by A. [Really]"
 
 
 def test_a_slot_is_filled_only_as_its_own_paragraph() -> None:

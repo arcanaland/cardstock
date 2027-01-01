@@ -80,7 +80,7 @@ def test_strict_refuses_a_note_anywhere_in_a_page(
 @pytest.mark.parametrize(
     ("key", "page"),
     [
-        ("index-group-palette", "index.html"),  # text
+        ("index-headline", "index.html"),  # text
         ("copy-permalink", "test-deck/index.html"),  # an attribute
         ("not-found-text", "404.html"),
     ],
@@ -114,7 +114,7 @@ def test_a_bad_curated_file_fails_any_build(
     export: Path, copy: Path, capsys: pytest.CaptureFixture[str]
 ) -> None:
     make_names(export)
-    (copy / "curated.toml").write_text('featured = ["thoth"]\n')
+    (copy / "curated.toml").write_text('videos = ["thoth"]\n')
     assert run(export, copy, strict=False) == 1
     assert "curated.toml: 'thoth' is not a deck's UUID" in capsys.readouterr().err
 
@@ -124,7 +124,7 @@ def test_a_curated_deck_that_is_not_in_the_export_is_only_a_warning(
 ) -> None:
     make_names(export)
     missing = "99999999-9999-4999-8999-999999999999"
-    (copy / "curated.toml").write_text(f'featured = ["{missing}"]\n')
+    (copy / "curated.toml").write_text(f'videos = ["{missing}"]\n')
     assert run(export, copy) == 0
     assert f"no deck {missing}" in capsys.readouterr().err
 

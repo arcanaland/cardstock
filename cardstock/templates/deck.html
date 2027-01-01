@@ -9,7 +9,7 @@
 <main class="wrap" style="--ar:{{ aspect }}">
   <div class="body{% if not with_cards %} bare{% endif %}">
     {% if video %}
-    <div class="video"><iframe src="https://www.youtube-nocookie.com/embed/{{ video.youtube_id }}" title="{{ copy.label("video-player").replace("{deck}", deck.name) }}" loading="lazy" allow="encrypted-media; fullscreen; picture-in-picture" referrerpolicy="strict-origin-when-cross-origin"></iframe>{% if video.credit %}<p>{{ video.credit }}</p>{% endif %}</div>
+    <div class="video">{{ m.player(video, deck) }}</div>
     {% endif %}
     {% if switchable %}
     <div class="cards views">

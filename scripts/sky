@@ -1,0 +1,86 @@
+#!/usr/bin/env -S uv run --quiet --script
+# /// script
+# requires-python = ">=3.11"
+# dependencies = ["numpy", "pillow"]
+# ///
+"""The dithered sky over the index's Queen of Swords: sky <directory of her dither>
+
+sky.webp is a tile, eight dots wide, that thins out downwards. The other two are the dots to take
+out of it, so that it clears around her and around the headline. They only fit the tile's dots
+when they're placed a multiple of eight dots across.
+"""
+
+import sys
+from pathlib import Path
+
+import numpy as np
+from PIL import Image
+
+CELL = 6  # pixels per dot in the file, as in web's dither script
+DOT = 4
+ROWS = 214  # the sky's height, in dots
+TOP = 32  # dots of sky over the tip of her sword
+FAINTEST = 0.03  # the tone at the hairline; under 1/128 there are no dots
+HALO = 4  # dots of clear paper around her
+
+
+def bayer():
+    m = np.zeros((1, 1))
+    for _ in range(3):
+        m = np.block([[4 * m, 4 * m + 2], [4 * m + 3, 4 * m + 1]])
+    return (m + 0.5) / 64
+
+
+def sky(rows, columns):
+    """The tone at each dot, and the threshold it's compared to."""
+    y = np.arange(rows.start, rows.stop)[:, None]
+    tone = FAINTEST + (0.55 - FAINTEST) * (1 - y / (ROWS - 1)) ** 1.9
+    tone = tone * np.ones((1, len(columns)))
+    return tone, bayer()[y % 8, np.array(columns)[None, :] % 8]
+
+
+def clearing(rows, columns, centre, radius):
+    """The dots that go when the tone falls to nothing around `centre` (column, row)."""
+    tone, threshold = sky(rows, columns)
+    x, y = np.array(columns)[None, :], np.array(rows)[:, None]
+    r = np.hypot((x - centre[0]) / radius[0], (y - centre[1]) / radius[1])
+    t = np.clip((r - 0.55) / 0.45, 0, 1)
+    return (tone > threshold) & ~(tone * t * t * (3 - 2 * t) > threshold)
+
+
+def grow(a, by):
+    """`a` and everything within `by` dots of it."""
+    p = np.pad(a, by)
+    out = np.zeros_like(a)
+    for y in range(-by, by + 1):
+        for x in range(-by, by + 1):
+            if np.hypot(x, y) < by + 0.5:
+                out |= p[by + y :, by + x :][: a.shape[0], : a.shape[1]]
+    return out
+
+
+def save(dots, path, dot=DOT):
+    cell = np.zeros((CELL, CELL), np.uint8)
+    cell[:dot, :dot] = 255
+    alpha = np.kron(dots.astype(np.uint8), cell)
+    img = Image.new("RGBA", alpha.shape[::-1])
+    img.putalpha(Image.fromarray(alpha))
+    img.save(path, lossless=True, quality=100, method=6)
+    print(f"{path.name}  {dots.shape[1]}x{dots.shape[0]} dots")
+
+
+out = Path(sys.argv[1])
+tone, threshold = sky(range(ROWS), range(8))
+save(tone > threshold, out / "sky.webp")
+
+# Her own columns start at 0
+rows, columns = range(ROWS), range(-56, 192)
+gone = clearing(rows, columns, (67, 150), (120, 95))
+figure = np.asarray(Image.open(out / "queen-of-swords-silhouette.webp"))[1::CELL, 1::CELL, 3] > 0
+h, w = figure.shape
+her = np.zeros_like(gone)
+her[TOP : TOP + h, 56 : 56 + w] = figure[: ROWS - TOP]
+gone |= grow(her, HALO)
+save(gone, out / "sky-queen.webp", CELL)
+
+save(clearing(range(56, 192), range(216), (108, 123), (105, 62)), out / "sky-headline.webp", CELL)

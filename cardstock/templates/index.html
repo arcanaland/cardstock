@@ -2,39 +2,31 @@
 {% import "macros.html" as m with context %}
 {% block head %}<script type="module" src="{{ assets }}/static/index.js"></script>{% endblock %}
 {% block body %}
-{% include "swirl.html" %}
 <main class="wrap ix">
-  <h1 class="sr">Decks</h1>
-  {% if gallery %}
-  <section class="ixsec ixopen" aria-label="{{ copy.label('index-gallery-label') }}">
-    <ul class="gallery">
-    {% for it in gallery %}
-      <li class="ixi">
-        <a class="fan" href="{{ it.url }}" style="--ar:{{ it.deck.aspect_ratio or 0.58 }}" aria-hidden="true" tabindex="-1">
-          {%- for cls, t in it.fan %}<span class="fc {{ cls }}">{{ m.field(t, tag="span") }}</span>{% endfor -%}
-        </a>
+  <div class="says"><div class="sky" aria-hidden="true"></div><div class="words"><h1>Arcana Land</h1><p>{{ copy.string("index-headline") }}</p></div></div>
+  {% if players %}
+  <section class="ixsec featured" aria-labelledby="featured">
+    <h2 id="featured">{{ copy.string("index-videos-label") }}</h2>
+    <ul class="players">
+    {% for it in players %}
+      <li><div class="video">{{ m.player(it.video, it.deck) }}</div>
         <a class="t" href="{{ it.url }}">{{ it.deck.name }}</a>
-        <span class="m">{% if it.deck.artist and it.year %}{{ it.deck.artist }} ({{ it.year }}){% else %}{{ it.deck.artist or it.year or "" }}{% endif %}</span>
-        {% if it.art and it.art.download %}
-        <a class="get small" href="{{ it.art.download }}" download>{{ icon("download", 16) }}<span>{{ copy.string("download-button") }}</span></a>
-        {% endif %}
+        {{ m.byline(it) }}
       </li>
     {% endfor %}
     </ul>
   </section>
   {% endif %}
-  {% if rest %}
-  <section class="ixsec ixrest">
+  {% if items %}
+  <section class="ixsec">
     <table class="ixtable"><thead><tr>
       <th class="c-cov"><span class="sr">{{ copy.string("index-colours-column") }}</span></th>{{ m.sorter("title", "Title", order="ascending") }}
       {{ m.sorter("artist", "Artist", "c-art") }}
       {{ m.sorter("year", "Year", "c-yr") }}
       {{ m.sorter("tradition", "Tradition", "c-tr") }}
       {{ m.sorter("cards", "Cards", "c-n") }}</tr></thead>
-      {% for key, group in groups %}
       <tbody class="ixbox">
-        <tr class="ixgroup"><th colspan="6" scope="rowgroup">{{ copy.string(key) }}<span class="n">{{ group|length }}</span></th></tr>
-      {% for it in group %}
+      {% for it in items %}
         <tr class="ixi" data-tradition="{{ it.tradition if it.deck.pattern else '' }}" data-title="{{ it.deck.name }}" data-artist="{{ it.deck.artist or '' }}" data-year="{{ it.year or '' }}" data-cards="{{ it.deck.card_count }}">
           <td class="c-cov">{% if it.gradient %}<span class="cov" style="background:{{ it.gradient }}"></span>{% endif %}</td>
           <td class="c-t"><a class="t" href="{{ it.url }}">{{ it.deck.name }}</a><span class="sub">{{ it.deck.artist or "" }}</span></td>
@@ -43,7 +35,6 @@
         </tr>
       {% endfor %}
       </tbody>
-      {% endfor %}
     </table>
   </section>
   {% endif %}

@@ -20,7 +20,7 @@ class Curated:
     """Decks are named by UUID. One that the export doesn't have is skipped."""
 
     card_pages: str | None = None  # the deck the card pages show
-    featured: tuple[str, ...] = ()  # at the top of the index, in order
+    videos: tuple[str, ...] = ()  # whose players are at the top of the index, in order
 
     def __post_init__(self) -> None:
         for uuid in self.decks:
@@ -30,12 +30,12 @@ class Curated:
     def decks(self) -> tuple[str, ...]:
         """Every deck named, once."""
         shown = () if self.card_pages is None else (self.card_pages,)
-        return tuple(dict.fromkeys((*shown, *self.featured)))
+        return tuple(dict.fromkeys((*shown, *self.videos)))
 
 
 def read_curated(path: Path) -> Curated:
     try:
         table = tomllib.loads(path.read_text())
-        return Curated(featured=tuple(table.pop("featured", ())), **table)
+        return Curated(videos=tuple(table.pop("videos", ())), **table)
     except (ValueError, TypeError, AttributeError) as e:
         raise CuratedError(f"{path}: {e}") from e

@@ -24,6 +24,9 @@ _FENCE = re.compile(r"^:::[ \t]*([\w-]*)[ \t]*$", re.MULTILINE)
 _LITERAL = re.compile(r"\\([\\`*_\[\]().#+-])|`([^`]+)`")
 # Where a link may go. Descriptions come from contributed records, so never javascript:
 _SAFE_URL = re.compile(r"https?://|mailto:|/|#", re.IGNORECASE)
+# In a pattern, a value and a part that can be left out
+_FIELD = re.compile(r"\{(\w+)\}")
+_OPTIONAL = re.compile(r"\[([^\[\]]*)\]")
 _FRONTMATTER = re.compile(r"\A---\n([\s\S]*?)\n---\n")
 
 
@@ -117,6 +120,19 @@ def _blocks(src: str) -> list[str]:
 def description(src: str) -> Markup:
     """A deck's description. No headings, which would read as the page's own, and no slots."""
     return Markup("\n".join(filter(None, map(_block, _blocks(src.replace("\r", ""))))))
+
+
+def fill(pattern: str, **values: str | None) -> str:
+    """Put values in a pattern's {fields}. A [bracketed part] goes if it's missing a value."""
+
+    def part(m: re.Match[str]) -> str:
+        text = str(m[1])
+        fields = _FIELD.findall(text)
+        if not fields:
+            return str(m[0])
+        return text if all(values[f] for f in fields) else ""
+
+    return _FIELD.sub(lambda m: values[m[1]] or "", _OPTIONAL.sub(part, pattern))
 
 
 @dataclass(frozen=True)

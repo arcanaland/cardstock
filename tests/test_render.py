@@ -9,10 +9,11 @@ from cardstock.curated import Curated
 from cardstock.formats import long_date, numeral
 from cardstock.inputs import read_export
 from cardstock.look import Look
-from cardstock.pages.deck import youtube_id
+from cardstock.pages.video import youtube_id
 from cardstock.render import Site
+from cardstock.strings import STRINGS
 from cardstock.urls import SITE
-from tests.conftest import MANIFEST, OPEN, SURROGATE, UUID, make_artwork, make_record
+from tests.conftest import MANIFEST, SURROGATE, UUID, make_artwork, make_record
 
 
 def build(
@@ -68,34 +69,6 @@ def test_the_header_links_the_other_sites(export: Path, tmp_path: Path) -> None:
     ]
 
 
-def test_index_features_the_chosen_decks_in_order(export: Path, tmp_path: Path) -> None:
-    featured = tuple(f"{n}1111111-1111-4111-8111-111111111111" for n in (3, 1, 2))
-    for uuid in featured:
-        make_record(export, uuid)
-    curated = Curated(featured=featured)
-    html = (build(export, tmp_path, None, curated=curated) / "index.html").read_text()
-    gallery, table = html.split('<table class="ixtable">')
-    links = [gallery.index(f'<a class="t" href="/id/{uuid}/">') for uuid in featured]
-    assert links == sorted(links)
-    assert UUID not in gallery
-    assert UUID in table
-    assert not any(uuid in table for uuid in featured)
-    assert "download" not in gallery  # featured without a released package: no button
-
-
-def test_the_table_groups_decks_by_whether_they_have_art(export: Path, tmp_path: Path) -> None:
-    bare = "11111111-1111-4111-8111-111111111111"
-    manifest = MANIFEST.replace(UUID, bare).replace(OPEN, "test.example/deck/closed")
-    make_record(export, bare, manifest)
-    html = (build(export, tmp_path, make_artwork(tmp_path / "ref")) / "index.html").read_text()
-    _, art, palette = html.split('<tbody class="ixbox">')
-    assert "Full Artwork" in art
-    assert f"/id/{UUID}/" in art
-    assert f"/id/{bare}/" not in art
-    assert "Colors" in palette
-    assert f"/id/{bare}/" in palette
-
-
 def test_the_table_sorts_by_its_headings(export: Path, tmp_path: Path) -> None:
     html = (build(export, tmp_path, None) / "index.html").read_text()
     head, body = html.split('<table class="ixtable">')[1].split("</thead>")
@@ -106,13 +79,6 @@ def test_the_table_sorts_by_its_headings(export: Path, tmp_path: Path) -> None:
     ]
     for key in keys:  # index.js reads the row's attribute of the same name
         assert f" data-{key}=" in body
-
-
-def test_an_empty_group_is_left_out(export: Path, tmp_path: Path) -> None:
-    html = (build(export, tmp_path, None) / "index.html").read_text()
-    assert html.count('<tbody class="ixbox">') == 1
-    assert "Colors" in html
-    assert "Full Artwork" not in html
 
 
 def test_deck_page_with_art_has_images_and_a_lightbox(export: Path, tmp_path: Path) -> None:
@@ -291,12 +257,13 @@ def test_the_shared_look_is_linked_and_copied(export: Path, tmp_path: Path, look
     assert not (out / "_/look/zensical.css").exists()
 
 
-def test_the_swirl_heads_the_index_and_the_prose_pages(
+def test_the_swirl_heads_the_prose_pages_and_not_the_index(
     export: Path, tmp_path: Path, look: Path
 ) -> None:
     out = build(export, tmp_path, None, look)
     band = '<div class="band swirl">'
-    for page in ("index.html", "about/index.html", "submit/index.html"):
+    assert "swirl.js" not in (out / "index.html").read_text()
+    for page in ("about/index.html", "submit/index.html"):
         html = (out / page).read_text()
         assert band in html, page
         assert 'src="/_/look/swirl.js"' in html, page
@@ -319,7 +286,7 @@ def test_the_swirl_heads_a_deck_only_without_palettes(
 
 def test_without_the_look_there_is_no_swirl(export: Path, tmp_path: Path) -> None:
     out = build(export, tmp_path, None)
-    assert "swirl" not in (out / "index.html").read_text()
+    assert "swirl" not in (out / "about/index.html").read_text()
 
 
 def test_numerals() -> None:
@@ -474,8 +441,7 @@ def test_a_deck_page_has_an_image_only_when_its_art_is_shown(
 
 def test_a_page_with_no_text_for_it_has_no_description(export: Path, tmp_path: Path) -> None:
     out = build(export, tmp_path, None)
-    for path in ("submit/index.html", f"id/{UUID}/index.html"):
-        assert "description" not in (out / path).read_text().split("</head>")[0]
+    assert "description" not in (out / "submit/index.html").read_text().split("</head>")[0]
     assert '<meta name="description"' in (out / "about/index.html").read_text()
 
 
@@ -579,7 +545,6 @@ def test_a_deck_without_palettes_shows_its_video_and_no_cards(
     assert f'id="{note[1]}" popover>A video or physical deck' in html
     assert "i.ytimg.com" not in html
     index = (out / "index.html").read_text()
-    assert "Metadata Only" in index
     assert 'class="cov"' not in index
     assert "<iframe" not in index
 
@@ -727,3 +692,92 @@ def test_a_creators_video_plays_when_the_official_one_cant(
 )
 def test_youtube_id(url: str, found: str | None) -> None:
     assert youtube_id(url) == found
+
+
+PATTERNS = {
+    "deck-page-title-flip-through": "All of {deck}",
+    "deck-page-title": "About {deck}",
+    "deck-description": "{deck}[ by {artist}][, from {publisher}][ ({year})]: {cards} cards",
+}
+
+
+def build_with_patterns(export: Path, tmp_path: Path, art: Path | None = None) -> Path:
+    e, out = read_export(export), tmp_path / "site"
+    copy = Content(None, STRINGS | PATTERNS)
+    Site(e, join(list(e.decks), art), copy, Look(None), Curated()).write(out)
+    return out
+
+
+@pytest.mark.parametrize(
+    ("links", "source", "title"),
+    [
+        (CREATOR, "packager-owned-copy", "All of"),
+        (OFFICIAL, "flip-through", "All of"),
+        (OFFICIAL, "packager-owned-copy", "About"),
+        (f"{OFFICIAL}, {CREATOR}", "flip-through", "About"),  # the creator's isn't playing
+        (video("x_card_list", "https://example.com/v", "V"), "flip-through", "About"),
+    ],
+)
+def test_only_a_video_of_every_card_is_a_flip_through_in_the_title(
+    export: Path, tmp_path: Path, links: str, source: str, title: str
+) -> None:
+    manifest = MANIFEST.replace("links = [", f"links = [{links}, ")
+    make_record(export, manifest=manifest + checked_against(source))
+    html = (build_with_patterns(export, tmp_path) / "id" / UUID / "index.html").read_text()
+    assert f"<title>{title} Test Deck | Arcana Land</title>" in html
+    assert '<meta property="og:title" content="Test Deck">' in html
+
+
+def test_a_deck_whose_art_is_shown_has_the_plain_title(export: Path, tmp_path: Path) -> None:
+    manifest = MANIFEST.replace("links = [", f"links = [{CREATOR}, ")
+    make_record(export, manifest=manifest)
+    out = build_with_patterns(export, tmp_path, make_artwork(tmp_path / "ref"))
+    html = (out / "id" / UUID / "index.html").read_text()
+    assert "<title>About Test Deck | Arcana Land</title>" in html
+
+
+@pytest.mark.parametrize(
+    ("change", "shown"),
+    [
+        (("", ""), "Test Deck by A. Artist (1909): 78 cards"),
+        (('artist = "A. Artist"\n', ""), "Test Deck (1909): 78 cards"),
+        (('published_date = "1909-12"\n', ""), "Test Deck by A. Artist: 78 cards"),
+        (
+            ('artist = "A. Artist"', 'artist = "A. Artist"\npublisher = "P & Co"'),
+            "Test Deck by A. Artist, from P &amp; Co (1909): 78 cards",
+        ),
+        (
+            ('artist = "A. Artist"', 'artist = "A. Artist"\npublisher = "A. Artist"'),
+            "Test Deck by A. Artist (1909): 78 cards",
+        ),
+    ],
+)
+def test_a_decks_description_leaves_out_what_its_record_doesnt_have(
+    export: Path, tmp_path: Path, change: tuple[str, str], shown: str
+) -> None:
+    make_record(export, manifest=MANIFEST.replace(*change, 1))
+    html = (build_with_patterns(export, tmp_path) / "id" / UUID / "index.html").read_text()
+    for tag in ('name="description"', 'property="og:description"'):
+        assert f'<meta {tag} content="{shown}">' in html
+
+
+def test_the_index_plays_the_chosen_videos_over_every_deck(
+    export: Path, tmp_path: Path
+) -> None:
+    first, second, without = (f"{n}1111111-1111-4111-8111-111111111111" for n in (3, 1, 2))
+    manifest = MANIFEST.replace("links = [", f"links = [{CREATOR}, ")
+    for uuid in (first, second):
+        make_record(export, uuid, manifest.replace(UUID, uuid))
+    make_record(export, without)
+    curated = Curated(videos=(without, first, second))
+    html = (build(export, tmp_path, None, curated=curated) / "index.html").read_text()
+    top, table = html.split('<table class="ixtable">')
+    assert top.count("<iframe") == 2  # a deck with no video has no player
+    assert 'embed/creator-vid"' in top
+    assert str(Content().string("creator-video-credit")) in top
+    links = re.findall(r'<a class="t" href="/id/([^/]+)/">', top)
+    assert links == [first, second]  # in the order chosen
+    assert "autoplay" not in html
+    assert "i.ytimg.com" not in html
+    rows = re.findall(r'<a class="t" href="/id/([^/]+)/">', table)
+    assert sorted(rows) == sorted([UUID, first, second, without])

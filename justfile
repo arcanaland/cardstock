@@ -60,8 +60,11 @@ dither web="../web":
     cp scripts/dither.toml "$work/decks/"
     export LINE_ART="${LINE_ART:-$(realpath {{web}})/WIP/Waite-Smith-original-tarot-line-art}"
     "$work/scripts/dither"
+    art="$work/decks/content/assets/dither"
+    scripts/sky "$art"
+    rm "$art/queen-of-swords-silhouette.webp" # only the sky needs it
     mkdir -p cardstock/static/dither
-    cp "$work"/decks/content/assets/dither/*.webp cardstock/static/dither/
+    cp "$art"/*.webp cardstock/static/dither/
 
 # Render inputs/ into _site/
 build art="../reference-decks" look="../web/look":
