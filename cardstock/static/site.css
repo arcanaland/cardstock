@@ -867,7 +867,12 @@ dl.f .lines .canon {
   right: calc(-1 * var(--overhang));
   left: calc(-1 * var(--overhang));
   height: calc(214 * var(--dot));
-  background: var(--fg);
+  /* When a mask's image loads, Safari repaints only where that image is. As full-size backgrounds,
+     hidden under the color, they make it repaint everything */
+  background:
+    linear-gradient(var(--fg) 0 0),
+    url("dither/sky-queen.webp") 0 0 / 100% 100%,
+    url("dither/sky-headline.webp") 0 0 / 100% 100%;
   mask:
     url("dither/sky.webp") 0 0 / var(--tile) 100% repeat-x,
     url("dither/sky-queen.webp") calc(var(--overhang) - 56 * var(--dot)) 0 /
@@ -1185,6 +1190,10 @@ dl.f .lines .canon {
   left: calc(var(--left) - var(--overhang));
   width: calc(var(--width) + 2 * var(--overhang));
   height: 480px;
+  /* The hidden background is for Safari, as in .sky */
+  background:
+    linear-gradient(var(--fg) 0 0),
+    url("dither/four-of-pentacles-silhouette.webp") 0 0 / 100% 100%;
   mask:
     url("dither/floor.webp") 0 100% / 24px 480px repeat-x,
     url("dither/four-of-pentacles-silhouette.webp") var(--overhang) 100% / var(--width)

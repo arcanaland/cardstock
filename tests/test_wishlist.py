@@ -101,7 +101,7 @@ def test_the_empty_state_waits_for_the_script(export: Path, tmp_path: Path) -> N
     html = (site / "wishlist" / "index.html").read_text()
     assert '<div class="dither" id="wish-art" aria-hidden="true" hidden></div>' in html
     css = (site / "_" / "static" / "site.css").read_text()
-    images = re.findall(r'url\("(dither/[^"]+)"\)', css)
+    images = set(re.findall(r'url\("(dither/[^"]+)"\)', css))
     assert len(images) == 8  # its three, the index's four and the About page's
     for image in images:
         assert (site / "_" / "static" / image).is_file(), image
