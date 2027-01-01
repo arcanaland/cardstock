@@ -604,14 +604,10 @@ dl.f dd {
   margin: 0;
   min-width: 0;
 }
-.official {
-  margin-left: 4px;
-  padding: 1px 6px;
-  border: 1px solid var(--rule);
-  border-radius: 4px;
+.official svg {
+  margin-left: 3px; /* and a space */
   color: var(--muted);
-  font-size: 11.5px;
-  white-space: nowrap;
+  vertical-align: -2px;
 }
 dl.f .lines {
   list-style: none;
@@ -1619,6 +1615,16 @@ dialog.lb.shown:not(.moving) .lbtext {
 /* A row's note starts where its label does, as the sidebar is at the edge of the window */
 .term + .note {
   position-area: top span-right;
+}
+.note .legend {
+  display: flex;
+  align-items: center;
+  gap: 6px;
+  margin-top: 6px;
+}
+.legend svg {
+  flex: none;
+  color: var(--muted);
 }
 .note table {
   border-collapse: collapse;

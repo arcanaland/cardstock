@@ -365,9 +365,9 @@ def test_the_deck_page_names_the_tradition(export: Path, tmp_path: Path) -> None
     assert row is not None
     note = re.search(rf'<div class="note" id="{row[1]}" popover>.*?</div>', deck)
     assert note is not None
-    labelled = re.findall(r'<tr aria-current="true">.*?</tr>', note[0])
-    assert len(labelled) == 1
-    assert "Waite-Smith</th><td>Strength</td><td>Justice</td>" in labelled[0]
+    marked = re.findall(r'<tr aria-current="true">.*?</tr>', note[0])
+    assert len(marked) == 1
+    assert "Waite-Smith</th><td>Strength</td><td>Justice</td>" in marked[0]
     assert note[0].count("<tr") == 4
     assert "<dt>Pattern</dt>" not in deck
 
@@ -576,7 +576,7 @@ def test_a_deck_without_palettes_shows_its_video_and_no_cards(
         r'<dt><button class="term"[^>]* popovertarget="([^"]+)"[^>]*>Source<', html
     )
     assert note is not None
-    assert f'id="{note[1]}" popover>Which resources were used' in html
+    assert f'id="{note[1]}" popover>A video or physical deck' in html
     assert "i.ytimg.com" not in html
     index = (out / "index.html").read_text()
     assert "Metadata Only" in index
@@ -629,7 +629,7 @@ def test_a_deck_with_palettes_has_a_player_unless_its_art_is_shown(
     assert 'id="major_arcana.00"' in html
 
 
-OFFICIAL_LABEL = '<span class="official">Official</span>'
+OFFICIAL_MARK = '<span class="official">'
 
 
 def source_row(html: str) -> str | None:
@@ -639,26 +639,27 @@ def source_row(html: str) -> str | None:
 
 
 @pytest.mark.parametrize(
-    ("links", "labelled"),
+    ("links", "marked"),
     [
         (OFFICIAL, True),
         (CREATOR, False),
         (f"{OFFICIAL}, {CREATOR}", False),  # the creator's shows the whole deck
     ],
 )
-def test_only_an_official_flip_through_is_labelled(
-    export: Path, tmp_path: Path, links: str, labelled: bool
+def test_only_an_official_flip_through_has_a_check_mark(
+    export: Path, tmp_path: Path, links: str, marked: bool
 ) -> None:
     make_bare(export, links)
     html = (build(export, tmp_path, None) / "id" / UUID / "index.html").read_text()
     row = source_row(html)
     assert row is not None
     assert row.startswith("Flip Through")
-    assert (OFFICIAL_LABEL in row) is labelled
-    assert html.count(OFFICIAL_LABEL) == labelled
+    assert (OFFICIAL_MARK in row) is marked
+    assert html.count(OFFICIAL_MARK) == marked
+    assert ('<div class="legend">' in html) is marked  # the note explains it
 
 
-def test_a_personal_copy_is_not_labelled_official(export: Path, tmp_path: Path) -> None:
+def test_a_personal_copy_has_no_check_mark(export: Path, tmp_path: Path) -> None:
     manifest = MANIFEST.replace("links = [", f"links = [{OFFICIAL}, ")
     make_record(export, manifest=manifest + checked_against("packager-owned-copy"))
     html = (build(export, tmp_path, None) / "id" / UUID / "index.html").read_text()

@@ -28,7 +28,7 @@ class Row:
     label: str | Markup
     value: str | Markup
     note: Markup | None = None  # what the label means, which opens from it
-    official: bool = False  # from the deck's publisher or artist, which gets a label
+    official: bool = False  # from the deck's publisher or artist, which gets a check-mark
 
 
 def oars_label(key: str) -> str:
