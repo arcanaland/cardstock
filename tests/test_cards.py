@@ -58,6 +58,15 @@ def test_every_card_has_a_page_at_its_id(site: Path) -> None:
         assert f"Light of {key}." in page(site, card_url(key))
 
 
+def test_a_majors_page_has_its_numeral(site: Path) -> None:
+    def heading(key: str) -> str:
+        return page(site, card_url(key)).split("<article>")[1].split("<h1>")[0].strip()
+
+    assert heading("major_arcana.00") == '<span class="num">0</span>'
+    assert heading("major_arcana.12") == '<span class="num">XII</span>'
+    assert heading("minor_arcana.wands.ace") == ""
+
+
 def test_the_art_has_its_size_and_colors_before_it_loads(site: Path) -> None:
     art = page(site, "/minor/wands/nine/").split('<div class="art">')[1].split(">")[0]
     assert 'width="6" height="10"' in art
@@ -136,6 +145,7 @@ def test_a_minor_links_its_rank_in_the_other_suits(site: Path) -> None:
 def test_other_decks_show_the_same_card_not_the_same_number(site: Path) -> None:
     strength = page(site, "/major/08/").split('<section class="others">')[1]
     assert re.findall(r'<a href="([^"]+)"', strength) == ["/marseille/#major_arcana.11"]
+    assert '<span class="num">XI</span> ' in strength
     assert "Strength is VIII in the Rider-Waite-Smith tradition but XI in the" in strength
     fool = page(site, "/major/00/").split('<section class="others">')[1]
     assert 'href="/marseille/#major_arcana.00"' in fool

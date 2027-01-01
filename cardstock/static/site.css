@@ -311,8 +311,11 @@ section.suit:first-child {
 .roster dd {
   font: 16px/1.35 var(--caption-font);
 }
+/* Against its name. The longest is XVIIII */
 .roster li .num {
-  flex: 0 0 36px;
+  flex: 0 0 46px;
+  margin-right: 12px;
+  text-align: right;
 }
 /* Under its card, and in the same column */
 .roster .variant {
@@ -453,6 +456,9 @@ section.suit:first-child {
 }
 .roster .strips .num {
   flex: none;
+  margin: 0;
+  font: 600 10.5px var(--ui-font);
+  letter-spacing: .08em;
   text-transform: uppercase;
 }
 .grid {
@@ -538,11 +544,19 @@ figure.card figcaption a:hover {
   text-decoration: underline;
   text-underline-offset: 3px;
 }
+/* A card's number, in the titles' typeface: larger with a title than with a caption */
 .num {
   display: block;
-  font: 600 10.5px var(--ui-font);
-  letter-spacing: .08em;
+  font: 400 15px/1.2 var(--title-font);
+  letter-spacing: .06em;
   color: var(--muted);
+}
+dialog.lb .num,
+.cardpage article > .num {
+  font-size: 18px;
+}
+.cardpage article > .num {
+  margin-bottom: 4px;
 }
 .num.above {
   text-align: center;
@@ -619,8 +633,11 @@ dl.f .lines li {
   padding-left: 12px;
   text-indent: -12px;
 }
-dl.f .lines .num {
+/* Forum's capitals are as tall as the text's at the same size, so they line up */
+dl.f .lines .num,
+.others .as .num {
   display: inline;
+  font-size: inherit;
 }
 dl.f .lines .canon {
   white-space: nowrap;
@@ -1634,6 +1651,11 @@ dialog.lb.shown:not(.moving) .lbtext {
   color: var(--muted);
   font-weight: 400;
   text-align: left;
+}
+/* The two cards' numbers, as .num has them */
+.note thead th {
+  font-family: var(--title-font);
+  letter-spacing: .06em;
 }
 .note tbody tr {
   border-top: 1px solid var(--rule);
