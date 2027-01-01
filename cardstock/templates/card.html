@@ -17,6 +17,7 @@
     {% if attribution %}{{ m.dl(attribution) }}{% endif %}
   </div>
   <article>
+    {% if tile.numeral %}<span class="num">{{ tile.numeral }}</span>{% endif %}
     <h1>{{ title }}</h1>
     <p class="crumbs">{% if section.title %}{{ copy.string("minor-arcana") }} {{ icon("chevron-right", 14) }} <a href="{{ section_url }}">{{ section.title }}</a>{% else %}<a href="{{ section_url }}">{{ copy.string("major-arcana") }}</a>{% endif %}</p>
 
@@ -57,7 +58,7 @@
       <h2 class="source">{{ copy.string("other-decks-heading") }}</h2>
       <ul>{% for o in others %}
         <li style="--ar:{{ o.aspect }}">{{ m.field(o.tile, meta=o.credit) }}<a href="{{ o.url }}">{{ o.deck }}</a>
-          <span class="as">{% if o.note %}{{ o.tile.numeral }} {% endif %}{{ m.name(o.tile) }}{% if o.note %} {{ m.info("note-" ~ loop.index, o.note) }}{% endif %}</span></li>
+          <span class="as">{% if o.note %}<span class="num">{{ o.tile.numeral }}</span> {% endif %}{{ m.name(o.tile) }}{% if o.note %} {{ m.info("note-" ~ loop.index, o.note) }}{% endif %}</span></li>
       {% endfor %}</ul>
     </section>
     {% endif %}
