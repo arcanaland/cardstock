@@ -111,7 +111,7 @@ class Deck:
     artist_url: str | None
     publisher_url: str | None
     product_ids: tuple[tuple[str, str], ...]
-    described_from: str | None  # what the card list was checked against
+    card_list_source: str | None  # what the card list was checked against
     official_video: Link | None  # posted by the deck's publisher or artist
     card_list: Link | None  # shows or lists every card, posted by anyone
     toml: str  # its deck.toml as written, comments included
@@ -202,9 +202,9 @@ def _rights(m: arcana.deck_metadata) -> Rights:
     return Rights(m.attribution, m.copyright, m.license, m.rights_status)
 
 
-def _described_from(manifest: dict[str, Any]) -> str | None:
+def _card_list_source(manifest: dict[str, Any]) -> str | None:
     """tuckbox's own key, which libarcana has no accessor for."""
-    found = manifest.get("app", {}).get("land.arcana.decks", {}).get("described_from")
+    found = manifest.get("app", {}).get("land.arcana.decks", {}).get("card_list_source")
     return found if isinstance(found, str) else None
 
 
@@ -297,7 +297,7 @@ def load_record(directory: Path) -> Deck:
         artist_url=link("artist"),
         publisher_url=link("publisher"),
         product_ids=tuple((p.scheme_name, p.value) for p in m.product_ids),
-        described_from=_described_from(manifest),
+        card_list_source=_card_list_source(manifest),
         official_video=titled("x_official_video"),
         card_list=titled("x_card_list"),
         # Not source_toml(), which drops comments and sorts the keys
