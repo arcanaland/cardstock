@@ -11,16 +11,13 @@ STRINGS = {
     "deck format. The data is freely available under the CC0-1.0 license.",
     "rider-waite-smith-description": "The Rider-Waite-Smith tarot deck, with card meanings "
     "by Mark McElroy and commentary by Arthur E. Waite from The Pictorial Key to the Tarot.",
-    # A deck page's <title>. It can use {deck}. The first is for a deck whose video shows every
-    # card, and the second is for any other deck, even one with a video
     "deck-page-title-flip-through": "{deck} Deck Video Flip Through",
     "deck-page-title": "{deck}",
-    # Under a deck page's title in search results. It can use {deck}, {artist}, {publisher},
-    # {year} and {cards} (a number). Put a part in [brackets] to leave it out of a deck that
-    # has no value for it: "{deck}[ by {artist}]"
-    "deck-description": "<clankertext>one sentence on the deck</clankertext>",
+    "deck-description-video": "{deck} deck[ by {artist}][, published by {publisher}]. "
+    "Video, metadata and meanings.",
+    "deck-description": "{deck} deck[ by {artist}][, published by {publisher}]. "
+    "Metadata and meanings.",
     "card-page-title": "{card} Tarot Card Meaning",
-    # The deck page
     "card-back-heading": "Card Back",
     "no-buy-link": "Unavailable for purchase",
     "no-deck-rating": "",
@@ -29,7 +26,6 @@ STRINGS = {
     "buy-button": "Purchase",
     "get-heading": "Obtain tarot deck",
     "copy-permalink": "Copy permalink",
-    # The deck's deck.toml: its row under Identifiers, then the dialog that shows it
     "record-row": "Manifest",
     "record-github": "Hosted on GitHub",
     "record-close": "Close Record",
@@ -50,7 +46,6 @@ STRINGS = {
     "view-colors": "Cards",
     "creator-video-credit": "This video is by an independent creator.",
     # The wishlist
-    # The page's heading, and the label of the heart in the header
     "wishlist-heading": "Wishlist",
     "wishlist-button": "Save to Wishlist",
     "wishlist-empty": "Save decks to a local offline wishlist.",

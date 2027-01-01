@@ -694,6 +694,7 @@ def test_youtube_id(url: str, found: str | None) -> None:
 PATTERNS = {
     "deck-page-title-flip-through": "All of {deck}",
     "deck-page-title": "About {deck}",
+    "deck-description-video": "Watch {deck}",
     "deck-description": "{deck}[ by {artist}][, from {publisher}][ ({year})]: {cards} cards",
 }
 
@@ -723,6 +724,23 @@ def test_only_a_video_of_every_card_is_a_flip_through_in_the_title(
     html = (build_with_patterns(export, tmp_path) / "id" / UUID / "index.html").read_text()
     assert f"<title>{title} Test Deck | Arcana Land</title>" in html
     assert '<meta property="og:title" content="Test Deck">' in html
+
+
+def test_a_deck_with_a_video_has_its_own_description(export: Path, tmp_path: Path) -> None:
+    make_record(export, manifest=MANIFEST.replace("links = [", f"links = [{OFFICIAL}, "))
+    html = (build_with_patterns(export, tmp_path) / "id" / UUID / "index.html").read_text()
+    assert '<meta name="description" content="Watch Test Deck">' in html
+
+
+def test_a_name_that_ends_with_a_period_gets_no_second_one(
+    export: Path, tmp_path: Path
+) -> None:
+    manifest = MANIFEST.replace(
+        'artist = "A. Artist"', 'artist = "A. Artist"\npublisher = "P, Inc."'
+    )
+    make_record(export, manifest=manifest)
+    html = (build(export, tmp_path, None) / "id" / UUID / "index.html").read_text()
+    assert "by A. Artist, published by P, Inc. Metadata" in html
 
 
 def test_a_deck_whose_art_is_shown_has_the_plain_title(export: Path, tmp_path: Path) -> None:

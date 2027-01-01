@@ -1,5 +1,6 @@
 """A deck's page."""
 
+import re
 from dataclasses import dataclass, replace
 
 from markupsafe import Markup
@@ -85,12 +86,13 @@ def _page_title(materials: Materials, deck: Deck, playing: Video | None) -> str:
     return fill(materials.copy.label(key), deck=deck.name)
 
 
-def _summary(materials: Materials, deck: Deck) -> str:
+def _summary(materials: Materials, deck: Deck, playing: Video | None) -> str:
     """The page's description, for search results and shared links."""
     if deck.uuid == materials.curated.card_pages:
         return materials.copy.label("rider-waite-smith-description")
-    return fill(
-        materials.copy.label("deck-description"),
+    key = "deck-description" if playing is None else "deck-description-video"
+    text = fill(
+        materials.copy.label(key),
         deck=deck.name,
         artist=deck.artist,
         # Not twice, for a deck its artist published
@@ -98,6 +100,8 @@ def _summary(materials: Materials, deck: Deck) -> str:
         year=year(deck.published_date),
         cards=str(deck.card_count),
     )
+    # A name can end with a period of its own, e.g. "Inc."
+    return re.sub(r"(?<!\.)\.\.(?!\.)", ".", text)
 
 
 def context(materials: Materials, deck: Deck) -> dict[str, object]:
@@ -129,7 +133,7 @@ def context(materials: Materials, deck: Deck) -> dict[str, object]:
         "current": "meanings" if materials.card_pages and is_rws else "index",
         "title": deck.name,
         "page_title": _page_title(materials, deck, playing),
-        "summary": _summary(materials, deck),
+        "summary": _summary(materials, deck, playing),
         "image": None if image is None else f"{SITE}{image}",
         "deck": deck,
         "ids": materials.deck_ids(deck),

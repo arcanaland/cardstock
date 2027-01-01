@@ -1,5 +1,3 @@
-"""The video that a deck's page plays, which the index shows too."""
-
 import re
 from dataclasses import dataclass
 from urllib.parse import parse_qs, urlsplit
@@ -34,15 +32,18 @@ def youtube_id(url: str) -> str | None:
 
 
 def video(materials: Materials, deck: Deck) -> Video | None:
-    """The official video, or else a creator's. A deck whose art is shown plays neither."""
+    """The official video or a creator's."""
     if deck.uuid in materials.joined.art:
         return None
+
     official, creators = deck.official_video, deck.card_list
     if official is not None and (found := youtube_id(official.url)) is not None:
         # With a card_list link too, that one is the flip-through
         every_card = deck.card_list_source == "flip-through" and creators is None
         return Video(found, official.url, every_card)
+
     if creators is not None and (found := youtube_id(creators.url)) is not None:
         credit = materials.copy.string("creator-video-credit")
         return Video(found, creators.url, True, credit)
+
     return None
