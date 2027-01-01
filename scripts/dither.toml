@@ -9,18 +9,15 @@ crop = [215, 382, 405, 500]
 columns = 160
 silhouette = true
 
-# The index, where she says the headline
 [queen-of-swords]
 src = "S13-Queen-of-Swords.png"
 crop = [33, 78, 636, 642]
-columns = 180 # finer than the others, or her face is lost
-# Her sword leans by a degree. This stands it up, with its lines on whole columns of dots
+columns = 180
 quad = [[-0.0177, 0], [0.9823, 0], [1.0007, 1], [0.0007, 1]]
 levels = [0.35, 0.95]
 blank = [[0, 655, 106, 100], [598, 590, 242, 200]] # the clouds
-silhouette = true # for scripts/sky
+silhouette = true
 
-# The About page, over the signature
 [page-of-pentacles]
 src = "P11-Page-of-Pentacles.png"
 crop = [200, 150, 456, 395]

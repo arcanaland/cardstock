@@ -3,12 +3,7 @@
 # requires-python = ">=3.11"
 # dependencies = ["numpy", "pillow"]
 # ///
-"""The dithered sky over the index's Queen of Swords: sky <directory of her dither>
-
-sky.webp is a tile, eight dots wide, that thins out downwards. The other two are the dots to take
-out of it, so that it clears around her and around the headline. They only fit the tile's dots
-when they're placed a multiple of eight dots across.
-"""
+"""Dithered sky"""
 
 import sys
 from pathlib import Path
