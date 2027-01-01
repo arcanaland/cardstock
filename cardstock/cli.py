@@ -46,7 +46,7 @@ Tuckbox = Annotated[
     Path | None,
     Parameter(help="A tuckbox checkout to build and watch, instead of --input"),
 ]
-CopyDir = Annotated[Path, Parameter(help="Directory of about.md, submit.md and curated.toml")]
+CopyDir = Annotated[Path, Parameter(help="Directory of about.md and curated.toml")]
 LookDir = Annotated[
     Path | None, Parameter(help="The shared look (web's look/): fonts, colours, the footer")
 ]

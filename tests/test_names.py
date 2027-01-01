@@ -18,6 +18,7 @@ GONE = "22222222-2222-4222-8222-222222222222"
 def redirects(export: Path, tmp_path: Path) -> list[str]:
     """The lines for pages. Each has another for the deck.toml beside it."""
     lines = (build(export, tmp_path, None) / "_redirects").read_text().splitlines()
+    assert lines.pop() == "/submit /about/ 301"  # the only one that isn't a deck's
     pages, files = lines[::2], lines[1::2]
     assert files == [
         f"{path}/deck.toml {page}deck.toml {status}"
@@ -99,5 +100,5 @@ def test_two_decks_cannot_share_a_name(export: Path) -> None:
 
 def test_every_root_directory_must_be_reserved(export: Path, tmp_path: Path) -> None:
     make_names(export, reserved=["about"])
-    with pytest.raises(SiteError, match="submit"):
+    with pytest.raises(SiteError, match="wishlist"):
         build(export, tmp_path, None)

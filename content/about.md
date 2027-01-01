@@ -2,7 +2,30 @@
 title: About
 ---
 
-Tarot deck flip-throughs are some of my favorite videos on YouTube. This website was created to catalogue tarot decks from videos that I watch and to capture interesting information about them. I hope that this information is useful for you and that this site can one day become a community resource that anyone can use and contribute to.
+Tarot deck flip-throughs are some of my favorite videos on YouTube. This website was created to catalogue tarot decks from videos that I watch and to capture interesting information about them. I hope that this website is useful for others and that it can one day become a community resource that anyone can use and contribute to.
+
+::: signature
+**Adam** from Arcana Land
+:::
+
+## Submission
+
+To add a tarot deck, please gather pertinent information such as its name and a link to a video flip through and either:
+
+1. Create an issue on [GitHub](https://github.com/arcanaland/tuckbox/issues/new/choose) (preferred); or
+2. Send an email to [contact@arcana.land](mailto:contact@arcana.land).
+
+### Decks with Color Palettes
+
+The color palettes in the database are made from tarot decks that I personally own. If you are a tarot deck creator and would like to send me a copy of your deck to list, please send an email to [contact@arcana.land](mailto:contact@arcana.land).
+
+Otherwise, if you have images of a tarot deck and are comfortable with Git and command-line tools, please follow these steps:
+
+1. Create a tarot deck in in the free desktop application [Tarot Canvas](https://docs.arcana.land/tarot-canvas/) for Mac and Linux (Windows coming soon!).
+2. Export it to a `.tarotdeck` file.
+3. Clone the GitHub repo [arcanaland/tuckbox](https://github.com/arcanaland/tuckbox) and follow its `README` to submit a pull request.
+
+Note that the `tuckbox` tool will strip the artwork from the submission and generate color palettes. The database itself does not contain any artwork.
 
 ## Dataset
 

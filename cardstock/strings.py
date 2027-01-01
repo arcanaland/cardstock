@@ -13,8 +13,8 @@ STRINGS = {
     "by Mark McElroy and commentary by Arthur E. Waite from The Pictorial Key to the Tarot.",
     # A deck page's <title>. It can use {deck}. The first is for a deck whose video shows every
     # card, and the second is for any other deck, even one with a video
-    "deck-page-title-flip-through": "<clankertext>title, flip-through</clankertext>",
-    "deck-page-title": "<clankertext>title</clankertext>",
+    "deck-page-title-flip-through": "{deck} Deck Video Flip Through",
+    "deck-page-title": "{deck}",
     # Under a deck page's title in search results. It can use {deck}, {artist}, {publisher},
     # {year} and {cards} (a number). Put a part in [brackets] to leave it out of a deck that
     # has no value for it: "{deck}[ by {artist}]"
@@ -144,6 +144,6 @@ STRINGS = {
     "pattern.land.arcana/pattern/thoth": "Thoth",
     # The index
     "index-headline": "Flip through the cards",
-    "index-videos-label": "Featured Decks",
+    "index-videos-label": "Featured Videos",
     "index-colours-column": "Colors of the art",
 }

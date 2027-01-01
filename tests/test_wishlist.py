@@ -81,7 +81,7 @@ def test_search_engines_are_kept_off_the_list(export: Path, tmp_path: Path) -> N
 
 
 def test_no_deck_can_have_its_name(export: Path, tmp_path: Path) -> None:
-    make_names(export, reserved=["about", "id", "submit"])
+    make_names(export, reserved=["about", "id"])
     with pytest.raises(SiteError, match="doesn't reserve wishlist"):
         build(export, tmp_path, None)
 
@@ -102,6 +102,6 @@ def test_the_empty_state_waits_for_the_script(export: Path, tmp_path: Path) -> N
     assert '<div class="dither" id="wish-art" aria-hidden="true" hidden></div>' in html
     css = (site / "_" / "static" / "site.css").read_text()
     images = re.findall(r'url\("(dither/[^"]+)"\)', css)
-    assert len(images) == 7  # its three, and the index's four
+    assert len(images) == 8  # its three, the index's four and the About page's
     for image in images:
         assert (site / "_" / "static" / image).is_file(), image

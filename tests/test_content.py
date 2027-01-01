@@ -68,13 +68,12 @@ def test_strings_blank_present_and_missing(tmp_path: Path) -> None:
 
 def test_a_missing_page_is_a_placeholder(tmp_path: Path) -> None:
     assert "[missing about.md]" in Content(tmp_path).page("about").html
-    assert "[missing submit.md]" in Content(None).page("submit").html
+    assert "[missing about.md]" in Content(None).page("about").html
 
 
 def test_the_committed_content_is_what_renders() -> None:
     assert CONTENT.is_dir()
-    for name in ("about", "submit"):
-        assert "[missing" not in Content().page(name).html
+    assert "[missing" not in Content().page("about").html
 
 
 def test_strings_lists_exactly_the_strings_the_site_uses() -> None:
@@ -124,11 +123,17 @@ def test_fine_print_is_only_what_is_between_the_fences() -> None:
     )
 
 
+def test_a_signature_is_fenced_like_fine_print() -> None:
+    html = markdown("::: signature\n**A** from B\n:::").html
+    assert html == '<div class="signature">\n<p><strong>A</strong> from B</p>\n</div>'
+
+
 def test_a_wrong_fence_is_noted() -> None:
     for src, note in (
         ("::: fine-print\n\none", "unclosed ::: fine-print"),
         ("::: fineprint\n\none", "unexpected ::: fineprint"),
         ("one\n\n:::", "unexpected :::"),
+        ("::: signature\n\none", "unclosed ::: signature"),
     ):
         notes: list[str] = []
         assert f"[{note}]" in markdown(src, notes=notes).html

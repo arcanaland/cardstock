@@ -16,8 +16,7 @@ from tests.conftest import make_names
 def copy(tmp_path: Path) -> Path:
     d = tmp_path / "copy"
     d.mkdir()
-    for name in ("about", "submit"):
-        (d / f"{name}.md").write_text("Words.\n")
+    (d / "about.md").write_text("Words.\n")
     (d / "curated.toml").write_text("")
     return d
 
@@ -72,9 +71,9 @@ def test_strict_refuses_a_note_anywhere_in_a_page(
     export: Path, copy: Path, capsys: pytest.CaptureFixture[str], text: str
 ) -> None:
     make_names(export)
-    (copy / "submit.md").write_text(text)
+    (copy / "about.md").write_text(text)
     assert run(export, copy) == 1
-    assert "submit/index.html: unwritten text: submit.md" in capsys.readouterr().err
+    assert "about/index.html: unwritten text: about.md" in capsys.readouterr().err
 
 
 @pytest.mark.parametrize(

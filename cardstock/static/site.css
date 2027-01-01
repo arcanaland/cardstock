@@ -756,6 +756,30 @@ dl.f .lines .canon {
 .prose .fine-print p {
   margin-bottom: 8px;
 }
+/* The Page of Pentacles on a line, over a name */
+.prose .signature {
+  width: fit-content;
+  margin: 24px 0 0 auto;
+  color: var(--muted);
+  font: 400 22px/1.3 var(--logo-font);
+}
+.prose .signature::before {
+  display: block;
+  height: 156px; /* 120 by 104 dots, of 1.5px */
+  background: var(--fg);
+  mask: url("dither/page-of-pentacles.webp") 50% 0 / 180px 156px no-repeat;
+  opacity: .55;
+  content: "";
+}
+.prose .signature p {
+  margin: 0;
+  padding-top: 10px;
+  border-top: 1px solid var(--rule);
+}
+.prose .signature strong {
+  color: var(--fg);
+  font-weight: 400;
+}
 .prose ul,
 .prose ol {
   margin: 0 0 16px;

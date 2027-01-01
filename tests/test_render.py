@@ -38,7 +38,6 @@ def test_pages_and_paths(export: Path, tmp_path: Path) -> None:
         "index.html",
         f"id/{UUID}/index.html",
         "about/index.html",
-        "submit/index.html",
     ):
         assert (out / page).is_file(), page
     for asset in (
@@ -53,10 +52,10 @@ def test_pages_and_paths(export: Path, tmp_path: Path) -> None:
         assert (out / "_" / "static" / asset).is_file(), asset
 
 
-def test_the_header_links_submit_before_about(export: Path, tmp_path: Path) -> None:
+def test_the_header_links_the_about_page(export: Path, tmp_path: Path) -> None:
     html = (build(export, tmp_path, None) / "index.html").read_text()
     nav = html.split('<nav class="nav local">')[1].split("</nav>")[0]
-    assert nav.index("/submit/") < nav.index("/about/")
+    assert re.findall('href="([^"]+)"', nav) == ["/about/"]
 
 
 def test_the_header_links_the_other_sites(export: Path, tmp_path: Path) -> None:
@@ -257,17 +256,16 @@ def test_the_shared_look_is_linked_and_copied(export: Path, tmp_path: Path, look
     assert not (out / "_/look/zensical.css").exists()
 
 
-def test_the_swirl_heads_the_prose_pages_and_not_the_index(
+def test_the_swirl_heads_the_about_page_and_not_the_index(
     export: Path, tmp_path: Path, look: Path
 ) -> None:
     out = build(export, tmp_path, None, look)
     band = '<div class="band swirl">'
     assert "swirl.js" not in (out / "index.html").read_text()
-    for page in ("about/index.html", "submit/index.html"):
-        html = (out / page).read_text()
-        assert band in html, page
-        assert 'src="/_/look/swirl.js"' in html, page
-        assert 'class="pool bleed"' not in html, page
+    html = (out / "about/index.html").read_text()
+    assert band in html
+    assert 'src="/_/look/swirl.js"' in html
+    assert 'class="pool bleed"' not in html
     # A deck's page keeps its own colors
     deck = (out / "id" / UUID / "index.html").read_text()
     assert band not in deck
@@ -441,7 +439,7 @@ def test_a_deck_page_has_an_image_only_when_its_art_is_shown(
 
 def test_a_page_with_no_text_for_it_has_no_description(export: Path, tmp_path: Path) -> None:
     out = build(export, tmp_path, None)
-    assert "description" not in (out / "submit/index.html").read_text().split("</head>")[0]
+    assert "description" not in (out / "404.html").read_text().split("</head>")[0]
     assert '<meta name="description"' in (out / "about/index.html").read_text()
 
 
@@ -483,7 +481,6 @@ def test_every_file_a_page_loads_is_an_asset_that_exists(
         "_",
         "about",
         "id",
-        "submit",
         "wishlist",
     }
 
