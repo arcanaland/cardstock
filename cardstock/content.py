@@ -18,12 +18,16 @@ _MARK = re.compile(rf"<!--[\s\S]*?-->|<{TAG}>([\s\S]*?)</{TAG}>")
 # A paragraph of its own that the build fills in, e.g. {{ database-download }}
 _SLOT = re.compile(r"\{\{\s*([\w-]+)\s*\}\}")
 NO_SLOTS: Mapping[str, Markup] = MappingProxyType({})
-# Paragraphs between a `::: fine-print` line and a `:::` line are set small
+# Paragraphs between a `::: fine-print` line and a `:::` line get that class in site.css
+FENCES = {"fine-print", "signature"}
 _FENCE = re.compile(r"^:::[ \t]*([\w-]*)[ \t]*$", re.MULTILINE)
 # A backslash escape (the first group) or a code span (the second)
 _LITERAL = re.compile(r"\\([\\`*_\[\]().#+-])|`([^`]+)`")
 # Where a link may go. Descriptions come from contributed records, so never javascript:
 _SAFE_URL = re.compile(r"https?://|mailto:|/|#", re.IGNORECASE)
+# In a pattern, a value and a part that can be left out
+_FIELD = re.compile(r"\{(\w+)\}")
+_OPTIONAL = re.compile(r"\[([^\[\]]*)\]")
 _FRONTMATTER = re.compile(r"\A---\n([\s\S]*?)\n---\n")
 
 
@@ -119,6 +123,19 @@ def description(src: str) -> Markup:
     return Markup("\n".join(filter(None, map(_block, _blocks(src.replace("\r", ""))))))
 
 
+def fill(pattern: str, **values: str | None) -> str:
+    """Put values in a pattern's {fields}. A [bracketed part] goes if it's missing a value."""
+
+    def part(m: re.Match[str]) -> str:
+        text = str(m[1])
+        fields = _FIELD.findall(text)
+        if not fields:
+            return str(m[0])
+        return text if all(values[f] for f in fields) else ""
+
+    return _FIELD.sub(lambda m: values[m[1]] or "", _OPTIONAL.sub(part, pattern))
+
+
 @dataclass(frozen=True)
 class Prose:
     title: str | None
@@ -140,7 +157,7 @@ def markdown(
     src = re.sub(r"^(#{1,6} .*)$", r"\n\1\n", src, flags=re.MULTILINE)
     src = _FENCE.sub(r"\n\g<0>\n", src)
     html = []
-    fenced = False
+    fenced = ""
     for block in _blocks(src):
         slot = _SLOT.fullmatch(block)
         if slot:
@@ -148,11 +165,12 @@ def markdown(
             html.append(slots[key] if key in slots else _noted(f"unknown slot {key}", notes))
             continue
         if fence := _FENCE.fullmatch(block):
-            if fence.group(1) != ("" if fenced else "fine-print"):
+            kind = fence.group(1)
+            if (kind != "") if fenced else (kind not in FENCES):
                 html.append(_noted(f"unexpected {block}", notes))
                 continue
-            html.append("</div>" if fenced else '<div class="fine-print">')
-            fenced = not fenced
+            html.append("</div>" if fenced else f'<div class="{kind}">')
+            fenced = kind
             continue
         h = re.match(r"^(#{1,6})\s+(.*)$", block)
         if h:
@@ -162,7 +180,7 @@ def markdown(
         if made := _block(block, notes):
             html.append(made)
     if fenced:
-        html.append(f"{_noted('unclosed ::: fine-print', notes)}</div>")
+        html.append(f"{_noted(f'unclosed ::: {fenced}', notes)}</div>")
     title = inline(meta["title"], notes).striptags() if "title" in meta else None
     return Prose(title, Markup("\n".join(html)))
 

@@ -16,8 +16,7 @@ from tests.conftest import make_names
 def copy(tmp_path: Path) -> Path:
     d = tmp_path / "copy"
     d.mkdir()
-    for name in ("about", "submit"):
-        (d / f"{name}.md").write_text("Words.\n")
+    (d / "about.md").write_text("Words.\n")
     (d / "curated.toml").write_text("")
     return d
 
@@ -72,15 +71,15 @@ def test_strict_refuses_a_note_anywhere_in_a_page(
     export: Path, copy: Path, capsys: pytest.CaptureFixture[str], text: str
 ) -> None:
     make_names(export)
-    (copy / "submit.md").write_text(text)
+    (copy / "about.md").write_text(text)
     assert run(export, copy) == 1
-    assert "submit/index.html: unwritten text: submit.md" in capsys.readouterr().err
+    assert "about/index.html: unwritten text: about.md" in capsys.readouterr().err
 
 
 @pytest.mark.parametrize(
     ("key", "page"),
     [
-        ("index-group-palette", "index.html"),  # text
+        ("index-headline", "index.html"),  # text
         ("copy-permalink", "test-deck/index.html"),  # an attribute
         ("not-found-text", "404.html"),
     ],
@@ -114,7 +113,7 @@ def test_a_bad_curated_file_fails_any_build(
     export: Path, copy: Path, capsys: pytest.CaptureFixture[str]
 ) -> None:
     make_names(export)
-    (copy / "curated.toml").write_text('featured = ["thoth"]\n')
+    (copy / "curated.toml").write_text('videos = ["thoth"]\n')
     assert run(export, copy, strict=False) == 1
     assert "curated.toml: 'thoth' is not a deck's UUID" in capsys.readouterr().err
 
@@ -124,7 +123,7 @@ def test_a_curated_deck_that_is_not_in_the_export_is_only_a_warning(
 ) -> None:
     make_names(export)
     missing = "99999999-9999-4999-8999-999999999999"
-    (copy / "curated.toml").write_text(f'featured = ["{missing}"]\n')
+    (copy / "curated.toml").write_text(f'videos = ["{missing}"]\n')
     assert run(export, copy) == 0
     assert f"no deck {missing}" in capsys.readouterr().err
 

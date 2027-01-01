@@ -773,6 +773,30 @@ dl.f .lines .canon {
 .prose .fine-print p {
   margin-bottom: 8px;
 }
+/* The Page of Pentacles on a line, over a name */
+.prose .signature {
+  width: fit-content;
+  margin: 24px 0 0 auto;
+  color: var(--muted);
+  font: 400 22px/1.3 var(--logo-font);
+}
+.prose .signature::before {
+  display: block;
+  height: 156px; /* 120 by 104 dots, of 1.5px */
+  background: var(--fg);
+  mask: url("dither/page-of-pentacles.webp") 50% 0 / 180px 156px no-repeat;
+  opacity: .55;
+  content: "";
+}
+.prose .signature p {
+  margin: 0;
+  padding-top: 10px;
+  border-top: 1px solid var(--rule);
+}
+.prose .signature strong {
+  color: var(--fg);
+  font-weight: 400;
+}
 .prose ul,
 .prose ol {
   margin: 0 0 16px;
@@ -807,76 +831,138 @@ dl.f .lines .canon {
 .ixsec {
   padding-bottom: 40px;
 }
-/* the featured decks */
-.gallery {
+/* The headline, said by the Queen of Swords. She stands on a hairline */
+.says {
+  --dot: 2px;
+  --width: calc(180 * var(--dot));
+  --height: calc(182 * var(--dot));
+  --content: 100cqi;
+  /* The words have the right half, or what she leaves of it */
+  --words: max(var(--content) / 2,var(--width) + 12px);
+  position: relative;
+  isolation: isolate;
+  box-sizing: content-box;
+  height: var(--height);
+  margin-top: calc(32 * var(--dot) - 28px); /* the sky over her sword, less .ix's padding */
+  border-bottom: 1px solid var(--rule);
+}
+.says::before {
+  position: absolute;
+  inset: 0 auto 0 0;
+  width: var(--width);
+  background: var(--fg);
+  mask: url("dither/queen-of-swords.webp") 0 0 / 100% 100% no-repeat;
+  opacity: .45;
+  content: "";
+}
+/* The sky: a tile, less the dots that would be behind her or the headline (scripts/sky). Those fit
+   the tile's dots only at a multiple of its width */
+.sky {
+  --tile: calc(8 * var(--dot));
+  --overhang: calc(150 * var(--tile));
+  --middle: calc((var(--words) + var(--content)) / 2);
+  position: absolute;
+  z-index: -1;
+  top: calc(-32 * var(--dot));
+  right: calc(-1 * var(--overhang));
+  left: calc(-1 * var(--overhang));
+  height: calc(214 * var(--dot));
+  background: var(--fg);
+  mask:
+    url("dither/sky.webp") 0 0 / var(--tile) 100% repeat-x,
+    url("dither/sky-queen.webp") calc(var(--overhang) - 56 * var(--dot)) 0 /
+    calc(248 * var(--dot)) 100% no-repeat,
+    url("dither/sky-headline.webp")
+    calc(var(--overhang) + round(var(--middle) - 108 * var(--dot),var(--tile)))
+    calc(56 * var(--dot)) / calc(216 * var(--dot)) calc(136 * var(--dot)) no-repeat;
+  mask-composite: subtract, add, add;
+  opacity: .35;
+  pointer-events: none;
+}
+.frame:has(.sky) {
+  overflow-x: clip; /* the sky is wider than the window */
+}
+.says .words {
+  position: absolute;
+  inset: 0 0 0 var(--words);
+  display: flex;
+  flex-direction: column;
+  justify-content: center;
+  text-align: center;
+}
+/* The wordmark, as in the header */
+.says h1 {
+  margin: 0;
+  font: 400 40px/1.1 var(--logo-font);
+  font-synthesis: none;
+  -webkit-text-stroke: .005em currentColor;
+  white-space: nowrap;
+}
+.says p {
+  margin: 6px 0 0;
+  color: var(--muted);
+  font: 400 22px/1.25 var(--title-font);
+  text-wrap: balance;
+}
+.featured h2 {
+  margin: 44px 0 14px;
+  color: var(--muted);
+  font: 500 13px var(--ui-font);
+}
+@container (max-width:760px) {
+  .says {
+    --content: min(100cqi,480px);
+    --dot: 1.25px; /* eight have to be whole pixels, or the sky's tiles drift */
+  }
+  .says h1 {
+    font-size: clamp(0px,6cqi,30px);
+  }
+  .says p {
+    margin-top: 4px;
+    font-size: clamp(15px,4.6cqi,18px);
+  }
+}
+@container (max-width:350px) {
+  .says {
+    --dot: 1px; /* leaves room for the wordmark */
+  }
+}
+/* the videos */
+.players {
   list-style: none;
   margin: 0;
   padding: 0;
   display: grid;
-  grid-template-columns: repeat(auto-fill,minmax(280px,1fr));
+  grid-template-columns: repeat(2,minmax(0,1fr));
   gap: 36px 28px;
-}
-.gallery li {
-  display: flex;
-  flex-direction: column;
-  align-items: center;
   text-align: center;
 }
-.fan {
-  position: relative;
-  display: block;
-  width: 100%;
-  height: 250px;
-  margin-bottom: 14px;
+.players .video {
+  padding: 0;
+  margin: 0 0 14px;
 }
-.fc {
-  position: absolute;
-  bottom: 6px;
-  left: 50%;
-  height: 205px;
-  aspect-ratio: var(--ar);
-  transform-origin: 50% 100%;
-  translate: -50% 0;
-}
-.fc .field {
-  height: 100%;
-  box-shadow: 0 1px 3px var(--edge),0 0 0 1px var(--edge),0 6px 18px -8px rgba(0,0,0,.35);
-}
-.fc.l {
-  rotate: -8deg;
-  translate: -84% 4px;
-}
-.fc.r {
-  rotate: 8deg;
-  translate: -16% 4px;
-}
-@media (prefers-reduced-motion:no-preference) {
-  .fc {
-    transition: rotate .25s ease,translate .25s ease;
+@container (max-width:760px) {
+  .players {
+    grid-template-columns: minmax(0,1fr);
+  }
+  .says,
+  .featured {
+    max-width: 480px;
+    margin-inline: auto;
   }
 }
-.fan:hover .fc.l {
-  rotate: -12deg;
-  translate: -98% 6px;
-}
-.fan:hover .fc.r {
-  rotate: 12deg;
-  translate: -2% 6px;
-}
-.fan:hover .fc.m {
-  translate: -50% -6px;
-}
-.gallery .t {
+.players .t {
   font: 400 24px/1.15 var(--title-font);
   color: var(--fg);
   text-decoration: none;
 }
-.gallery .t:hover {
+.players .t:hover {
   text-decoration: underline;
   text-underline-offset: 4px;
   text-decoration-thickness: 1px;
 }
-.gallery .m {
+.players .m {
+  display: block;
   font: 15px/1.4 var(--caption-font);
   color: var(--muted);
   margin: 4px 0 12px;
@@ -947,17 +1033,6 @@ dl.f .lines .canon {
   padding: 10px 12px 10px 0;
   border-bottom: 1px solid var(--rule);
   vertical-align: middle;
-}
-.ixtable .ixgroup th {
-  font: 400 20px/1.2 var(--title-font);
-  color: var(--fg);
-  padding: 26px 0 8px;
-}
-.ixgroup .n {
-  font: 400 13px var(--ui-font);
-  color: var(--muted);
-  margin-left: 8px;
-  font-variant-numeric: tabular-nums;
 }
 .ixtable .cov {
   display: block;

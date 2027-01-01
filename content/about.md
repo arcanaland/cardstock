@@ -2,13 +2,38 @@
 title: About
 ---
 
-This is a database of tarot decks that have been preserved and digitized in a standardized tarot deck format developed by Arcana Land. See the full [70-page PDF](https://github.com/arcanaland/specifications/releases/download/deck%2Fv2.0-rc.2/deck-v2.0-rc.2.pdf) for full details of the format.
+Tarot deck flip-throughs are some of my favorite videos on YouTube. This website was created to catalogue tarot decks from videos that I watch and to capture interesting information about them. I hope that this website is useful for others and that it can one day become a community resource that anyone can use and contribute to.
 
-### Download
+::: signature
+**Adam** from Arcana Land
+:::
 
-Note that the dataset contains only metadata and does not include any artwork.
+## Submission
+
+To add a tarot deck, please gather pertinent information such as its name and a link to a video flip through and either:
+
+1. Create an issue on [GitHub](https://github.com/arcanaland/tuckbox/issues/new/choose) (preferred); or
+2. Send an email to [contact@arcana.land](mailto:contact@arcana.land).
+
+### Decks with Color Palettes
+
+The color palettes in the database are made from tarot decks that I personally own. If you are a tarot deck creator and would like to send me a copy of your deck to list, please send an email to [contact@arcana.land](mailto:contact@arcana.land).
+
+Otherwise, if you have images of a tarot deck and are comfortable with Git and command-line tools, please follow these steps:
+
+1. Create a tarot deck in in the free desktop application [Tarot Canvas](https://docs.arcana.land/tarot-canvas/) for Mac and Linux (Windows coming soon!).
+2. Export it to a `.tarotdeck` file.
+3. Clone the GitHub repo [arcanaland/tuckbox](https://github.com/arcanaland/tuckbox) and follow its `README` to submit a pull request.
+
+Note that the `tuckbox` tool will strip the artwork from the submission and generate color palettes. The database itself does not contain any artwork.
+
+## Dataset
+
+All of the decks on this website have been digitized in a standardized tarot deck format. See the full [70-page PDF](https://github.com/arcanaland/specifications/releases/download/deck%2Fv2.0-rc.2/deck-v2.0-rc.2.pdf) for full details of the format.
 
 The data is freely available under the CC0-1.0 license. To cite this dataset, please use the following DOI: [10.5281/zenodo.25697163](https://doi.org/10.5281/zenodo.25697163).
+
+Note that the dataset contains only metadata and does not include any artwork or videos.
 
 {{ database-download }}
 

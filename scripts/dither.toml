@@ -9,6 +9,22 @@ crop = [215, 382, 405, 500]
 columns = 160
 silhouette = true
 
+[queen-of-swords]
+src = "S13-Queen-of-Swords.png"
+crop = [33, 78, 636, 642]
+columns = 180
+quad = [[-0.0177, 0], [0.9823, 0], [1.0007, 1], [0.0007, 1]]
+levels = [0.35, 0.95]
+blank = [[0, 655, 106, 100], [598, 590, 242, 200]] # the clouds
+silhouette = true
+
+[page-of-pentacles]
+src = "P11-Page-of-Pentacles.png"
+crop = [200, 150, 456, 395]
+columns = 120
+levels = [0.35, 0.95]
+blank = [[600, 140, 40, 23], [190, 270, 16, 30]] # specks
+
 [floor]
 layers = [
   { height = 480, density = 0.60, curve = 2.0, opacity = 0.35 },

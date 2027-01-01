@@ -22,6 +22,7 @@ from cardstock.content import CONTENT, Content
 from cardstock.curated import Curated, CuratedError, read_curated
 from cardstock.inputs import read_export
 from cardstock.look import Look
+from cardstock.pages.video import video
 from cardstock.render import TOML_TYPE, Site, SiteError
 
 # Thumbnails from earlier builds
@@ -45,7 +46,7 @@ Tuckbox = Annotated[
     Path | None,
     Parameter(help="A tuckbox checkout to build and watch, instead of --input"),
 ]
-CopyDir = Annotated[Path, Parameter(help="Directory of about.md, submit.md and curated.toml")]
+CopyDir = Annotated[Path, Parameter(help="Directory of about.md and curated.toml")]
 LookDir = Annotated[
     Path | None, Parameter(help="The shared look (web's look/): fonts, colours, the footer")
 ]
@@ -104,7 +105,7 @@ def _build(
             print(f"error: {e}", file=sys.stderr)
             return 1
     else:
-        problem = f"{curated_file}: no such file, so no deck is featured"
+        problem = f"{curated_file}: no such file, so the index has no videos"
         if strict:
             print(f"error: {problem}", file=sys.stderr)
             return 1
@@ -121,6 +122,10 @@ def _build(
     except SiteError as e:
         print(f"error: {e}", file=sys.stderr)
         return 1
+
+    for d in export.decks:
+        if d.uuid in curated.videos and video(site.materials, d) is None:
+            print(f"warning: {curated_file}: {d.name} has no video to play", file=sys.stderr)
 
     names = {d.uuid: d.name for d in export.decks}
 

@@ -11,8 +11,13 @@ STRINGS = {
     "deck format. The data is freely available under the CC0-1.0 license.",
     "rider-waite-smith-description": "The Rider-Waite-Smith tarot deck, with card meanings "
     "by Mark McElroy and commentary by Arthur E. Waite from The Pictorial Key to the Tarot.",
+    "deck-page-title-flip-through": "{deck} Deck Video Flip Through",
+    "deck-page-title": "{deck}",
+    "deck-description-video": "{deck} deck[ by {artist}][, published by {publisher}]. "
+    "Video, metadata and meanings.",
+    "deck-description": "{deck} deck[ by {artist}][, published by {publisher}]. "
+    "Metadata and meanings.",
     "card-page-title": "{card} Tarot Card Meaning",
-    # The deck page
     "card-back-heading": "Card Back",
     "no-buy-link": "Unavailable for purchase",
     "no-deck-rating": "",
@@ -21,7 +26,6 @@ STRINGS = {
     "buy-button": "Purchase",
     "get-heading": "Obtain tarot deck",
     "copy-permalink": "Copy permalink",
-    # The deck's deck.toml: its row under Identifiers, then the dialog that shows it
     "record-row": "Manifest",
     "record-github": "Hosted on GitHub",
     "record-close": "Close Record",
@@ -42,7 +46,6 @@ STRINGS = {
     "view-colors": "Cards",
     "creator-video-credit": "This video is by an independent creator.",
     # The wishlist
-    # The page's heading, and the label of the heart in the header
     "wishlist-heading": "Wishlist",
     "wishlist-button": "Save to Wishlist",
     "wishlist-empty": "Save decks to a local offline wishlist.",
@@ -135,9 +138,7 @@ STRINGS = {
     "pattern.land.arcana/pattern/tarot-de-marseille": "Marseille",
     "pattern.land.arcana/pattern/thoth": "Thoth",
     # The index
-    "index-gallery-label": "Featured Decks",
-    "index-group-art": "Full Artwork",
-    "index-group-palette": "Colors",
-    "index-group-metadata": "Metadata Only",
+    "index-headline": "Flip through the cards",
+    "index-videos-label": "Featured Videos",
     "index-colours-column": "Colors of the art",
 }

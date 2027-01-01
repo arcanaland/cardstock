@@ -18,11 +18,11 @@ def read(tmp_path: Path, text: str) -> Curated:
 def test_the_sites_own_file_is_valid() -> None:
     curated = read_curated(CONTENT / "curated.toml")
     assert curated.card_pages is not None
-    assert curated.featured
+    assert curated.videos
 
 
 def test_read_curated(tmp_path: Path) -> None:
-    curated = read(tmp_path, f'card_pages = "{A}"\nfeatured = ["{B}", "{A}"]')
+    curated = read(tmp_path, f'card_pages = "{A}"\nvideos = ["{B}", "{A}"]')
     assert curated == Curated(A, (B, A))
     assert curated.decks == (A, B)
     assert read(tmp_path, "") == Curated()
@@ -31,10 +31,10 @@ def test_read_curated(tmp_path: Path) -> None:
 @pytest.mark.parametrize(
     ("text", "problem"),
     [
-        ("featured = ]", "line 1"),
+        ("videos = ]", "line 1"),
         (f'fetured = ["{A}"]', "fetured"),
-        (f'featured = "{A}"', "not a deck's UUID"),
-        ("featured = [1]", "expected string"),
+        (f'videos = "{A}"', "not a deck's UUID"),
+        ("videos = [1]", "expected string"),
         ('card_pages = "thoth"', "'thoth' is not a deck's UUID"),
     ],
 )

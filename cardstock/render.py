@@ -27,7 +27,7 @@ TOML_TYPE = "text/plain; charset=utf-8"
 # Icons from Lucide (lucide.dev).
 ICONS = files("cardstock") / "static" / "icons" / "lucide"
 
-PROSE = (("submit", "/submit/", "Submit"), ("about", "/about/", "About"))
+PROSE = (("about", "/about/", "About"),)
 
 
 def icon(name: str, size: int) -> Markup:
@@ -146,9 +146,8 @@ class Site:
 
         slots = {"database-download": self.database_download()}
 
-        for name in ("about", "submit"):
+        for name, _, label in PROSE:
             prose = self.copy.page(name, slots)
-            label = next(label for key, _, label in PROSE if key == name)
             pages.append(
                 self._page(
                     out,
@@ -157,7 +156,7 @@ class Site:
                     current=name,
                     title=prose.title or label,
                     html=prose.html,
-                    summary=self.copy.label("about-description") if name == "about" else None,
+                    summary=self.copy.label(f"{name}-description"),
                 )
             )
 
@@ -232,6 +231,7 @@ class Site:
             page = self.materials.deck_url(self.materials.card_pages.deck)
             short = ("/major", "/minor", *(f"/minor/{suit}" for suit in SUITS))
             lines += [f"{path} {page} 302\n" for path in short]
+        lines.append("/submit /about/ 301\n")  # it was a page once
         (out / "_redirects").write_text("".join(lines))
 
     def _page(self, out: Path, path: str, template: str, **context: object) -> Path:

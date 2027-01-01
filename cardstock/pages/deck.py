@@ -2,7 +2,6 @@
 
 import re
 from dataclasses import dataclass, replace
-from urllib.parse import parse_qs, urlsplit
 
 from markupsafe import Markup
 
@@ -10,8 +9,8 @@ from cardstock.arcana import Card, Deck, seat
 from cardstock.art import Art
 from cardstock.color import gradient
 from cardstock.commentary import Text
-from cardstock.content import description
-from cardstock.formats import host
+from cardstock.content import description, fill
+from cardstock.formats import host, year
 from cardstock.materials import Materials
 from cardstock.naming import major, renames, roster, same_tradition
 from cardstock.pages.rows import (
@@ -23,11 +22,10 @@ from cardstock.pages.rows import (
     oars_label,
     sources,
 )
+from cardstock.pages.video import Video, video
 from cardstock.record import FILE, highlight
 from cardstock.tiles import DEFAULT_ASPECT, Tile, bands, tile, with_variants
 from cardstock.urls import SITE, card_url, record_url
-
-YOUTUBE = {"youtube.com", "www.youtube.com", "m.youtube.com"}
 
 
 @dataclass(frozen=True)
@@ -41,33 +39,11 @@ class Meaning:
 
 
 @dataclass(frozen=True)
-class Video:
-    """What a deck's page plays."""
-
-    youtube_id: str
-    url: str  # the record's link to it
-    credit: Markup | None = None  # for one that isn't from the deck's publisher or artist
-
-
-@dataclass(frozen=True)
 class Strip:
     """A section's colors, on the list of a deck's names."""
 
     key: str
     background: str
-
-
-def youtube_id(url: str) -> str | None:
-    """The ID in a link to a YouTube video, or None for any other link."""
-    parts = urlsplit(url)
-    if parts.scheme not in ("http", "https"):
-        return None
-    found = ""
-    if parts.hostname == "youtu.be":
-        found = parts.path.removeprefix("/")
-    elif parts.hostname in YOUTUBE and parts.path == "/watch":
-        found = parse_qs(parts.query).get("v", [""])[0]
-    return found if re.fullmatch(r"[A-Za-z0-9_-]{11}", found) else None
 
 
 def _meanings(materials: Materials, deck: Deck) -> list[Meaning]:
@@ -103,16 +79,29 @@ def _tile(card: Card, deck: Deck, rws: Deck | None, art: Art | None) -> Tile:
     return replace(shown, usual=major(card, deck, rws, None).standard or "")
 
 
-def _video(materials: Materials, deck: Deck) -> Video | None:
-    """The official video, or else a creator's. A deck whose art is shown plays neither."""
-    if deck.uuid in materials.joined.art:
-        return None
-    official, creators = deck.official_video, deck.card_list
-    if official is not None and (found := youtube_id(official.url)) is not None:
-        return Video(found, official.url)
-    if creators is not None and (found := youtube_id(creators.url)) is not None:
-        return Video(found, creators.url, materials.copy.string("creator-video-credit"))
-    return None
+def _page_title(materials: Materials, deck: Deck, playing: Video | None) -> str:
+    """The <title>. Only a video that shows every card is called a flip-through."""
+    flip_through = playing is not None and playing.every_card
+    key = "deck-page-title-flip-through" if flip_through else "deck-page-title"
+    return fill(materials.copy.label(key), deck=deck.name)
+
+
+def _summary(materials: Materials, deck: Deck, playing: Video | None) -> str:
+    """The page's description, for search results and shared links."""
+    if deck.uuid == materials.curated.card_pages:
+        return materials.copy.label("rider-waite-smith-description")
+    key = "deck-description" if playing is None else "deck-description-video"
+    text = fill(
+        materials.copy.label(key),
+        deck=deck.name,
+        artist=deck.artist,
+        # Not twice, for a deck its artist published
+        publisher=None if deck.publisher == deck.artist else deck.publisher,
+        year=year(deck.published_date),
+        cards=str(deck.card_count),
+    )
+    # A name can end with a period of its own, e.g. "Inc."
+    return re.sub(r"(?<!\.)\.\.(?!\.)", ".", text)
 
 
 def context(materials: Materials, deck: Deck) -> dict[str, object]:
@@ -122,7 +111,7 @@ def context(materials: Materials, deck: Deck) -> dict[str, object]:
     if art is None and deck.has_colors:
         strips = [Strip(s.key, gradient(bands(s.cards))) for s in deck.sections]
     card_urls = materials.card_urls(deck)
-    video = _video(materials, deck)
+    playing = video(materials, deck)
     sections = [
         (
             s,
@@ -139,12 +128,12 @@ def context(materials: Materials, deck: Deck) -> dict[str, object]:
     release = materials.export.release
     image = next((t.large for t in tiles if t.large is not None), None)
     is_rws = deck.uuid == materials.curated.card_pages
-    summary = materials.copy.label("rider-waite-smith-description") if is_rws else None
 
     return {
         "current": "meanings" if materials.card_pages and is_rws else "index",
         "title": deck.name,
-        "summary": summary,
+        "page_title": _page_title(materials, deck, playing),
+        "summary": _summary(materials, deck, playing),
         "image": None if image is None else f"{SITE}{image}",
         "deck": deck,
         "ids": materials.deck_ids(deck),
@@ -156,7 +145,7 @@ def context(materials: Materials, deck: Deck) -> dict[str, object]:
         # In the order of the roster's suits
         "suit_strips": [s for s in strips if s.key != "major_arcana"],
         "switchable": bool(strips),
-        "video": video,
+        "video": playing,
         "row": gradient(bands(deck.cards)),
         "sections": sections,
         "backs": backs,
@@ -164,7 +153,7 @@ def context(materials: Materials, deck: Deck) -> dict[str, object]:
         "download": art.download if art else None,
         "buy_host": None if deck.buy is None else host(deck.buy),
         "details": details(deck, with_cards, renames(deck, materials.rws, with_cards))
-        + sources(deck, materials.copy, None if video is None else video.url),
+        + sources(deck, materials.copy, None if playing is None else playing.url),
         "rating": [Row(oars_label(k), v) for k, v in deck.rating],
         "rated": [
             (
