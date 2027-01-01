@@ -365,9 +365,9 @@ def test_the_deck_page_names_the_tradition(export: Path, tmp_path: Path) -> None
     assert row is not None
     note = re.search(rf'<div class="note" id="{row[1]}" popover>.*?</div>', deck)
     assert note is not None
-    marked = re.findall(r'<tr aria-current="true">.*?</tr>', note[0])
-    assert len(marked) == 1
-    assert "Waite-Smith</th><td>Strength</td><td>Justice</td>" in marked[0]
+    labelled = re.findall(r'<tr aria-current="true">.*?</tr>', note[0])
+    assert len(labelled) == 1
+    assert "Waite-Smith</th><td>Strength</td><td>Justice</td>" in labelled[0]
     assert note[0].count("<tr") == 4
     assert "<dt>Pattern</dt>" not in deck
 
@@ -540,13 +540,16 @@ def outside_record(html: str) -> str:
     return before + rest.partition("</dialog>")[2]
 
 
+def checked_against(source: str) -> str:
+    return f'\n[app."land.arcana.decks"]\ncard_list_source = "{source}"\n'
+
+
 def make_bare(export: Path, links: str, extra: str = "") -> Path:
     """A record without palettes. `links` are TOML tables, and `extra` ends the manifest."""
     manifest = MANIFEST.replace("links = [", f"links = [{links}, ").replace(
         "aspect_ratio = 0.57\n", 'packager = "A. Packager <a@example.com>"\n'
     )
-    app = '\n[app."land.arcana.decks"]\ndescribed_from = "A <source>"\n'
-    record = make_record(export, manifest=manifest + extra + app)
+    record = make_record(export, manifest=manifest + extra + checked_against("flip-through"))
     for palette in record.rglob("surrogate/**/*.toml"):
         palette.write_text("")
     return record
@@ -567,8 +570,7 @@ def test_a_deck_without_palettes_shows_its_video_and_no_cards(
     assert "Aspect ratio" not in html  # the record gives none
     assert "<dt>Rights</dt>" in html
     assert "<dt>Palettes</dt>" not in html
-    assert "A &lt;source&gt;" in html
-    assert "Personal copy" not in html
+    assert "<dd>Flip Through <" in html
     assert "A. Packager" not in outside_record(html)
     note = re.search(
         r'<dt><button class="term"[^>]* popovertarget="([^"]+)"[^>]*>Source<', html
@@ -627,13 +629,55 @@ def test_a_deck_with_palettes_has_a_player_unless_its_art_is_shown(
     assert 'id="major_arcana.00"' in html
 
 
-@pytest.mark.parametrize("with_art", [True, False])
-def test_only_a_deck_shown_as_palettes_is_from_a_personal_copy(
-    export: Path, tmp_path: Path, with_art: bool
+OFFICIAL_LABEL = '<span class="official">Official</span>'
+
+
+def source_row(html: str) -> str | None:
+    """What the Source row says, or None without the row."""
+    found = re.search(r">Source</button>.*?</dt><dd>(.*?)</dd>", html)
+    return None if found is None else str(found[1])
+
+
+@pytest.mark.parametrize(
+    ("links", "labelled"),
+    [
+        (OFFICIAL, True),
+        (CREATOR, False),
+        (f"{OFFICIAL}, {CREATOR}", False),  # the creator's shows the whole deck
+    ],
+)
+def test_only_an_official_flip_through_is_labelled(
+    export: Path, tmp_path: Path, links: str, labelled: bool
 ) -> None:
-    art = make_artwork(tmp_path / "ref") if with_art else None
-    html = (build(export, tmp_path, art) / "id" / UUID / "index.html").read_text()
-    assert ("<dd>Personal copy</dd>" in html) is not with_art
+    make_bare(export, links)
+    html = (build(export, tmp_path, None) / "id" / UUID / "index.html").read_text()
+    row = source_row(html)
+    assert row is not None
+    assert row.startswith("Flip Through")
+    assert (OFFICIAL_LABEL in row) is labelled
+    assert html.count(OFFICIAL_LABEL) == labelled
+
+
+def test_a_personal_copy_is_not_labelled_official(export: Path, tmp_path: Path) -> None:
+    manifest = MANIFEST.replace("links = [", f"links = [{OFFICIAL}, ")
+    make_record(export, manifest=manifest + checked_against("packager-owned-copy"))
+    html = (build(export, tmp_path, None) / "id" / UUID / "index.html").read_text()
+    assert source_row(html) == "Personal copy"
+
+
+@pytest.mark.parametrize(
+    "app",
+    [
+        "",  # as in tuckbox's older releases
+        '\n[app."land.arcana.decks"]\nswatch_source = "packager-owned-copy"\n',
+        checked_against("open-package"),
+        checked_against("a-later-value"),
+    ],
+)
+def test_no_other_source_has_a_row(export: Path, tmp_path: Path, app: str) -> None:
+    make_record(export, manifest=MANIFEST + app)
+    html = (build(export, tmp_path, None) / "id" / UUID / "index.html").read_text()
+    assert source_row(html) is None
 
 
 def test_a_creators_video_plays_with_a_credit(export: Path, tmp_path: Path) -> None:

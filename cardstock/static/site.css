@@ -604,6 +604,15 @@ dl.f dd {
   margin: 0;
   min-width: 0;
 }
+.official {
+  margin-left: 4px;
+  padding: 1px 6px;
+  border: 1px solid var(--rule);
+  border-radius: 4px;
+  color: var(--muted);
+  font-size: 11.5px;
+  white-space: nowrap;
+}
 dl.f .lines {
   list-style: none;
   margin: 0;

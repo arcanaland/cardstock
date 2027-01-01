@@ -19,12 +19,16 @@ from cardstock.formats import (
 
 PRODUCT_IDS = {"isbn": "ISBN", "publisher_sku": "Publisher SKU"}
 
+# The strings for tuckbox's values of card_list_source. Any other value has no row
+CARD_LIST_SOURCES = {"flip-through": "flip-through", "packager-owned-copy": "personal-copy"}
+
 
 @dataclass(frozen=True)
 class Row:
     label: str | Markup
     value: str | Markup
     note: Markup | None = None  # what the label means, which opens from it
+    official: bool = False  # from the deck's publisher or artist, which gets a label
 
 
 def oars_label(key: str) -> str:
@@ -125,21 +129,26 @@ def attribution(rights: Rights, with_art: bool, with_colors: bool = True) -> lis
     return rows
 
 
-def sources(deck: Deck, copy: Content, playing: str | None, with_art: bool) -> list[Row]:
+def sources(deck: Deck, copy: Content, playing: str | None) -> list[Row]:
     """How the record was created"""
 
     def unless_playing(to: Link | None) -> Markup | None:
         return None if to is None or to.url == playing else _titled_link(to)
 
-    source: str | Markup | None = deck.described_from
-    if source is None and deck.has_colors and not with_art:
-        source = copy.string("personal-copy")  # palettes are made from decks we own
-    rows: list[tuple[str, str | Markup | None]] = [
-        ("described-from", source),
+    rows = []
+    source = CARD_LIST_SOURCES.get(deck.card_list_source or "")
+    if source is not None:
+        # A flip-through is the card_list link, or the official video if there's no such link
+        official = (
+            source == "flip-through"
+            and deck.card_list is None
+            and deck.official_video is not None
+        )
+        note = copy.string("card-list-source-note")
+        rows.append(Row(copy.string("card-list-source"), copy.string(source), note, official))
+
+    links = [
         ("official-video", unless_playing(deck.official_video)),
         ("card-list", unless_playing(deck.card_list)),
     ]
-    notes = {"described-from": copy.string("described-from-note")}
-    return [
-        Row(copy.string(key), value, notes.get(key)) for key, value in rows if value is not None
-    ]
+    return rows + [Row(copy.string(key), to) for key, to in links if to is not None]

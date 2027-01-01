@@ -32,7 +32,7 @@
 {%- endmacro %}
 
 {% macro dl(rows) -%}
-<dl class="f">{% for r in rows %}<dt>{% if r.note %}{{ term("note-row-" ~ loop.index, r.label, r.note) }}{% else %}{{ r.label }}{% endif %}</dt><dd>{{ r.value }}</dd>{% endfor %}</dl>
+<dl class="f">{% for r in rows %}<dt>{% if r.note %}{{ term("note-row-" ~ loop.index, r.label, r.note) }}{% else %}{{ r.label }}{% endif %}</dt><dd>{{ r.value }}{% if r.official %} <span class="official">{{ copy.string("official") }}</span>{% endif %}</dd>{% endfor %}</dl>
 {%- endmacro %}
 
 {% macro keywords(text) -%}

@@ -164,7 +164,7 @@ def context(materials: Materials, deck: Deck) -> dict[str, object]:
         "download": art.download if art else None,
         "buy_host": None if deck.buy is None else host(deck.buy),
         "details": details(deck, with_cards, renames(deck, materials.rws, with_cards))
-        + sources(deck, materials.copy, None if video is None else video.url, art is not None),
+        + sources(deck, materials.copy, None if video is None else video.url),
         "rating": [Row(oars_label(k), v) for k, v in deck.rating],
         "rated": [
             (
