@@ -151,20 +151,22 @@ def name_parts(
 
 
 def major(card: Card, deck: Deck, rws: Deck | None, url: str | None) -> Named:
-    """A major's name in a deck, or a variant's, and the usual one if that's different.
-
-    An unnamed card has the usual name alone, or says that it's unnamed if there isn't one.
-    """
+    """A major's name in a deck"""
     key = card.key.split(":")[0]
     usual = {c.key: c.name for c in rws.cards} if rws is not None else {}
     at = None
+
     if rws is not None and key in CANONICAL_CARDS:
         at = seat(key, deck.pattern, rws.pattern)
+
     name, standard = card.name, usual.get(at or "")
+
     if standard is not None and at != key and name == usual[key]:
         name = ""  # the record has no name, and libarcana's is for another tradition
+
     if standard is not None and _bare(name) == _bare(standard):
         standard = None
+
     suffix = UNNAMED if card.unnamed and standard is None else ""
     return Named(name, standard, numeral(card.number), url, suffix)
 
