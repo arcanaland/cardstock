@@ -770,6 +770,14 @@ def test_a_decks_description_leaves_out_what_its_record_doesnt_have(
         assert f'<meta {tag} content="{shown}">' in html
 
 
+def test_the_index_counts_its_decks(export: Path, tmp_path: Path) -> None:
+    make_record(export, "21111111-1111-4111-8111-111111111111")
+    html = (build(export, tmp_path, None) / "index.html").read_text()
+    rows = html.count('<tr class="ixi"')
+    assert rows > 1
+    assert f'<span class="n">{rows}</span></h2>' in html
+
+
 def test_the_index_plays_the_chosen_videos_over_every_deck(
     export: Path, tmp_path: Path
 ) -> None:

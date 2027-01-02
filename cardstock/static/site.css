@@ -918,6 +918,19 @@ dl.f .lines .canon {
   color: var(--muted);
   font: 500 13px var(--ui-font);
 }
+.says + .ixdecks {
+  margin-top: 44px;
+}
+.ixdecks h2 {
+  margin: 0 0 14px;
+  font: 400 20px/1.2 var(--title-font);
+}
+.ixdecks h2 .n {
+  margin-left: 4px;
+  color: var(--muted);
+  font: 400 13px var(--ui-font);
+  font-variant-numeric: tabular-nums;
+}
 @container (max-width:760px) {
   .says {
     --content: min(100cqi,480px);
