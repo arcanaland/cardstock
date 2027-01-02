@@ -33,7 +33,7 @@ def _item(materials: Materials, deck: Deck) -> Item:
         year(deck.published_date),
         tradition(deck.pattern),
         gradient(row) if row else None,
-        video(materials, deck),
+        video(deck),
     )
 
 

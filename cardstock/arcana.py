@@ -86,6 +86,15 @@ class Link:
 
 
 @dataclass(frozen=True)
+class Recording:
+    """One of a record's videos. Later releases of tuckbox can have other values."""
+
+    url: str
+    posted_by: str  # "publisher", "artist" or "creator", who is anyone else
+    kind: str  # "flip-through" (shows every card), "trailer" or "partial"
+
+
+@dataclass(frozen=True)
 class Deck:
     uuid: str
     identifier: str
@@ -111,9 +120,8 @@ class Deck:
     artist_url: str | None
     publisher_url: str | None
     product_ids: tuple[tuple[str, str], ...]
-    card_list_source: str | None  # what the card list was checked against
-    official_video: Link | None  # posted by the deck's publisher or artist
-    card_list: Link | None  # shows or lists every card, posted by anyone
+    videos: tuple[Recording, ...]  # the preferred ones first
+    card_list: Link | None  # a page that shows or lists every card
     toml: str  # its deck.toml as written, comments included
 
     @property
@@ -202,10 +210,10 @@ def _rights(m: arcana.deck_metadata) -> Rights:
     return Rights(m.attribution, m.copyright, m.license, m.rights_status)
 
 
-def _card_list_source(manifest: dict[str, Any]) -> str | None:
-    """tuckbox's own key, which libarcana has no accessor for."""
-    found = manifest.get("app", {}).get("land.arcana.decks", {}).get("card_list_source")
-    return found if isinstance(found, str) else None
+def _videos(manifest: dict[str, Any]) -> tuple[Recording, ...]:
+    """tuckbox's own table, which libarcana has no accessor for."""
+    found = manifest.get("app", {}).get("land.arcana.decks", {}).get("videos", [])
+    return tuple(Recording(v["url"], v["posted_by"], v["kind"]) for v in found)
 
 
 def load_record(directory: Path) -> Deck:
@@ -297,8 +305,7 @@ def load_record(directory: Path) -> Deck:
         artist_url=link("artist"),
         publisher_url=link("publisher"),
         product_ids=tuple((p.scheme_name, p.value) for p in m.product_ids),
-        card_list_source=_card_list_source(manifest),
-        official_video=titled("x_official_video"),
+        videos=_videos(manifest),
         card_list=titled("x_card_list"),
         # Not source_toml(), which drops comments and sorts the keys
         toml=(directory / "deck.toml").read_bytes().decode(),

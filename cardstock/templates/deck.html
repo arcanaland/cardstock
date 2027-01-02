@@ -8,7 +8,7 @@
 <main class="wrap" style="--ar:{{ aspect }}">
   <div class="body{% if not with_cards %} bare{% endif %}">
     {% if video %}
-    <div class="video">{{ m.player(video, deck) }}</div>
+    <div class="video">{{ m.player(video, copy.label("video-player").replace("{deck}", deck.name)) }}</div>
     {% endif %}
     {% if switchable %}
     <div class="cards views">
@@ -68,6 +68,11 @@
       {% if deck.buy %}<a class="get{% if not download %} primary{% endif %}" href="{{ deck.buy }}" rel="noopener"><span>{{ copy.string("buy-button") }}</span>{{ icon("arrow-up-right", 14) }}</a><p class="getmeta">{{ buy_host }}</p>
       {% else %}<p class="getmeta">{{ copy.string("no-buy-link") }}</p>{% endif %}
       <button class="get wish" type="button" data-wish="{{ ids | join(' ') }}" aria-pressed="false" hidden>{{ icon("heart", 16) }}<span>{{ copy.string("wishlist-button") }}</span></button>
+
+      {% if trailer %}
+      <h2>{{ copy.string("trailer") }}</h2>
+      <div class="video">{{ m.player(trailer, copy.label("trailer") ~ ": " ~ deck.name) }}</div>
+      {% endif %}
 
       <h2>Details</h2>
       {{ m.dl(details) }}

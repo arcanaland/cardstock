@@ -19,8 +19,12 @@ from cardstock.formats import (
 
 PRODUCT_IDS = {"isbn": "ISBN", "publisher_sku": "Publisher SKU"}
 
-# The strings for tuckbox's values of card_list_source. Any other value has no row
-CARD_LIST_SOURCES = {"flip-through": "flip-through", "packager-owned-copy": "personal-copy"}
+# The strings for tuckbox's values of posted_by. Any other value has no row
+POSTED_BY = {
+    "publisher": "posted-by-publisher",
+    "artist": "posted-by-artist",
+    "creator": "posted-by-creator",
+}
 
 
 @dataclass(frozen=True)
@@ -129,26 +133,21 @@ def attribution(rights: Rights, with_art: bool, with_colors: bool = True) -> lis
     return rows
 
 
-def sources(deck: Deck, copy: Content, playing: str | None) -> list[Row]:
-    """How the record was created"""
-
-    def unless_playing(to: Link | None) -> Markup | None:
-        return None if to is None or to.url == playing else _titled_link(to)
-
+def watching(deck: Deck, copy: Content, playing: str | None) -> list[Row]:
+    """Who posted the deck's flip-through, and a link to its card list."""
     rows = []
-    source = CARD_LIST_SOURCES.get(deck.card_list_source or "")
-    if source is not None:
-        # A flip-through is the card_list link, or the official video if there's no such link
-        official = (
-            source == "flip-through"
-            and deck.card_list is None
-            and deck.official_video is not None
-        )
-        note = copy.string("card-list-source-note")
-        rows.append(Row(copy.string("card-list-source"), copy.string(source), note, official))
+    flip_throughs = [v for v in deck.videos if v.kind == "flip-through"]
+    # The one that plays, or the first if none of them can
+    shown = next(
+        (v for v in flip_throughs if v.url == playing), next(iter(flip_throughs), None)
+    )
+    if shown is not None and shown.posted_by in POSTED_BY:
+        who = copy.string(POSTED_BY[shown.posted_by])
+        value = who if shown.url == playing else link(shown.url, who)
+        official = shown.posted_by != "creator"
+        rows.append(Row(copy.string("flip-through"), value, official=official))
 
-    links = [
-        ("official-video", unless_playing(deck.official_video)),
-        ("card-list", unless_playing(deck.card_list)),
-    ]
-    return rows + [Row(copy.string(key), to) for key, to in links if to is not None]
+    card_list = _titled_link(deck.card_list)
+    if card_list is not None:
+        rows.append(Row(copy.string("card-list"), card_list))
+    return rows

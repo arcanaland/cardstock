@@ -1,6 +1,6 @@
 {# YouTube's own player, with nothing over it. It draws the thumbnail #}
-{% macro player(video, deck) -%}
-<iframe src="https://www.youtube-nocookie.com/embed/{{ video.youtube_id }}" title="{{ copy.label("video-player").replace("{deck}", deck.name) }}" loading="lazy" allow="encrypted-media; fullscreen; picture-in-picture" referrerpolicy="strict-origin-when-cross-origin"></iframe>{% if video.credit %}<p>{{ video.credit }}</p>{% endif %}
+{% macro player(video, title) -%}
+<iframe src="https://www.youtube-nocookie.com/embed/{{ video.youtube_id }}" title="{{ title }}" loading="lazy" allow="encrypted-media; fullscreen; picture-in-picture" referrerpolicy="strict-origin-when-cross-origin"></iframe>
 {%- endmacro %}
 
 {% macro byline(it) -%}
@@ -40,13 +40,13 @@
 <a class="pool" href="#{{ s.key }}" tabindex="-1" aria-hidden="true" style="background:{{ s.background }}"></a>
 {%- endmacro %}
 
-{# What the check-mark in a row means, as the last line of the row's note #}
+{# What the check-mark in a row means, as the row's note #}
 {% macro official_legend() -%}
 <div class="legend">{{ icon("check", 14) }}{{ copy.string("official-mark") }}</div>
 {%- endmacro %}
 
 {% macro dl(rows) -%}
-<dl class="f">{% for r in rows %}<dt>{% if r.note %}{{ term("note-row-" ~ loop.index, r.label, r.note ~ (official_legend() if r.official else "")) }}{% else %}{{ r.label }}{% endif %}</dt><dd>{{ r.value }}{% if r.official %} <span class="official">{{ icon("check", 14) }}<span class="sr">{{ copy.string("official-mark") }}</span></span>{% endif %}</dd>{% endfor %}</dl>
+<dl class="f">{% for r in rows %}<dt>{% if r.note or r.official %}{{ term("note-row-" ~ loop.index, r.label, r.note or official_legend()) }}{% else %}{{ r.label }}{% endif %}</dt><dd>{{ r.value }}{% if r.official %} <span class="official">{{ icon("check", 14) }}<span class="sr">{{ copy.string("official-mark") }}</span></span>{% endif %}</dd>{% endfor %}</dl>
 {%- endmacro %}
 
 {% macro keywords(text) -%}

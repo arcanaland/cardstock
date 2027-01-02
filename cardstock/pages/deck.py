@@ -20,9 +20,9 @@ from cardstock.pages.rows import (
     card_label,
     details,
     oars_label,
-    sources,
+    watching,
 )
-from cardstock.pages.video import Video, video
+from cardstock.pages.video import Video, trailer, video
 from cardstock.record import FILE, highlight
 from cardstock.tiles import DEFAULT_ASPECT, Tile, bands, tile, with_variants
 from cardstock.urls import SITE, card_url, record_url
@@ -81,7 +81,7 @@ def _tile(card: Card, deck: Deck, rws: Deck | None, art: Art | None) -> Tile:
 
 def _page_title(materials: Materials, deck: Deck, playing: Video | None) -> str:
     """The <title>. Only a video that shows every card is called a flip-through."""
-    flip_through = playing is not None and playing.every_card
+    flip_through = playing is not None and playing.kind == "flip-through"
     key = "deck-page-title-flip-through" if flip_through else "deck-page-title"
     return fill(materials.copy.label(key), deck=deck.name)
 
@@ -111,7 +111,7 @@ def context(materials: Materials, deck: Deck) -> dict[str, object]:
     if art is None and deck.has_colors:
         strips = [Strip(s.key, gradient(bands(s.cards))) for s in deck.sections]
     card_urls = materials.card_urls(deck)
-    playing = video(materials, deck)
+    playing = video(deck)
     sections = [
         (
             s,
@@ -146,6 +146,7 @@ def context(materials: Materials, deck: Deck) -> dict[str, object]:
         "suit_strips": [s for s in strips if s.key != "major_arcana"],
         "switchable": bool(strips),
         "video": playing,
+        "trailer": trailer(deck),
         "row": gradient(bands(deck.cards)),
         "sections": sections,
         "backs": backs,
@@ -153,7 +154,7 @@ def context(materials: Materials, deck: Deck) -> dict[str, object]:
         "download": art.download if art else None,
         "buy_host": None if deck.buy is None else host(deck.buy),
         "details": details(deck, with_cards, renames(deck, materials.rws, with_cards))
-        + sources(deck, materials.copy, None if playing is None else playing.url),
+        + watching(deck, materials.copy, None if playing is None else playing.url),
         "rating": [Row(oars_label(k), v) for k, v in deck.rating],
         "rated": [
             (
