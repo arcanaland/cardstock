@@ -4,7 +4,9 @@
 {% block body %}
 {% if with_cards %}<div class="pool bleed" style="background:{{ row }}"></div>
 {% endif %}
-<div class="wrap hero"><h1>{{ deck.name }}</h1></div>
+{% if is_rws %}<h1 class="sr">{{ deck.name }}</h1>
+{% else %}<div class="wrap hero"><h1>{{ deck.name }}</h1></div>
+{% endif %}
 <main class="wrap" style="--ar:{{ aspect }}">
   <div class="body{% if not with_cards %} bare{% endif %}">
     {% if video %}

@@ -218,6 +218,10 @@ html {
   margin: 0;
   letter-spacing: -.01em;
 }
+/* The Rider-Waite-Smith deck's page doesn't show its name */
+h1.sr + main {
+  padding-top: 36px;
+}
 .body {
   display: grid;
   grid-template: auto 1fr / 300px minmax(0,1fr);

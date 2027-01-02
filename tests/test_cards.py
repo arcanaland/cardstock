@@ -58,6 +58,12 @@ def test_every_card_has_a_page_at_its_id(site: Path) -> None:
         assert f"Light of {key}." in page(site, card_url(key))
 
 
+def test_only_the_rider_waite_smith_page_hides_its_name(site: Path) -> None:
+    assert '<h1 class="sr">' in page(site, "/rws/")
+    assert 'class="wrap hero"' not in page(site, "/rws/")
+    assert '<div class="wrap hero"><h1>' in page(site, "/marseille/")
+
+
 def test_a_majors_page_has_its_numeral(site: Path) -> None:
     def heading(key: str) -> str:
         return page(site, card_url(key)).split("<article>")[1].split("<h1>")[0].strip()
