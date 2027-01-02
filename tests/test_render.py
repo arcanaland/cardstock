@@ -4,6 +4,7 @@ from pathlib import Path
 import pytest
 
 from cardstock.art import join
+from cardstock.channels import Channel, Channels
 from cardstock.content import CONTENT, Content
 from cardstock.curated import Curated
 from cardstock.formats import long_date, numeral
@@ -23,12 +24,19 @@ def build(
     look: Path | None = None,
     copy: Path | None = None,
     curated: Curated | None = None,
+    channels: Channels | None = None,
 ) -> Path:
     e = read_export(export)
     out = tmp_path / "site"
-    Site(e, join(list(e.decks), art), Content(copy), Look(look), curated or Curated()).write(
-        out
+    site = Site(
+        e,
+        join(list(e.decks), art),
+        Content(copy),
+        Look(look),
+        curated or Curated(),
+        channels=channels,
     )
+    site.write(out)
     return out
 
 
@@ -488,6 +496,7 @@ VIDEO = "https://www.youtube.com/watch?v=abcdefghi-1"
 
 CREATOR_URL = "https://youtu.be/creator-vid"
 TRAILER_URL = "https://youtu.be/trailer-vid"
+CHANNEL = Channel("@The_Cave", "UC" + "a" * 22)
 
 
 def listed(url: str, posted_by: str = "publisher", kind: str = "flip-through") -> str:
@@ -638,6 +647,23 @@ def test_a_flip_through_that_cant_play_is_a_link(export: Path, tmp_path: Path) -
     row = flip_through_row(html)
     assert row is not None
     assert row.startswith('<a href="https://example.com/v" rel="noopener">Publisher</a>')
+
+
+@pytest.mark.parametrize(
+    ("posted_by", "shown"),
+    [
+        ("creator", f'<a href="{CHANNEL.url}" rel="noopener">@The_Cave</a>'),
+        ("publisher", "Publisher"),  # an official video keeps its label
+    ],
+)
+def test_a_creators_row_links_their_channel(
+    export: Path, tmp_path: Path, posted_by: str, shown: str
+) -> None:
+    make_record(export, manifest=MANIFEST + listed(CREATOR_URL, posted_by))
+    out = build(export, tmp_path, None, channels={"creator-vid": CHANNEL})
+    row = flip_through_row((out / "id" / UUID / "index.html").read_text())
+    assert row is not None
+    assert row.startswith(shown)
 
 
 def test_a_creators_video_plays_only_on_its_page(export: Path, tmp_path: Path) -> None:

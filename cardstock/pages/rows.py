@@ -6,6 +6,7 @@ from dataclasses import dataclass
 from markupsafe import Markup
 
 from cardstock.arcana import Card, Deck, Link, Rights
+from cardstock.channels import Channel
 from cardstock.content import Content
 from cardstock.formats import (
     SEATED_AT_8_AND_11,
@@ -133,8 +134,13 @@ def attribution(rights: Rights, with_art: bool, with_colors: bool = True) -> lis
     return rows
 
 
-def watching(deck: Deck, copy: Content, playing: str | None) -> list[Row]:
-    """Who posted the deck's flip-through, and a link to its card list."""
+def watching(
+    deck: Deck, copy: Content, playing: str | None, channel: Channel | None
+) -> list[Row]:
+    """Who posted the deck's flip-through, and a link to its card list.
+
+    `channel` is the one that posted the video that plays, if we know it.
+    """
     rows = []
     flip_throughs = [v for v in deck.videos if v.kind == "flip-through"]
     # The one that plays, or the first if none of them can
@@ -145,6 +151,8 @@ def watching(deck: Deck, copy: Content, playing: str | None) -> list[Row]:
         who = copy.string(POSTED_BY[shown.posted_by])
         value = who if shown.url == playing else link(shown.url, who)
         official = shown.posted_by != "creator"
+        if not official and shown.url == playing and channel is not None:
+            value = link(channel.url, channel.handle)
         rows.append(Row(copy.string("flip-through"), value, official=official))
 
     card_list = _titled_link(deck.card_list)

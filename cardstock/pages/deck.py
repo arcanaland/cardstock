@@ -112,6 +112,7 @@ def context(materials: Materials, deck: Deck) -> dict[str, object]:
         strips = [Strip(s.key, gradient(bands(s.cards))) for s in deck.sections]
     card_urls = materials.card_urls(deck)
     playing = video(deck)
+    channel = None if playing is None else materials.channels.get(playing.youtube_id)
     sections = [
         (
             s,
@@ -155,7 +156,7 @@ def context(materials: Materials, deck: Deck) -> dict[str, object]:
         "download": art.download if art else None,
         "buy_host": None if deck.buy is None else host(deck.buy),
         "details": details(deck, with_cards, renames(deck, materials.rws, with_cards))
-        + watching(deck, materials.copy, None if playing is None else playing.url),
+        + watching(deck, materials.copy, None if playing is None else playing.url, channel),
         "rating": [Row(oars_label(k), v) for k, v in deck.rating],
         "rated": [
             (

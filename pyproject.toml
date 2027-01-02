@@ -56,7 +56,7 @@ layers = [
     "render",
     "pages",
     "materials | naming | tiles",
-    "art | commentary | content | curated | inputs | look",
+    "art | channels | commentary | content | curated | inputs | look",
     "arcana | color | formats | record | strings | thumbnails | urls",
 ]
 

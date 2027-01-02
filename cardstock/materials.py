@@ -6,6 +6,7 @@ from markupsafe import Markup
 
 from cardstock.arcana import CANONICAL_CARDS, Card, Deck, seat
 from cardstock.art import Join
+from cardstock.channels import Channels
 from cardstock.commentary import Commentaries
 from cardstock.content import Content
 from cardstock.curated import Curated
@@ -30,6 +31,7 @@ class Materials:
     curated: Curated
     rws: Deck | None  # has the usual names, even in a site with no card pages
     card_pages: CardPages | None
+    channels: Channels
 
     def deck_url(self, deck: Deck) -> str:
         """A deck's page: /<name>/, or its permanent path when the export has no names."""

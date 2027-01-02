@@ -49,6 +49,10 @@ fetch-esoterica repo="../esoterica":
     rm -rf inputs/esoterica && mkdir -p inputs/esoterica
     cp {{repo}}/sources/mcelroy/dist/mcelroy-*.toml {{repo}}/sources/waite/dist/waite-*.toml inputs/esoterica/
 
+# Look up the channels of creators' videos with yt-dlp, for content/channels.toml
+fetch-channels records="inputs/tuckbox/records":
+    uv run --frozen python -m scripts.fetch_channels {{records}}
+
 # Regenerate the dithered card art (default: with the sibling web checkout's script and scans)
 dither web="../web":
     #!/bin/bash

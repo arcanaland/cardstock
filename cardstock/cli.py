@@ -17,12 +17,13 @@ from cyclopts import App, Parameter
 
 from cardstock.arcana import PackageError
 from cardstock.art import join
+from cardstock.channels import ChannelsError, read_channels
 from cardstock.commentary import read_commentaries
 from cardstock.content import CONTENT, Content
 from cardstock.curated import Curated, CuratedError, read_curated
 from cardstock.inputs import read_export
 from cardstock.look import Look
-from cardstock.pages.video import video
+from cardstock.pages.video import video, youtube_id
 from cardstock.render import TOML_TYPE, Site, SiteError
 
 # Thumbnails from earlier builds
@@ -46,7 +47,9 @@ Tuckbox = Annotated[
     Path | None,
     Parameter(help="A tuckbox checkout to build and watch, instead of --input"),
 ]
-CopyDir = Annotated[Path, Parameter(help="Directory of about.md and curated.toml")]
+CopyDir = Annotated[
+    Path, Parameter(help="Directory of about.md, curated.toml and channels.toml")
+]
 LookDir = Annotated[
     Path | None, Parameter(help="The shared look (web's look/): fonts, colours, the footer")
 ]
@@ -115,9 +118,16 @@ def _build(
         if not any(d.uuid == uuid for d in export.decks):
             print(f"warning: {curated_file}: no deck {uuid} in {input}", file=sys.stderr)
 
+    channels_file = copy / "channels.toml"
+    try:
+        channels = read_channels(channels_file)
+    except ChannelsError as e:
+        print(f"error: {e}", file=sys.stderr)
+        return 1
+
     joined = join(list(export.decks), art)
     try:
-        site = Site(export, joined, Content(copy), Look(look), curated, commentaries)
+        site = Site(export, joined, Content(copy), Look(look), curated, commentaries, channels)
         pages = site.write(out, CACHE)
     except SiteError as e:
         print(f"error: {e}", file=sys.stderr)
@@ -126,6 +136,12 @@ def _build(
     for d in export.decks:
         if d.uuid in curated.videos and video(d) is None:
             print(f"warning: {curated_file}: {d.name} has no video to play", file=sys.stderr)
+
+    for d in export.decks:
+        for v in d.videos:
+            found = youtube_id(v.url)
+            if v.posted_by == "creator" and found is not None and found not in channels:
+                print(f"warning: {channels_file}: no {found}, for {d.name}", file=sys.stderr)
 
     names = {d.uuid: d.name for d in export.decks}
 

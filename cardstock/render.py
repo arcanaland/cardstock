@@ -10,6 +10,7 @@ from markupsafe import Markup, escape
 from cardstock import thumbnails
 from cardstock.arcana import CANONICAL_CARDS, SUITS
 from cardstock.art import ASSETS, IMAGE_SUFFIXES, Join
+from cardstock.channels import Channels
 from cardstock.commentary import REVERSED, Commentaries
 from cardstock.content import Content
 from cardstock.curated import Curated
@@ -51,6 +52,7 @@ class Site:
         look: Look,
         curated: Curated,
         commentaries: Commentaries | None = None,
+        channels: Channels | None = None,
     ) -> None:
         rws = next((d for d in export.decks if d.uuid == curated.card_pages), None)
         card_pages = None
@@ -60,7 +62,9 @@ class Site:
             if gone := set(CANONICAL_CARDS) - {c.key for c in rws.cards}:
                 raise SiteError(f"{rws.name} has no {', '.join(sorted(gone))}")
             card_pages = CardPages(rws, commentaries)
-        self.materials = Materials(export, joined, copy, curated, rws, card_pages)
+        self.materials = Materials(
+            export, joined, copy, curated, rws, card_pages, channels or {}
+        )
         self.copy = copy
         self.look = look
         # page -> the keys and files whose placeholders it shows, as of the last write

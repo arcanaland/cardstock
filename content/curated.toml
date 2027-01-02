@@ -1,8 +1,7 @@
-# For the meanings pages
 card_pages = "8c5dff9f-aa7b-4e6f-9eb8-0d59abce32e9" # Rider-Waite-Smith Tarot
 
-# Decks whose videos play at the top of the index
+# Featured Videos
 videos = [
-    "a8cc48de-9d87-4c17-a108-ada967f1dcf3", # Bee Tarot
-    "a68acba9-8606-4899-af33-0ec2ff98f221", # Magical Hours Tarot
+    "99915045-8b23-44b2-bf44-bc7fcf29518b", # The Sealed Path Tarot
+    "02639103-170b-4a35-9980-d4c5114cbbfd", # The Hedgewitch Tarot
 ]

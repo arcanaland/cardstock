@@ -9,7 +9,7 @@ import pytest
 from cardstock import cli, content
 from cardstock.cli import build, serve
 from cardstock.content import TAG
-from tests.conftest import make_names
+from tests.conftest import MANIFEST, make_names, make_record
 
 
 @pytest.fixture
@@ -126,6 +126,28 @@ def test_a_curated_deck_that_is_not_in_the_export_is_only_a_warning(
     (copy / "curated.toml").write_text(f'videos = ["{missing}"]\n')
     assert run(export, copy) == 0
     assert f"no deck {missing}" in capsys.readouterr().err
+
+
+def test_a_bad_channels_file_fails_any_build(
+    export: Path, copy: Path, capsys: pytest.CaptureFixture[str]
+) -> None:
+    make_names(export)
+    (copy / "channels.toml").write_text('[creator-vid]\nhandle = "Cave"\nchannel = "UC"\n')
+    assert run(export, copy, strict=False) == 1
+    assert "channels.toml: 'Cave' is not a handle" in capsys.readouterr().err
+
+
+def test_a_creator_without_a_channel_is_only_a_warning(
+    export: Path, copy: Path, capsys: pytest.CaptureFixture[str]
+) -> None:
+    video = (
+        '\n[[app."land.arcana.decks".videos]]\nurl = "https://youtu.be/creator-vid"\n'
+        'posted_by = "creator"\nkind = "flip-through"\n'
+    )
+    make_record(export, manifest=MANIFEST + video)
+    make_names(export)
+    assert run(export, copy) == 0
+    assert "channels.toml: no creator-vid" in capsys.readouterr().err
 
 
 @pytest.fixture
