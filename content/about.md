@@ -10,7 +10,7 @@ Tarot deck flip-throughs are some of my favorite videos on YouTube. This website
 
 ## Submission
 
-To add a tarot deck, please send a video of a full deck flip through by either:
+To add a tarot deck, please send a video of a full deck flip-through by either:
 
 1. Creating an issue on [GitHub](https://github.com/arcanaland/tuckbox/issues/new/choose) (preferred); or
 2. Sending an email to [contact@arcana.land](mailto:contact@arcana.land).

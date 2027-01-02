@@ -587,8 +587,8 @@ OFFICIAL_MARK = '<span class="official">'
 
 
 def flip_through_row(html: str) -> str | None:
-    """What the Flip Through row says, or None without the row."""
-    found = re.search(r"<dt>(?:<button[^>]*>)?Flip Through\b.*?</dt><dd>(.*?)</dd>", html)
+    """What the Flip-Through row says, or None without the row."""
+    found = re.search(r"<dt>(?:<button[^>]*>)?Flip-Through\b.*?</dt><dd>(.*?)</dd>", html)
     return None if found is None else str(found[1])
 
 

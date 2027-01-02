@@ -44,7 +44,7 @@ def context(materials: Materials) -> dict[str, object]:
 
     return {
         "current": "index",
-        "title": None,
+        "title": materials.copy.label("index-page-title"),
         "summary": materials.copy.label("home-description"),
         "players": [it for it in players if it.video],
         "items": sorted(items, key=lambda it: it.deck.name.casefold()),

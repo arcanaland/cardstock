@@ -82,6 +82,7 @@ def test_strings_lists_exactly_the_strings_the_site_uses() -> None:
     templates = "".join(p.read_text() for p in (package / "templates").glob("*.html"))
     used = set(re.findall(r"""copy\.(?:string|label)\(["']([\w-]+)["']\)""", templates))
     # The keys that are not written out in a template
+    used |= {"index-page-title"}
     used |= {"deck-page-title", "deck-page-title-flip-through"}
     used |= {"deck-description", "deck-description-video"}
     used |= {"flip-through", "card-list"}

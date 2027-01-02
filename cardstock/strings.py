@@ -5,13 +5,12 @@ STRINGS = {
     "theme-to-light": "Light mode",
     "theme-to-dark": "Dark mode",
     "menu-label": "Menu",
-    "home-description": "A database of tarot decks that have been preserved and digitized in a "
-    "standardized format. Our goal is to make digital tarot accessible, open and free.",
+    "home-description": "Tarot deck video flip-throughs and community database.",
     "about-description": "A database of tarot decks in Arcana Land's standardized tarot "
     "deck format. The data is freely available under the CC0-1.0 license.",
     "rider-waite-smith-description": "The Rider-Waite-Smith tarot deck, with card meanings "
     "by Mark McElroy and commentary by Arthur E. Waite from The Pictorial Key to the Tarot.",
-    "deck-page-title-flip-through": "{deck} Deck Video Flip Through",
+    "deck-page-title-flip-through": "{deck} Deck Video Flip-Through",
     "deck-page-title": "{deck}",
     "deck-description-video": "{deck} deck[ by {artist}][, published by {publisher}]. "
     "Video, metadata and meanings.",
@@ -29,7 +28,7 @@ STRINGS = {
     "record-row": "Manifest",
     "record-github": "Hosted on GitHub",
     "record-close": "Close Record",
-    "flip-through": "Flip Through",
+    "flip-through": "Flip-Through",
     "posted-by-publisher": "Publisher",
     "posted-by-artist": "Artist",
     "posted-by-creator": "Independent creator",
@@ -137,6 +136,7 @@ STRINGS = {
     "pattern.land.arcana/pattern/tarot-de-marseille": "Marseille",
     "pattern.land.arcana/pattern/thoth": "Thoth",
     # The index
+    "index-page-title": "Tarot Deck Flip-Throughs",
     "index-headline": "Flip through the cards",
     "index-videos-label": "Featured Videos",
     "index-colours-column": "Colors of the art",
