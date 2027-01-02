@@ -273,13 +273,11 @@ def test_the_swirl_heads_the_about_page_and_not_the_index(
     assert (out / "_/look/swirl.js").is_file()
 
 
-def test_the_swirl_heads_a_deck_only_without_palettes(
-    export: Path, tmp_path: Path, look: Path
-) -> None:
-    page = Path("id", UUID, "index.html")
-    assert "swirl.js" not in (build(export, tmp_path, None, look) / page).read_text()
+def test_a_deck_without_palettes_has_no_band(export: Path, tmp_path: Path, look: Path) -> None:
     make_bare(export, f'{{ rel = "x_official_video", url = "{VIDEO}" }}')
-    assert "swirl.js" in (build(export, tmp_path, None, look) / page).read_text()
+    html = (build(export, tmp_path, None, look) / "id" / UUID / "index.html").read_text()
+    assert "swirl.js" not in html
+    assert 'class="pool bleed"' not in html
 
 
 def test_without_the_look_there_is_no_swirl(export: Path, tmp_path: Path) -> None:
