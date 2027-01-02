@@ -10,10 +10,10 @@ Tarot deck flip-throughs are some of my favorite videos on YouTube. This website
 
 ## Submission
 
-To add a tarot deck, please gather pertinent information such as its name and a link to a video flip through and either:
+To add a tarot deck, please send a video of a full deck flip through by either:
 
-1. Create an issue on [GitHub](https://github.com/arcanaland/tuckbox/issues/new/choose) (preferred); or
-2. Send an email to [contact@arcana.land](mailto:contact@arcana.land).
+1. Creating an issue on [GitHub](https://github.com/arcanaland/tuckbox/issues/new/choose) (preferred); or
+2. Sending an email to [contact@arcana.land](mailto:contact@arcana.land).
 
 ### Decks with Color Palettes
 
@@ -21,7 +21,7 @@ The color palettes in the database are made from tarot decks that I personally o
 
 Otherwise, if you have images of a tarot deck and are comfortable with Git and command-line tools, please follow these steps:
 
-1. Create a tarot deck in in the free desktop application [Tarot Canvas](https://docs.arcana.land/tarot-canvas/) for Mac and Linux (Windows coming soon!).
+1. Create a tarot deck in the free desktop application [Tarot Canvas](https://docs.arcana.land/tarot-canvas/) for Mac and Linux (Windows coming soon!).
 2. Export it to a `.tarotdeck` file.
 3. Clone the GitHub repo [arcanaland/tuckbox](https://github.com/arcanaland/tuckbox) and follow its `README` to submit a pull request.
 

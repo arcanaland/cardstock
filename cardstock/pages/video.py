@@ -2,10 +2,7 @@ import re
 from dataclasses import dataclass
 from urllib.parse import parse_qs, urlsplit
 
-from markupsafe import Markup
-
 from cardstock.arcana import Deck
-from cardstock.materials import Materials
 
 YOUTUBE = {"youtube.com", "www.youtube.com", "m.youtube.com"}
 
@@ -14,8 +11,7 @@ YOUTUBE = {"youtube.com", "www.youtube.com", "m.youtube.com"}
 class Video:
     youtube_id: str
     url: str  # the record's link to it
-    every_card: bool  # the record says that it shows the whole deck
-    credit: Markup | None = None  # for one that isn't from the deck's publisher or artist
+    kind: str  # as in the record, e.g. "flip-through"
 
 
 def youtube_id(url: str) -> str | None:
@@ -31,19 +27,25 @@ def youtube_id(url: str) -> str | None:
     return found if re.fullmatch(r"[A-Za-z0-9_-]{11}", found) else None
 
 
-def video(materials: Materials, deck: Deck) -> Video | None:
-    """The official video or a creator's."""
-    if deck.uuid in materials.joined.art:
+def _playable(deck: Deck) -> list[Video]:
+    """The deck's videos that are on YouTube, in the record's order."""
+    return [
+        Video(found, v.url, v.kind)
+        for v in deck.videos
+        if (found := youtube_id(v.url)) is not None
+    ]
+
+
+def video(deck: Deck) -> Video | None:
+    """What the main player plays: the first flip-through, or the first video without one."""
+    videos = _playable(deck)
+    flip_throughs = (v for v in videos if v.kind == "flip-through")
+    return next(flip_throughs, videos[0] if videos else None)
+
+
+def trailer(deck: Deck) -> Video | None:
+    """The first trailer, for a smaller player, unless a trailer is in the main one."""
+    playing = video(deck)
+    if playing is None or playing.kind == "trailer":
         return None
-
-    official, creators = deck.official_video, deck.card_list
-    if official is not None and (found := youtube_id(official.url)) is not None:
-        # With a card_list link too, that one is the flip-through
-        every_card = deck.card_list_source == "flip-through" and creators is None
-        return Video(found, official.url, every_card)
-
-    if creators is not None and (found := youtube_id(creators.url)) is not None:
-        credit = materials.copy.string("creator-video-credit")
-        return Video(found, creators.url, True, credit)
-
-    return None
+    return next((v for v in _playable(deck) if v.kind == "trailer"), None)

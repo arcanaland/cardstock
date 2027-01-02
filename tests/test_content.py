@@ -84,12 +84,12 @@ def test_strings_lists_exactly_the_strings_the_site_uses() -> None:
     # The keys that are not written out in a template
     used |= {"deck-page-title", "deck-page-title-flip-through"}
     used |= {"deck-description", "deck-description-video"}
-    used |= {"card-list-source", "card-list-source-note", "official-video", "card-list"}
-    used |= {"flip-through", "personal-copy"}
+    used |= {"flip-through", "card-list"}
+    used |= {"posted-by-publisher", "posted-by-artist", "posted-by-creator"}
     used |= {"nav-meanings", "reseated"}
     used |= {"reversed.text", "reversed_label"}
     used |= {"home-description", "about-description", "rider-waite-smith-description"}
-    used |= {"card-page-title", "creator-video-credit"}
+    used |= {"card-page-title"}
     used |= {"suits", "courts", "pips", "extra-rank"}
     used |= {"names-suit", "names-rank", "names-decks"}
     used |= {*ROWS, *ADVICE, *DIVINATION, *CORRESPONDENCES} - {"text"}  # it has no label

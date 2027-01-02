@@ -274,7 +274,7 @@ def test_the_swirl_heads_the_about_page_and_not_the_index(
 
 
 def test_a_deck_without_palettes_has_no_band(export: Path, tmp_path: Path, look: Path) -> None:
-    make_bare(export, f'{{ rel = "x_official_video", url = "{VIDEO}" }}')
+    make_bare(export)
     html = (build(export, tmp_path, None, look) / "id" / UUID / "index.html").read_text()
     assert "swirl.js" not in html
     assert 'class="pool bleed"' not in html
@@ -486,13 +486,31 @@ def test_every_file_a_page_loads_is_an_asset_that_exists(
 VIDEO = "https://www.youtube.com/watch?v=abcdefghi-1"
 
 
-def video(rel: str, url: str, title: str) -> str:
-    return f'{{ rel = "{rel}", url = "{url}", title = "{title}" }}'
-
-
-OFFICIAL = video("x_official_video", VIDEO, "Official")
 CREATOR_URL = "https://youtu.be/creator-vid"
-CREATOR = video("x_card_list", CREATOR_URL, "Creator")
+TRAILER_URL = "https://youtu.be/trailer-vid"
+
+
+def listed(url: str, posted_by: str = "publisher", kind: str = "flip-through") -> str:
+    """An entry in a record's videos."""
+    return (
+        '\n[[app."land.arcana.decks".videos]]\n'
+        f'url = "{url}"\nposted_by = "{posted_by}"\nkind = "{kind}"\n'
+    )
+
+
+OFFICIAL = listed(VIDEO)
+CREATOR = listed(CREATOR_URL, "creator")
+TRAILER = listed(TRAILER_URL, "artist", "trailer")
+
+
+def deck_page(export: Path, tmp_path: Path, art: Path | None = None) -> str:
+    return (build(export, tmp_path, art) / "id" / UUID / "index.html").read_text()
+
+
+def embedded(html: str) -> list[str]:
+    """The IDs of the videos with players, in order."""
+    found = re.findall(r'src="https://www\.youtube-nocookie\.com/embed/([^"]+)"', html)
+    return [str(x) for x in found]
 
 
 def outside_record(html: str) -> str:
@@ -501,16 +519,12 @@ def outside_record(html: str) -> str:
     return before + rest.partition("</dialog>")[2]
 
 
-def checked_against(source: str) -> str:
-    return f'\n[app."land.arcana.decks"]\ncard_list_source = "{source}"\n'
-
-
-def make_bare(export: Path, links: str, extra: str = "") -> Path:
-    """A record without palettes. `links` are TOML tables, and `extra` ends the manifest."""
-    manifest = MANIFEST.replace("links = [", f"links = [{links}, ").replace(
+def make_bare(export: Path, extra: str = "") -> Path:
+    """A record without palettes. `extra` ends the manifest."""
+    manifest = MANIFEST.replace(
         "aspect_ratio = 0.57\n", 'packager = "A. Packager <a@example.com>"\n'
     )
-    record = make_record(export, manifest=manifest + extra + checked_against("flip-through"))
+    record = make_record(export, manifest=manifest + extra)
     for palette in record.rglob("surrogate/**/*.toml"):
         palette.write_text("")
     return record
@@ -519,7 +533,7 @@ def make_bare(export: Path, links: str, extra: str = "") -> Path:
 def test_a_deck_without_palettes_shows_its_video_and_no_cards(
     export: Path, tmp_path: Path
 ) -> None:
-    make_bare(export, f'{{ rel = "x_official_video", url = "{VIDEO}", title = "Watch" }}')
+    make_bare(export, OFFICIAL)
     out = build(export, tmp_path, None)
     html = (out / "id" / UUID / "index.html").read_text()
     assert 'src="https://www.youtube-nocookie.com/embed/abcdefghi-1"' in html
@@ -531,13 +545,7 @@ def test_a_deck_without_palettes_shows_its_video_and_no_cards(
     assert "Aspect ratio" not in html  # the record gives none
     assert "<dt>Rights</dt>" in html
     assert "<dt>Palettes</dt>" not in html
-    assert "<dd>Flip Through <" in html
     assert "A. Packager" not in outside_record(html)
-    note = re.search(
-        r'<dt><button class="term"[^>]* popovertarget="([^"]+)"[^>]*>Source<', html
-    )
-    assert note is not None
-    assert f'id="{note[1]}" popover>A video or physical deck' in html
     assert "i.ytimg.com" not in html
     index = (out / "index.html").read_text()
     assert 'class="cov"' not in index
@@ -549,7 +557,6 @@ def test_an_extra_card_is_named_but_not_linked_without_cards(
 ) -> None:
     record = make_bare(
         export,
-        f'{{ rel = "x_official_video", url = "{VIDEO}" }}',
         '[cards."major_arcana.22"]\nname = "Extra"\n',
     )
     (record / "surrogate/major_arcana/22.toml").write_text("")
@@ -557,119 +564,113 @@ def test_an_extra_card_is_named_but_not_linked_without_cards(
     assert "<dt>Extra card</dt><dd>Extra</dd>" in html
 
 
-@pytest.mark.parametrize(
-    "link",
-    [
-        '{ rel = "x_card_list", url = "https://example.com/gallery", title = "Watch" }',
-        '{ rel = "x_official_video", url = "https://example.com/v", title = "Watch" }',
-    ],
-)
-def test_a_link_that_isnt_to_youtube_is_only_a_link(
-    export: Path, tmp_path: Path, link: str
-) -> None:
-    make_bare(export, link)
-    html = (build(export, tmp_path, None) / "id" / UUID / "index.html").read_text()
-    assert "<iframe" not in html
-    assert 'rel="noopener">Watch</a>' in html
-
-
-@pytest.mark.parametrize(
-    ("rel", "url"), [("x_official_video", VIDEO), ("x_card_list", CREATOR_URL)]
-)
 @pytest.mark.parametrize("with_art", [True, False])
-def test_a_deck_with_palettes_has_a_player_unless_its_art_is_shown(
-    export: Path, tmp_path: Path, with_art: bool, rel: str, url: str
+@pytest.mark.parametrize("entry", [OFFICIAL, CREATOR])
+def test_a_deck_with_cards_has_a_player_with_or_without_its_art(
+    export: Path, tmp_path: Path, with_art: bool, entry: str
 ) -> None:
-    manifest = MANIFEST.replace("links = [", f"links = [{video(rel, url, 'Watch')}, ")
-    make_record(export, manifest=manifest)
-    art = make_artwork(tmp_path / "ref") if with_art else None
-    html = (build(export, tmp_path, art) / "id" / UUID / "index.html").read_text()
-    assert (f'href="{url}"' in outside_record(html)) is with_art
-    assert html.count("<iframe") == (0 if with_art else 1)
+    make_record(export, manifest=MANIFEST + entry)
+    html = deck_page(export, tmp_path, make_artwork(tmp_path / "ref") if with_art else None)
+    assert html.count("<iframe") == 1
     assert 'id="major_arcana.00"' in html
+
+
+def test_a_card_list_is_only_a_link(export: Path, tmp_path: Path) -> None:
+    page = '{ rel = "x_card_list", url = "https://example.com/gallery", title = "Look" }'
+    make_record(export, manifest=MANIFEST.replace("links = [", f"links = [{page}, "))
+    html = deck_page(export, tmp_path)
+    assert "<iframe" not in html
+    assert '<dd><a href="https://example.com/gallery" rel="noopener">Look</a></dd>' in html
 
 
 OFFICIAL_MARK = '<span class="official">'
 
 
-def source_row(html: str) -> str | None:
-    """What the Source row says, or None without the row."""
-    found = re.search(r">Source</button>.*?</dt><dd>(.*?)</dd>", html)
+def flip_through_row(html: str) -> str | None:
+    """What the Flip Through row says, or None without the row."""
+    found = re.search(r"<dt>(?:<button[^>]*>)?Flip Through\b.*?</dt><dd>(.*?)</dd>", html)
     return None if found is None else str(found[1])
 
 
 @pytest.mark.parametrize(
-    ("links", "marked"),
+    ("posted_by", "shown", "marked"),
     [
-        (OFFICIAL, True),
-        (CREATOR, False),
-        (f"{OFFICIAL}, {CREATOR}", False),  # the creator's shows the whole deck
+        ("publisher", "Publisher", True),
+        ("artist", "Artist", True),
+        ("creator", "Independent creator", False),
     ],
 )
-def test_only_an_official_flip_through_has_a_check_mark(
-    export: Path, tmp_path: Path, links: str, marked: bool
+def test_the_flip_through_row_says_who_posted_it(
+    export: Path, tmp_path: Path, posted_by: str, shown: str, marked: bool
 ) -> None:
-    make_bare(export, links)
-    html = (build(export, tmp_path, None) / "id" / UUID / "index.html").read_text()
-    row = source_row(html)
+    make_record(export, manifest=MANIFEST + listed(VIDEO, posted_by))
+    html = deck_page(export, tmp_path)
+    row = flip_through_row(html)
     assert row is not None
-    assert row.startswith("Flip Through")
+    assert row.partition(" <")[0] == shown
     assert (OFFICIAL_MARK in row) is marked
     assert html.count(OFFICIAL_MARK) == marked
     assert ('<div class="legend">' in html) is marked  # the note explains it
 
 
-def test_a_personal_copy_has_no_check_mark(export: Path, tmp_path: Path) -> None:
-    manifest = MANIFEST.replace("links = [", f"links = [{OFFICIAL}, ")
-    make_record(export, manifest=manifest + checked_against("packager-owned-copy"))
-    html = (build(export, tmp_path, None) / "id" / UUID / "index.html").read_text()
-    assert source_row(html) == "Personal copy"
-
-
 @pytest.mark.parametrize(
-    "app",
+    "videos",
     [
-        "",  # as in tuckbox's older releases
-        '\n[app."land.arcana.decks"]\nswatch_source = "packager-owned-copy"\n',
-        checked_against("open-package"),
-        checked_against("a-later-value"),
+        "",
+        TRAILER,
+        listed(VIDEO, kind="partial"),
+        listed(VIDEO, kind="a-later-value"),
+        listed(VIDEO, posted_by="a-later-value"),
+        '\n[app."land.arcana.decks"]\ncard_list_source = "packager-owned-copy"\n',
     ],
 )
-def test_no_other_source_has_a_row(export: Path, tmp_path: Path, app: str) -> None:
-    make_record(export, manifest=MANIFEST + app)
-    html = (build(export, tmp_path, None) / "id" / UUID / "index.html").read_text()
-    assert source_row(html) is None
+def test_without_a_flip_through_there_is_no_row(
+    export: Path, tmp_path: Path, videos: str
+) -> None:
+    make_record(export, manifest=MANIFEST + videos)
+    assert flip_through_row(deck_page(export, tmp_path)) is None
 
 
-def test_a_creators_video_plays_with_a_credit(export: Path, tmp_path: Path) -> None:
+def test_a_flip_through_that_cant_play_is_a_link(export: Path, tmp_path: Path) -> None:
+    make_record(export, manifest=MANIFEST + listed("https://example.com/v"))
+    html = deck_page(export, tmp_path)
+    assert "<iframe" not in html
+    row = flip_through_row(html)
+    assert row is not None
+    assert row.startswith('<a href="https://example.com/v" rel="noopener">Publisher</a>')
+
+
+def test_a_creators_video_plays_only_on_its_page(export: Path, tmp_path: Path) -> None:
     make_bare(export, CREATOR)
     out = build(export, tmp_path, None)
     html = (out / "id" / UUID / "index.html").read_text()
-    assert html.count("<iframe") == 1
-    assert 'src="https://www.youtube-nocookie.com/embed/creator-vid"' in html
-    assert str(Content().string("creator-video-credit")) in html
+    assert embedded(html) == ["creator-vid"]
     assert CREATOR_URL not in outside_record(html)  # the player links to it
     assert "<iframe" not in (out / "index.html").read_text()
 
 
-def test_an_official_video_plays_before_a_creators(export: Path, tmp_path: Path) -> None:
-    make_bare(export, f"{CREATOR}, {OFFICIAL}")
-    html = (build(export, tmp_path, None) / "id" / UUID / "index.html").read_text()
-    assert html.count("<iframe") == 1
-    assert 'src="https://www.youtube-nocookie.com/embed/abcdefghi-1"' in html
-    assert str(Content().string("creator-video-credit")) not in html
-    assert VIDEO not in outside_record(html)
-    assert f'href="{CREATOR_URL}" rel="noopener">Creator</a>' in outside_record(html)
-
-
-def test_a_creators_video_plays_when_the_official_one_cant(
-    export: Path, tmp_path: Path
+@pytest.mark.parametrize(
+    ("videos", "played"),
+    [
+        (OFFICIAL + CREATOR, ["abcdefghi-1"]),  # the record's order decides
+        (CREATOR + OFFICIAL, ["creator-vid"]),
+        (listed("https://example.com/v") + CREATOR, ["creator-vid"]),
+        (listed(VIDEO, kind="partial") + CREATOR, ["creator-vid"]),
+        (listed(VIDEO, kind="partial"), ["abcdefghi-1"]),
+        (TRAILER, ["trailer-vid"]),
+        (CREATOR + TRAILER, ["creator-vid", "trailer-vid"]),
+        (TRAILER + CREATOR, ["creator-vid", "trailer-vid"]),
+    ],
+)
+def test_a_flip_through_has_the_main_player_and_a_trailer_a_smaller_one(
+    export: Path, tmp_path: Path, videos: str, played: list[str]
 ) -> None:
-    elsewhere = video("x_official_video", "https://example.com/v", "Official")
-    make_bare(export, f"{elsewhere}, {CREATOR}")
-    html = (build(export, tmp_path, None) / "id" / UUID / "index.html").read_text()
-    assert 'src="https://www.youtube-nocookie.com/embed/creator-vid"' in html
-    assert 'href="https://example.com/v" rel="noopener">Official</a>' in outside_record(html)
+    make_record(export, manifest=MANIFEST + videos)
+    html = deck_page(export, tmp_path)
+    assert embedded(html) == played
+    main, side = html.split('<aside class="side">')
+    assert embedded(main) == played[:1]
+    assert ("<h2>Trailer</h2>" in side) is (len(played) == 2)
 
 
 @pytest.mark.parametrize(
@@ -704,28 +705,31 @@ def build_with_patterns(export: Path, tmp_path: Path, art: Path | None = None) -
     return out
 
 
+@pytest.mark.parametrize("with_art", [True, False])
 @pytest.mark.parametrize(
-    ("links", "source", "title"),
+    ("videos", "title"),
     [
-        (CREATOR, "packager-owned-copy", "All of"),
-        (OFFICIAL, "flip-through", "All of"),
-        (OFFICIAL, "packager-owned-copy", "About"),
-        (f"{OFFICIAL}, {CREATOR}", "flip-through", "About"),  # the creator's isn't playing
-        (video("x_card_list", "https://example.com/v", "V"), "flip-through", "About"),
+        (CREATOR, "All of"),
+        (OFFICIAL, "All of"),
+        (TRAILER, "About"),
+        (listed(VIDEO, kind="partial"), "About"),
+        (listed("https://example.com/v"), "About"),  # it isn't playing
     ],
 )
 def test_only_a_video_of_every_card_is_a_flip_through_in_the_title(
-    export: Path, tmp_path: Path, links: str, source: str, title: str
+    export: Path, tmp_path: Path, videos: str, title: str, with_art: bool
 ) -> None:
-    manifest = MANIFEST.replace("links = [", f"links = [{links}, ")
-    make_record(export, manifest=manifest + checked_against(source))
-    html = (build_with_patterns(export, tmp_path) / "id" / UUID / "index.html").read_text()
+    make_record(export, manifest=MANIFEST + videos)
+    out = build_with_patterns(
+        export, tmp_path, make_artwork(tmp_path / "ref") if with_art else None
+    )
+    html = (out / "id" / UUID / "index.html").read_text()
     assert f"<title>{title} Test Deck | Arcana Land</title>" in html
     assert '<meta property="og:title" content="Test Deck">' in html
 
 
 def test_a_deck_with_a_video_has_its_own_description(export: Path, tmp_path: Path) -> None:
-    make_record(export, manifest=MANIFEST.replace("links = [", f"links = [{OFFICIAL}, "))
+    make_record(export, manifest=MANIFEST + OFFICIAL)
     html = (build_with_patterns(export, tmp_path) / "id" / UUID / "index.html").read_text()
     assert '<meta name="description" content="Watch Test Deck">' in html
 
@@ -739,14 +743,6 @@ def test_a_name_that_ends_with_a_period_gets_no_second_one(
     make_record(export, manifest=manifest)
     html = (build(export, tmp_path, None) / "id" / UUID / "index.html").read_text()
     assert "by A. Artist, published by P, Inc. Metadata" in html
-
-
-def test_a_deck_whose_art_is_shown_has_the_plain_title(export: Path, tmp_path: Path) -> None:
-    manifest = MANIFEST.replace("links = [", f"links = [{CREATOR}, ")
-    make_record(export, manifest=manifest)
-    out = build_with_patterns(export, tmp_path, make_artwork(tmp_path / "ref"))
-    html = (out / "id" / UUID / "index.html").read_text()
-    assert "<title>About Test Deck | Arcana Land</title>" in html
 
 
 @pytest.mark.parametrize(
@@ -778,7 +774,7 @@ def test_the_index_plays_the_chosen_videos_over_every_deck(
     export: Path, tmp_path: Path
 ) -> None:
     first, second, without = (f"{n}1111111-1111-4111-8111-111111111111" for n in (3, 1, 2))
-    manifest = MANIFEST.replace("links = [", f"links = [{CREATOR}, ")
+    manifest = MANIFEST + CREATOR
     for uuid in (first, second):
         make_record(export, uuid, manifest.replace(UUID, uuid))
     make_record(export, without)
@@ -787,7 +783,6 @@ def test_the_index_plays_the_chosen_videos_over_every_deck(
     top, table = html.split('<table class="ixtable">')
     assert top.count("<iframe") == 2  # a deck with no video has no player
     assert 'embed/creator-vid"' in top
-    assert str(Content().string("creator-video-credit")) in top
     links = re.findall(r'<a class="t" href="/id/([^/]+)/">', top)
     assert links == [first, second]  # in the order chosen
     assert "autoplay" not in html

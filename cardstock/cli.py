@@ -124,7 +124,7 @@ def _build(
         return 1
 
     for d in export.decks:
-        if d.uuid in curated.videos and video(site.materials, d) is None:
+        if d.uuid in curated.videos and video(d) is None:
             print(f"warning: {curated_file}: {d.name} has no video to play", file=sys.stderr)
 
     names = {d.uuid: d.name for d in export.decks}

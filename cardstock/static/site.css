@@ -245,13 +245,10 @@ html {
   border-radius: 6px;
   background: var(--ph);
 }
-.video p {
-  margin: 8px 0 0;
-  color: var(--muted);
-  font-size: 13.5px;
-}
-.video p a {
-  color: inherit;
+/* A trailer, when the main player has a flip-through */
+.side .video {
+  max-width: 300px;
+  padding: 0;
 }
 /* One column: the video, the sidebar, then the cards */
 @container (max-width:860px) {
@@ -266,10 +263,10 @@ html {
   .body .cards {
     order: 1;
   }
-  .video {
+  .body > .video {
     margin-top: -24px; /* closer to the name */
   }
-  .body:not(.bare) .video {
+  .body:not(.bare) > .video {
     margin-bottom: -28px;
   }
 }
@@ -1721,7 +1718,6 @@ dialog.lb.shown:not(.moving) .lbtext {
   display: flex;
   align-items: center;
   gap: 6px;
-  margin-top: 6px;
 }
 .legend svg {
   flex: none;

@@ -9,7 +9,7 @@
     <h2 id="featured">{{ copy.string("index-videos-label") }}</h2>
     <ul class="players">
     {% for it in players %}
-      <li><div class="video">{{ m.player(it.video, it.deck) }}</div>
+      <li><div class="video">{{ m.player(it.video, copy.label("video-player").replace("{deck}", it.deck.name)) }}</div>
         <a class="t" href="{{ it.url }}">{{ it.deck.name }}</a>
         {{ m.byline(it) }}
       </li>
