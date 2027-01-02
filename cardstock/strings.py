@@ -139,5 +139,6 @@ STRINGS = {
     "index-page-title": "Tarot Deck Flip-Throughs",
     "index-headline": "Flip through the cards",
     "index-videos-label": "Featured Videos",
+    "index-decks-label": "Decks",
     "index-colours-column": "Colors of the art",
 }

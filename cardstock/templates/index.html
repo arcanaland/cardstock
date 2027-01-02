@@ -18,7 +18,8 @@
   </section>
   {% endif %}
   {% if items %}
-  <section class="ixsec">
+  <section class="ixsec ixdecks" aria-labelledby="decks">
+    <h2 id="decks">{{ copy.string("index-decks-label") }} <span class="n">{{ items | length }}</span></h2>
     <table class="ixtable"><thead><tr>
       <th class="c-cov"><span class="sr">{{ copy.string("index-colours-column") }}</span></th>{{ m.sorter("title", "Title", order="ascending") }}
       {{ m.sorter("artist", "Artist", "c-art") }}
