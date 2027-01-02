@@ -3,7 +3,6 @@
 {% block head %}{% if switchable %}<script>{const d=document.documentElement.dataset;try{d.view=localStorage.getItem("deck-view")??"list"}catch{d.view="list"}if(location.hash.length>1)d.view="colors"}</script><script type="module" src="{{ assets }}/static/view.js"></script>{% endif %}{% if lightbox %}<script type="module" src="{{ assets }}/static/lightbox.js"></script>{% endif %}<script type="module" src="{{ assets }}/static/wishlist.js"></script><script type="module" src="{{ assets }}/static/record.js"></script>{% endblock %}
 {% block body %}
 {% if with_cards %}<div class="pool bleed" style="background:{{ row }}"></div>
-{% else %}{% include "swirl.html" %}
 {% endif %}
 <div class="wrap hero"><h1>{{ deck.name }}</h1></div>
 <main class="wrap" style="--ar:{{ aspect }}">

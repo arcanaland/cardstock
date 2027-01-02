@@ -2,7 +2,7 @@
 title: About
 ---
 
-Tarot deck flip-throughs are some of my favorite videos on YouTube. This website was created to catalogue tarot decks from videos that I watch and to capture interesting information about them. I hope that this website is useful for others and that it can one day become a community resource that anyone can use and contribute to.
+Tarot deck flip-throughs are some of my favorite videos on YouTube. This website was created to catalogue tarot decks from videos that I watch and to capture interesting information about them. I hope that this website is useful for others and that it can become a free and open community resource that anyone can contribute to.
 
 ::: signature
 **Adam** from Arcana Land
