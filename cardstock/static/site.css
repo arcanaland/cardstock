@@ -318,9 +318,12 @@ section.suit:first-child {
   margin-right: 12px;
   text-align: right;
 }
-/* Under its card, and in the same column */
 .roster .variant {
   break-before: avoid;
+}
+.roster .variant,
+.roster .variant a {
+  color: var(--muted);
 }
 .roster dl.f {
   align-items: baseline;
